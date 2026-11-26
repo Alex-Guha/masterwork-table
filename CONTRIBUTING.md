@@ -18,11 +18,19 @@ See "Building from source" in the [README](README.md).
 
 | Path | What |
 |---|---|
-| `src/main/java/com/alexguha/masterwork/` | The mod |
+| `src/main/java/com/alexguha/masterwork/` | The mod, independent of the loader: Minecraft's own classes only |
+| `src/main/java/com/alexguha/masterwork/neoforge/` | What only NeoForge builds: the entry point, and NeoForge's side of everything that differs by loader |
 | `src/main/java/com/alexguha/masterwork/compat/` | Compatibility with other mods; `OptionalModMixinPlugin` skips mixins into mods that are not installed |
 | `src/main/templates/META-INF/neoforge.mods.toml` | The mod's metadata, filled in from `gradle.properties` by the build |
+| `settings.gradle.kts`, `stonecutter.gradle.kts` | The nodes (below) and what they share: the version, the comment constants |
+| `build.<loader>.gradle.kts` | The build of every node of that loader |
+| `versions/<node>/gradle.properties` | One node's Minecraft, loader and mapping versions |
 | `scripts/` | Build helpers and the static checks (`check.sh`) |
 | `changelog/` | Changes per release, one file per minor version |
+
+### Loaders and Minecraft versions
+
+The mod is built with [Stonecutter](https://stonecutter.kikugie.dev/): one source tree, `src/`, builds every **node**, a Minecraft version for one loader such as `1.21.1-neoforge`. Today there is one node; Fabric and other Minecraft versions are planned. Keep code that one loader needs in that loader's package, behind an interface the rest of the mod calls. Where a line must differ by loader or version, Stonecutter comments mark it (`//? if neoforge {` ... `//?}`, `//? if >=1.21.4 {`). Switching the active node rewrites those comments in `src/`; switch back to the node `settings.gradle.kts` names in `vcsVersion` before committing.
 
 Some code comments may cite `docs/...`: those are the maintainer's notes, which are not public. Every comment should explain itself without them.
 

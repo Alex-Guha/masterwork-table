@@ -32,7 +32,7 @@ Not compatible:
 
 ## Building from source
 
-You need JDK 21 (newer ones break the Gradle and Mixin tooling) and Python 3.
+You need JDK 21 (Minecraft 1.21.1 and the mod) and JDK 25 (Gradle itself runs on it, for Stonecutter: `gradle/gradle-daemon-jvm.properties`; Gradle finds an installed one, or downloads it), and Python 3.
 
 ```bash
 export JAVA_HOME=/path/to/jdk-21
@@ -42,7 +42,7 @@ scripts/extract-nested-deps.sh      # unpacks the libraries nested inside their 
 scripts/check.sh                    # the static checks
 ```
 
-The jar is `build/libs/masterwork-<version>.jar`: the release version at a release tag, `<release>.<commits since>-main` after it (`CONTRIBUTING.md`, "Versions"). The build also runs the unit tests (`-x test` skips them). If the build reports a class from another mod as missing, run `scripts/extract-nested-deps.sh` again.
+The build makes a jar for every node (one Minecraft version for one loader; `settings.gradle.kts`), `build/libs/masterwork-<loader>-<minecraft>-<version>.jar`, such as `masterwork-neoforge-1.21.1-0.1.0.jar`. The version is the release version at a release tag, `<release>.<commits since>-main` after it (`CONTRIBUTING.md`, "Versions"). The build also runs the unit tests (`-x test` skips them). If the build reports a class from another mod as missing, run `scripts/extract-nested-deps.sh` again.
 
 ## Contributing and reporting bugs
 

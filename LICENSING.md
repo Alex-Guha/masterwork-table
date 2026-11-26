@@ -6,8 +6,9 @@ For anyone who redistributes this mod, includes it in a pack, or contributes cod
 
 | # | Work | Licence | What this project took |
 |---|---|---|---|
-| 1 | [NeoForge MDK](https://github.com/NeoForged/MDK) (the NeoForged project) | MIT ([TEMPLATE_LICENSE.txt](TEMPLATE_LICENSE.txt)) | The build files: `build.gradle`, `settings.gradle`, `gradle.properties`, `neoforge.mods.toml` |
-| 2 | [Gradle](https://gradle.org) wrapper | Apache-2.0 | `gradlew`, `gradlew.bat`, `gradle/wrapper/` |
+| 1 | [NeoForge MDK](https://github.com/NeoForged/MDK) (the NeoForged project) | MIT ([TEMPLATE_LICENSE.txt](TEMPLATE_LICENSE.txt)) | The build files, ported to Kotlin: `build.neoforge.gradle.kts`, `gradle.properties`, `versions/*/gradle.properties`, `neoforge.mods.toml` |
+| 2 | [Stonecutter multi-loader template](https://codeberg.org/stonecutter/template-multiloader) | CC0 1.0 (no conditions) | The layout of `settings.gradle.kts`, `stonecutter.gradle.kts` and the per-loader build scripts |
+| 3 | [Gradle](https://gradle.org) wrapper | Apache-2.0 | `gradlew`, `gradlew.bat`, `gradle/wrapper/` |
 
 <!-- Add a row for every work code is copied or ported from, with its licence and what was taken. -->
 
