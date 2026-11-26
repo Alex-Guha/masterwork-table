@@ -1,0 +1,42 @@
+# Expanded by build.gradle (generateModMetadata) from gradle.properties. Spec: https://docs.neoforged.net/docs/gettingstarted/modfiles
+modLoader="javafml"
+loaderVersion="[1,)"
+license="PolyForm-Shield-1.0.0"
+issueTrackerURL="https://github.com/Alex-Guha/masterwork-table/issues"
+
+[[mods]]
+modId="masterwork"
+version="0.1.0.0-dev"
+displayName="Masterwork Table"
+authors="Alex Guha"
+description='''An advanced crafting table for recipes that are meant to be earned: it draws ingredients from nearby storage, takes recipes calling for thousands of items, and lets pack makers gate recipes behind in-game progress.'''
+#logoFile="masterwork.png"
+
+[[mixins]]
+config="masterwork.mixins.json"
+
+[[dependencies.masterwork]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.228,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.masterwork]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1]"
+    ordering="NONE"
+    side="BOTH"
+
+# An optional mod we have compat for: type="optional" (loads without it), with its versionRange
+#[[dependencies.masterwork]]
+#    modId="create"
+#    type="optional"
+#    versionRange="[6.0.6,)"
+#    ordering="AFTER"
+#    side="BOTH"
+
+# The git tree the jar was built from (build.gradle), logged at startup
+[modproperties.masterwork]
+source_tree="unknown"

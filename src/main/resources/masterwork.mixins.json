@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.alexguha.masterwork.mixin",
+  "plugin": "com.alexguha.masterwork.compat.OptionalModMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "overwrites": {
+    "conformVisibility": true
+  },
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+  ],
+  "client": [
+  ],
+  "server": [
+  ]
+}

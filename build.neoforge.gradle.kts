@@ -1,0 +1,185 @@
+// The build of every NeoForge node (versions/<minecraft>-neoforge). Based on NeoForge's MDK (MIT licence,
+// TEMPLATE_LICENSE.txt) and the Stonecutter multi-loader template (CC0), with this project's additions marked below.
+// Runs in versions/<node>/: files of the repository are reached through rootProject.
+import dev.kikugie.stonecutter.controller.task.StonecutterTaskMutexService
+
+plugins {
+    `java-library`
+    id("net.neoforged.moddev") version "2.0.148"
+}
+
+val modId = property("mod_id").toString()
+val node = project.name                                 // e.g. 1.21.1-neoforge
+val minecraftVersion = property("minecraft_version").toString()
+// The jar's name: masterwork-neoforge-1.21.1-<version>.jar, so a node's jars are told apart by their prefix
+val jarPrefix = "$modId-neoforge-$minecraftVersion"
+// The version and source tree, worked out once for every node (stonecutter.gradle.kts)
+val builtVersion = rootProject.extra["builtVersion"].toString()
+val builtFromTree = rootProject.extra["builtFromTree"].toString()
+
+version = builtVersion
+group = property("mod_group_id").toString()
+base.archivesName = jarPrefix
+
+val javaVersion = property("java_version").toString().toInt()
+java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+
+sourceSets.main {
+    resources {
+        // Resources made by the data generators
+        srcDir(rootProject.file("src/generated/resources"))
+        exclude("**/*.bbmodel")
+        exclude("src/generated/**/.cache")
+    }
+}
+
+repositories {
+    // Mods from Modrinth: maven.modrinth:<slug>:<version id>, ids from https://api.modrinth.com/v2/project/<slug>/version
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
+        filter { includeGroup("maven.modrinth") }
+    }
+}
+
+neoForge {
+    version = property("neo_version").toString()
+
+    parchment {
+        mappingsVersion = property("parchment_mappings_version").toString()
+        minecraftVersion = property("parchment_minecraft_version").toString()
+    }
+
+    runs {
+        configureEach {
+            gameDirectory = rootProject.file("run/$node")
+            systemProperty("neoforge.enabledGameTestNamespaces", modId)
+            systemProperty("forge.logging.markers", "REGISTRIES")
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+        register("client") { client() }
+        register("server") {
+            server()
+            programArgument("--nogui")
+        }
+        register("gameTestServer") { type = "gameTestServer" }
+        register("data") {
+            data()
+            programArguments.addAll(
+                "--mod", modId, "--all",
+                "--output", rootProject.file("src/generated/resources/").absolutePath,
+                "--existing", rootProject.file("src/main/resources/").absolutePath,
+            )
+        }
+    }
+
+    mods {
+        register(modId) { sourceSet(sourceSets.main.get()) }
+    }
+}
+
+// localRuntime: present in dev runs, never published as a dependency of this mod
+val localRuntime = configurations.create("localRuntime")
+configurations.runtimeClasspath { extendsFrom(localRuntime) }
+
+dependencies {
+    // Other mods: compileOnly for optional compat (mixins into them go through compat.OptionalModMixinPlugin),
+    // implementation for a required dependency (also declare it in neoforge.mods.toml). Pin Modrinth version ids:
+    // compileOnly("maven.modrinth:<slug>:<version id>")   // <mod> <version>
+
+    // Unit tests (./gradlew test, part of build): plain JUnit on classes that need no running game
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+    // Jar-in-jar libraries of the mods above, extracted by scripts/extract-nested-deps.sh (deps/ is gitignored)
+    compileOnly(fileTree(rootProject.file("deps")) { include("*.jar") })
+}
+
+tasks.named<Test>("test") { useJUnitPlatform() }
+
+// Stonecutter writes this node's copy of src/ before Minecraft's artifacts are made; one node at a time
+tasks.named("createMinecraftArtifacts") {
+    dependsOn("stonecutterGenerate")
+    usesService(StonecutterTaskMutexService.create(gradle, name))
+}
+
+// This project: downloads the Modrinth mods we compile against into Gradle's cache, without the rest of the build, so
+// that scripts/extract-nested-deps.sh finds their jars on a fresh machine (CI): `./gradlew downloadModJars`
+tasks.register("downloadModJars") {
+    notCompatibleWithConfigurationCache("resolves a detached configuration when it runs")
+    doLast {
+        val mods = configurations.compileClasspath.get().allDependencies.filter { it.group == "maven.modrinth" }.map { it.copy() }
+        val jars = if (mods.isEmpty()) emptySet() else configurations.detachedConfiguration(*mods.toTypedArray()).apply { isTransitive = false }.files
+        logger.lifecycle("${jars.size} mod jars in Gradle's cache")
+    }
+}
+
+// This project: what scripts/check.sh needs of this node, in the root's build/checks/nodes/: <node>.classpath, the
+// compile classpath as one colon-separated line (mixincheck.py checks our mixin targets against exactly these jars,
+// Minecraft and NeoForge among them), and <node>.jar, the path of the node's jar in the root's build/libs. Written by
+// every build, so check.sh needs no Gradle run of its own.
+val writeNodeChecks = tasks.register("writeNodeChecks") {
+    val dir = rootProject.layout.buildDirectory.dir("checks/nodes")
+    val classpath = sourceSets.main.get().compileClasspath
+    val jarPath = "build/libs/$jarPrefix-$builtVersion.jar"
+    val nodeName = node        // locals: the action must not reach into the script (configuration cache)
+    inputs.files(classpath)
+    inputs.property("jar", jarPath)
+    outputs.files(dir.map { it.file("$nodeName.classpath") }, dir.map { it.file("$nodeName.jar") })
+    doLast {
+        val out = dir.get().asFile
+        out.mkdirs()
+        out.resolve("$nodeName.classpath").writeText(classpath.files.filter { it.name.endsWith(".jar") }.joinToString(":") { it.absolutePath } + "\n")
+        out.resolve("$nodeName.jar").writeText(jarPath + "\n")
+    }
+}
+
+// This project: every node's jar is copied to the root's build/libs, where the scripts look for it; build/libs keeps
+// only the jars of the version being built, so the newest jar of a prefix is the one just built
+val removeOldJars = tasks.register<Delete>("removeOldJars") {
+    delete(fileTree(rootProject.layout.buildDirectory.dir("libs")) {
+        include("$jarPrefix-*.jar")
+        exclude("$jarPrefix-$builtVersion.jar", "$jarPrefix-$builtVersion-*.jar")
+    })
+    delete(fileTree(layout.buildDirectory.dir("libs")) {
+        include("$jarPrefix-*.jar")
+        exclude("$jarPrefix-$builtVersion.jar", "$jarPrefix-$builtVersion-*.jar")
+    })
+}
+val collectJar = tasks.register<Copy>("collectJar") {
+    from(tasks.named<Jar>("jar").flatMap { it.archiveFile })
+    into(rootProject.layout.buildDirectory.dir("libs"))
+}
+tasks.named("jar") {
+    dependsOn(removeOldJars)
+    finalizedBy(collectJar, writeNodeChecks, ":writeBuildVersion")
+}
+
+// Expands the properties below in src/main/templates (neoforge.mods.toml) on every build and IDE sync
+val metadataProperties = listOf(
+    "minecraft_version_range", "neo_version", "loader_version_range", "mod_name", "mod_license", "mod_authors",
+    "mod_description", "issue_tracker_url",
+).associateWith { property(it).toString() }
+val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata") {
+    val replaceProperties = metadataProperties + mapOf(
+        "minecraft_version" to minecraftVersion,
+        "mod_id" to modId,
+        "mod_version" to builtVersion,
+        "source_tree" to builtFromTree,
+    )
+    inputs.properties(replaceProperties)
+    expand(replaceProperties)
+    from(rootProject.file("src/main/templates"))
+    into(layout.buildDirectory.dir("generated/sources/modMetadata"))
+}
+sourceSets.main { resources.srcDir(generateModMetadata) }
+neoForge.ideSyncTask(generateModMetadata)
+
+// This project: the licence and its required notice inside every jar (PolyForm Shield "Notices")
+tasks.withType<Jar>().configureEach {
+    from(rootProject.file("LICENSE")) { into("META-INF") }
+    from(rootProject.file("NOTICE")) { into("META-INF") }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+}

@@ -1,0 +1,26 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork;
+
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
+
+/**
+ * The mod's loader-independent entry point. Code in this package and below (outside the loader packages such as
+ * {@code neoforge}) uses only Minecraft's own classes, so every node compiles it; a loader's entry point calls
+ * {@link #init} once at startup.
+ */
+public final class MasterworkTable {
+    public static final String MODID = "masterwork";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    private MasterworkTable() {
+    }
+
+    /** @param version the jar's version; @param sourceTree the git tree it was built from (the build files) */
+    public static void init(String version, Object sourceTree) {
+        // which build this is: the version and the git tree of the source it was built from
+        LOGGER.info("{} {}, source tree {}", MODID, version, sourceTree);
+    }
+}
