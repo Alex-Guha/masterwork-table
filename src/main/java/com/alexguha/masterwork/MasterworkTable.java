@@ -3,6 +3,8 @@
  */
 package com.alexguha.masterwork;
 
+import com.alexguha.masterwork.block.MasterworkBlocks;
+import com.alexguha.masterwork.platform.Platform;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
@@ -18,9 +20,13 @@ public final class MasterworkTable {
     private MasterworkTable() {
     }
 
-    /** @param version the jar's version; @param sourceTree the git tree it was built from (the build files) */
-    public static void init(String version, Object sourceTree) {
+    /**
+     * @param version the jar's version; @param sourceTree the git tree it was built from (the build files);
+     * @param platform the loader's side of the platform layer
+     */
+    public static void init(String version, Object sourceTree, Platform platform) {
         // which build this is: the version and the git tree of the source it was built from
         LOGGER.info("{} {}, source tree {}", MODID, version, sourceTree);
+        MasterworkBlocks.register(platform);
     }
 }

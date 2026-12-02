@@ -13,6 +13,6 @@ import net.neoforged.fml.common.Mod;
 public final class MasterworkNeoForge {
     public MasterworkNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         MasterworkTable.init(modContainer.getModInfo().getVersion().toString(),
-            modContainer.getModInfo().getModProperties().get("source_tree"));
+            modContainer.getModInfo().getModProperties().get("source_tree"), new NeoForgePlatform(modEventBus));
     }
 }
