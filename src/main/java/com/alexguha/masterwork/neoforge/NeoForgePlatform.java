@@ -5,19 +5,24 @@ package com.alexguha.masterwork.neoforge;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.platform.Platform;
+import com.mojang.brigadier.CommandDispatcher;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** {@link Platform} on NeoForge: deferred registers and the mod bus's events. */
+/** {@link Platform} on NeoForge: deferred registers, the mod bus's events and the game bus's. */
 final class NeoForgePlatform implements Platform {
     private final IEventBus modEventBus;
     private final Map<ResourceKey<?>, DeferredRegister<?>> registers = new HashMap<>();
@@ -53,5 +58,11 @@ final class NeoForgePlatform implements Platform {
                 event.accept(stack);
             }
         });
+    }
+
+    @Override
+    public void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> commands) {
+        // the game bus, not the mod bus: the server builds its commands at every start and every /reload
+        NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> commands.accept(event.getDispatcher()));
     }
 }

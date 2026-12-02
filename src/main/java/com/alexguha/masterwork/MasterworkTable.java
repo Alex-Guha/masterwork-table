@@ -4,6 +4,7 @@
 package com.alexguha.masterwork;
 
 import com.alexguha.masterwork.block.MasterworkBlocks;
+import com.alexguha.masterwork.command.MasterworkCommand;
 import com.alexguha.masterwork.platform.Platform;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.mojang.logging.LogUtils;
@@ -30,5 +31,6 @@ public final class MasterworkTable {
         LOGGER.info("{} {}, source tree {}", MODID, version, sourceTree);
         MasterworkBlocks.register(platform);
         MasterworkRecipes.register(platform);
+        platform.registerCommands(MasterworkCommand::register);
     }
 }

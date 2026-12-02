@@ -3,7 +3,10 @@
  */
 package com.alexguha.masterwork.platform;
 
+import com.mojang.brigadier.CommandDispatcher;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
@@ -22,4 +25,7 @@ public interface Platform {
 
     /** Lists {@code item} in the creative tab {@code tab}, right after {@code after} (at the end if the tab lacks it). */
     void addToCreativeTab(ResourceKey<CreativeModeTab> tab, ItemLike after, Supplier<? extends ItemLike> item);
+
+    /** Adds commands: {@code commands} is given the server's command dispatcher each time the server builds its commands. */
+    void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> commands);
 }
