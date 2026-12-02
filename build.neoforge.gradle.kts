@@ -33,6 +33,13 @@ sourceSets.main {
     }
 }
 
+// This project: GameTests (src/gametest), run by runGameTestServer against a real server with mock players. A source
+// set of their own, so they never ship in the jar
+val gametest: SourceSet = sourceSets.create("gametest") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
 repositories {
     // Mods from Modrinth: maven.modrinth:<slug>:<version id>, ids from https://api.modrinth.com/v2/project/<slug>/version
     exclusiveContent {
@@ -61,7 +68,10 @@ neoForge {
             server()
             programArgument("--nogui")
         }
-        register("gameTestServer") { type = "gameTestServer" }
+        register("gameTestServer") {
+            type = "gameTestServer"
+            sourceSet = gametest
+        }
         register("data") {
             data()
             programArguments.addAll(
@@ -73,8 +83,12 @@ neoForge {
     }
 
     mods {
-        register(modId) { sourceSet(sourceSets.main.get()) }
+        register(modId) {
+            sourceSet(sourceSets.main.get())
+            sourceSet(gametest)
+        }
     }
+    addModdingDependenciesTo(gametest)
 }
 
 // localRuntime: present in dev runs, never published as a dependency of this mod
