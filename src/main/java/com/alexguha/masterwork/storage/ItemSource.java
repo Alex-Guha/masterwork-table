@@ -1,0 +1,34 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.storage;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * One inventory the table may draw from: the crafting player's own, or a block's (a chest, a barrel, a drawer...),
+ * seen as numbered slots. Each loader wraps its own item storage in it.
+ */
+public interface ItemSource {
+    int slots();
+
+    /** What the slot holds, for counting only: never modify it (it may be the inventory's own stack) */
+    ItemStack peek(int slot);
+
+    /** Takes up to {@code amount} from the slot and returns what was taken, which may be less, or another item */
+    ItemStack take(int slot, int amount);
+
+    /** Puts {@code stack} into the slot and returns what didn't fit */
+    ItemStack putBack(int slot, ItemStack stack);
+
+    /** Puts {@code stack} wherever it fits in this inventory and returns what didn't fit */
+    ItemStack insert(ItemStack stack);
+
+    /** The object behind this source: two sources with the same one are the same storage, seen from two blocks */
+    Object identity();
+
+    /** Where the block is, for the draw-in; null for the player's inventory */
+    @Nullable BlockPos pos();
+}

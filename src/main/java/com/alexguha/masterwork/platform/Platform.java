@@ -3,14 +3,21 @@
  */
 package com.alexguha.masterwork.platform;
 
+import com.alexguha.masterwork.storage.ItemSource;
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What the common code needs from the mod loader. Each loader's entry point implements it and hands it to
@@ -28,4 +35,19 @@ public interface Platform {
 
     /** Adds commands: {@code commands} is given the server's command dispatcher each time the server builds its commands. */
     void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> commands);
+
+    /** Whether blocks of this kind can have item storage; asked of every block around a table, so it must be cheap */
+    boolean mayHoldItems(Block block);
+
+    /** The item storage of the block at {@code pos}, all its slots whatever the side; null if it has none */
+    @Nullable ItemSource itemSource(ServerLevel level, BlockPos pos);
+
+    /**
+     * Whether the ingredient looks at items' components itself (a loader's custom ingredient, such as one asking for
+     * an enchantment), so it may match damaged, enchanted or named items that plain ingredients leave alone
+     */
+    boolean testsComponents(Ingredient ingredient);
+
+    /** What is left of one item once it is used in a craft: an empty bucket for a milk bucket, nothing for most */
+    ItemStack craftingRemainder(ItemStack item);
 }

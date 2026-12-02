@@ -18,8 +18,14 @@ import org.slf4j.Logger;
 public final class MasterworkTable {
     public static final String MODID = "masterwork";
     public static final Logger LOGGER = LogUtils.getLogger();
+    private static Platform platform;
 
     private MasterworkTable() {
+    }
+
+    /** The loader's side of the platform layer, for common code that runs after startup */
+    public static Platform platform() {
+        return platform;
     }
 
     /**
@@ -29,6 +35,7 @@ public final class MasterworkTable {
     public static void init(String version, Object sourceTree, Platform platform) {
         // which build this is: the version and the git tree of the source it was built from
         LOGGER.info("{} {}, source tree {}", MODID, version, sourceTree);
+        MasterworkTable.platform = platform;
         MasterworkBlocks.register(platform);
         MasterworkRecipes.register(platform);
         platform.registerCommands(MasterworkCommand::register);
