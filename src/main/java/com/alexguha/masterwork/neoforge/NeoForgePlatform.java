@@ -7,18 +7,26 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.platform.Platform;
 import com.alexguha.masterwork.storage.ItemSource;
 import com.mojang.brigadier.CommandDispatcher;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -30,8 +38,13 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,6 +54,8 @@ final class NeoForgePlatform implements Platform {
     private final Map<ResourceKey<?>, DeferredRegister<?>> registers = new HashMap<>();
     /** The blocks with an item handler provider, every mod's: known once every mod has registered its providers */
     private Set<Block> blocksWithItems = Set.of();
+    /** Payloads registered during init, handed to NeoForge when it asks for them */
+    private final List<Consumer<PayloadRegistrar>> payloads = new ArrayList<>();
 
     NeoForgePlatform(IEventBus modEventBus) {
         this.modEventBus = modEventBus;
@@ -49,6 +64,10 @@ final class NeoForgePlatform implements Platform {
             blocksWithItems = BuiltInRegistries.BLOCK.stream()
                 .filter(block -> event.isBlockRegistered(Capabilities.ItemHandler.BLOCK, block))
                 .collect(Collectors.toUnmodifiableSet()));
+        modEventBus.addListener(RegisterPayloadHandlersEvent.class, event -> {
+            PayloadRegistrar registrar = event.registrar("1");
+            payloads.forEach(payload -> payload.accept(registrar));
+        });
     }
 
     @Override
@@ -105,5 +124,43 @@ final class NeoForgePlatform implements Platform {
     @Override
     public ItemStack craftingRemainder(ItemStack item) {
         return item.getCraftingRemainingItem();
+    }
+
+    @Override
+    public <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type,
+                                                                    StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+                                                                    Consumer<T> handler) {
+        payloads.add(registrar -> registrar.playToClient(type, codec, (payload, context) -> handler.accept(payload)));
+    }
+
+    @Override
+    public <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type,
+                                                                    StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+                                                                    BiConsumer<T, ServerPlayer> handler) {
+        payloads.add(registrar -> registrar.playToServer(type, codec,
+            (payload, context) -> handler.accept(payload, (ServerPlayer) context.player())));
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
+        // a player without our channel (a mock player in a GameTest, another mod's fake player) gets nothing
+        if (player.connection.hasChannel(payload)) {
+            PacketDistributor.sendToPlayer(player, payload);
+        }
+    }
+
+    @Override
+    public void sendToServer(CustomPacketPayload payload) {
+        PacketDistributor.sendToServer(payload);
+    }
+
+    @Override
+    public void onDataSentToPlayers(Consumer<ServerPlayer> listener) {
+        NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, event -> event.getRelevantPlayers().forEach(listener));
+    }
+
+    @Override
+    public void fireItemCrafted(ServerPlayer player, ItemStack result, Container ingredients) {
+        EventHooks.firePlayerCraftingEvent(player, result, ingredients);
     }
 }

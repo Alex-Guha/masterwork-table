@@ -5,13 +5,19 @@ package com.alexguha.masterwork.platform;
 
 import com.alexguha.masterwork.storage.ItemSource;
 import com.mojang.brigadier.CommandDispatcher;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -50,4 +56,28 @@ public interface Platform {
 
     /** What is left of one item once it is used in a craft: an empty bucket for a milk bucket, nothing for most */
     ItemStack craftingRemainder(ItemStack item);
+
+    /**
+     * Registers a payload the server sends to players. {@code handler} runs on the client's main thread; it must not
+     * name client classes itself (the dedicated server loads it too): it goes through {@code ClientHooks}.
+     */
+    <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type,
+                                                             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+                                                             Consumer<T> handler);
+
+    /** Registers a payload players send to the server; {@code handler} runs on the server thread with the sender */
+    <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type,
+                                                             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+                                                             BiConsumer<T, ServerPlayer> handler);
+
+    void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
+
+    /** From the client only */
+    void sendToServer(CustomPacketPayload payload);
+
+    /** {@code listener} is called for each player who gets the server's data: at login, and for everyone after /reload */
+    void onDataSentToPlayers(Consumer<ServerPlayer> listener);
+
+    /** Tells other mods that {@code player} crafted {@code result} (NeoForge's ItemCraftedEvent), as a crafting grid does */
+    void fireItemCrafted(ServerPlayer player, ItemStack result, Container ingredients);
 }
