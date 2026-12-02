@@ -1,0 +1,28 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.recipe;
+
+import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.platform.Platform;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.RecipeType;
+
+/** The Masterwork recipe type and its serializer, both {@code masterwork:crafting}. */
+public final class MasterworkRecipes {
+    public static final String NAME = "crafting";
+
+    public static Supplier<RecipeType<MasterworkRecipe>> TYPE;
+    public static Supplier<MasterworkRecipe.Serializer> SERIALIZER;
+
+    private MasterworkRecipes() {
+    }
+
+    public static void register(Platform platform) {
+        TYPE = platform.register(Registries.RECIPE_TYPE, NAME,
+            () -> RecipeType.simple(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, NAME)));
+        SERIALIZER = platform.register(Registries.RECIPE_SERIALIZER, NAME, MasterworkRecipe.Serializer::new);
+    }
+}

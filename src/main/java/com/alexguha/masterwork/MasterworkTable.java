@@ -5,6 +5,7 @@ package com.alexguha.masterwork;
 
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.platform.Platform;
+import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
@@ -28,5 +29,6 @@ public final class MasterworkTable {
         // which build this is: the version and the git tree of the source it was built from
         LOGGER.info("{} {}, source tree {}", MODID, version, sourceTree);
         MasterworkBlocks.register(platform);
+        MasterworkRecipes.register(platform);
     }
 }
