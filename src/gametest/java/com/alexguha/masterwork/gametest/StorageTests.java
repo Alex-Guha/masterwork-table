@@ -1,0 +1,230 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.gametest;
+
+import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.recipe.CountedIngredient;
+import com.alexguha.masterwork.storage.Allocation;
+import com.alexguha.masterwork.storage.Extraction;
+import com.alexguha.masterwork.storage.ItemSource;
+import com.alexguha.masterwork.storage.SourceScanner;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Finding storage around a table, counting a recipe's ingredients in it, and taking them out all or nothing. Each test
+ * builds its storage in an empty 9×4×9 room around a table position in its middle.
+ */
+// makeMockServerPlayerInLevel is marked for removal only to say it is for tests
+@SuppressWarnings("removal")
+@GameTestHolder(MasterworkTable.MODID)
+@PrefixGameTestTemplate(false)
+public final class StorageTests {
+    private static final String ROOM = "room";
+    private static final BlockPos TABLE = new BlockPos(4, 1, 4);
+    // the cube around the table is exactly the room: tests run side by side, and must not count each other's storage
+    private static final int RADIUS = 4;
+
+    private StorageTests() {
+    }
+
+    private static Container place(GameTestHelper helper, BlockPos pos, net.minecraft.world.level.block.Block block,
+                                   ItemStack... stacks) {
+        helper.setBlock(pos, block);
+        Container container = (Container) helper.getBlockEntity(pos);
+        for (int slot = 0; slot < stacks.length; slot++) {
+            container.setItem(slot, stacks[slot]);
+        }
+        return container;
+    }
+
+    private static Allocation count(GameTestHelper helper, ServerPlayer player, int radius,
+                                    CountedIngredient... ingredients) {
+        List<ItemSource> sources = SourceScanner.scan(player, helper.absolutePos(TABLE), radius);
+        return Allocation.of(List.of(ingredients), sources);
+    }
+
+    private static CountedIngredient of(net.minecraft.world.item.Item item, int count) {
+        return new CountedIngredient(Ingredient.of(item), count);
+    }
+
+    private static void expectAvailable(GameTestHelper helper, Allocation allocation, int index, long expected,
+                                        String what) {
+        helper.assertTrue(allocation.available(index) == expected,
+            what + ": expected " + expected + " available, counted " + allocation.available(index));
+    }
+
+    private static int countIn(Container container, net.minecraft.world.item.Item item) {
+        return container.countItem(item);
+    }
+
+    @GameTest(template = ROOM)
+    public static void doubleChestCountedOnce(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        // a double chest facing north: the left half, and the right half east of it
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.LEFT));
+        helper.setBlock(new BlockPos(2, 1, 1), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.RIGHT));
+        ((Container) helper.getBlockEntity(new BlockPos(1, 1, 1))).setItem(0, new ItemStack(Items.DIAMOND, 10));
+        ((Container) helper.getBlockEntity(new BlockPos(2, 1, 1))).setItem(0, new ItemStack(Items.DIAMOND, 5));
+        expectAvailable(helper, count(helper, player, RADIUS, of(Items.DIAMOND, 1)), 0, 15, "a double chest");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void outOfRangeAndMachinesSkipped(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        place(helper, new BlockPos(4, 1, 2), Blocks.BARREL, new ItemStack(Items.DIAMOND, 1));
+        place(helper, new BlockPos(4, 1, 0), Blocks.BARREL, new ItemStack(Items.DIAMOND, 10));   // 4 blocks away
+        place(helper, new BlockPos(5, 1, 4), Blocks.FURNACE, new ItemStack(Items.DIAMOND, 100)); // not_a_source
+        expectAvailable(helper, count(helper, player, 3, of(Items.DIAMOND, 1)), 0, 1, "radius 3");
+        expectAvailable(helper, count(helper, player, 4, of(Items.DIAMOND, 1)), 0, 11, "radius 4");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void lockedChestSkipped(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        BlockPos pos = new BlockPos(2, 1, 2);
+        place(helper, pos, Blocks.CHEST, new ItemStack(Items.DIAMOND, 10));
+        BlockEntity chest = helper.getBlockEntity(pos);
+        CompoundTag tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
+        tag.putString("Lock", "key");
+        chest.loadWithComponents(tag, helper.getLevel().registryAccess());
+        // even holding the key: what counts must not change with what the player holds
+        ItemStack key = new ItemStack(Items.STICK);
+        key.set(DataComponents.CUSTOM_NAME, Component.literal("key"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, key);
+        expectAvailable(helper, count(helper, player, RADIUS, of(Items.DIAMOND, 1)), 0, 0, "a locked chest");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void onlyPlainItemsUsed(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack damaged = new ItemStack(Items.IRON_SWORD);
+        damaged.setDamageValue(10);
+        ItemStack named = new ItemStack(Items.IRON_SWORD);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Old Faithful"));
+        place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, damaged, named, new ItemStack(Items.IRON_SWORD));
+        expectAvailable(helper, count(helper, player, RADIUS, of(Items.IRON_SWORD, 1)), 0, 1,
+            "a damaged, a named and a plain sword");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void playerFirstOthersNever(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        other.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 50));
+        Container barrel = place(helper, new BlockPos(2, 1, 2), Blocks.BARREL, new ItemStack(Items.DIAMOND, 5));
+        Allocation allocation = count(helper, player, RADIUS, of(Items.DIAMOND, 4));
+        expectAvailable(helper, allocation, 0, 8, "the player's 3 and the barrel's 5, not the other player's");
+        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isPresent(), "the craft");
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "the player's diamonds go first");
+        helper.assertTrue(countIn(barrel, Items.DIAMOND) == 4, "then one from the barrel");
+        helper.assertTrue(other.getInventory().countItem(Items.DIAMOND) == 50, "never another player's");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void overlappingIngredients(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Container chest = place(helper, new BlockPos(2, 1, 2), Blocks.CHEST,
+            new ItemStack(Items.OAK_PLANKS, 12), new ItemStack(Items.BIRCH_PLANKS, 3));
+        CountedIngredient anyPlanks = new CountedIngredient(Ingredient.of(ItemTags.PLANKS), 10);
+        CountedIngredient oak = of(Items.OAK_PLANKS, 5);
+        // listed most general first: oak is still served first, and the planks count what it leaves
+        Allocation allocation = count(helper, player, RADIUS, anyPlanks, oak);
+        expectAvailable(helper, allocation, 1, 12, "oak planks");
+        expectAvailable(helper, allocation, 0, 10, "any planks, after oak took 5");
+        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isPresent(), "the craft");
+        helper.assertTrue(chest.isEmpty(), "15 planks used, 15 in the chest");
+
+        chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 12));
+        chest.setItem(1, new ItemStack(Items.BIRCH_PLANKS, 2));
+        Allocation short1 = count(helper, player, RADIUS, anyPlanks, oak);
+        expectAvailable(helper, short1, 0, 9, "any planks, one short");
+        helper.assertFalse(short1.enough(), "14 planks for 15 needed");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void shortfallPutsEverythingBack(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.getInventory().setItem(7, new ItemStack(Items.DIAMOND, 2));
+        Container first = place(helper, new BlockPos(3, 1, 3), Blocks.CHEST, ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 5));
+        Container second = place(helper, new BlockPos(1, 1, 1), Blocks.CHEST, new ItemStack(Items.DIAMOND, 3));
+        Allocation allocation = count(helper, player, RADIUS, of(Items.DIAMOND, 10));
+        helper.assertTrue(allocation.enough(), "2 + 5 + 3 diamonds for 10");
+        // the storage changes between the count and the craft
+        second.setItem(0, new ItemStack(Items.DIAMOND, 1));
+        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isEmpty(),
+            "a craft with diamonds gone should fail");
+        helper.assertTrue(player.getInventory().getItem(7).getCount() == 2, "the player's diamonds back in their slot");
+        helper.assertTrue(first.getItem(1).getCount() == 5, "the first chest's back in their slot");
+        helper.assertTrue(second.getItem(0).getCount() == 1, "the second chest as it was left");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void remaindersGoBack(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Container chest = place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, new ItemStack(Items.MILK_BUCKET),
+            new ItemStack(Items.MILK_BUCKET), new ItemStack(Items.STONE, 64), new ItemStack(Items.MILK_BUCKET));
+        Allocation allocation = count(helper, player, RADIUS, of(Items.MILK_BUCKET, 3));
+        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isPresent(), "the craft");
+        for (int slot : new int[] {0, 1, 3}) {
+            helper.assertTrue(chest.getItem(slot).is(Items.BUCKET), "an empty bucket back in slot " + slot);
+        }
+        helper.assertTrue(player.getInventory().countItem(Items.BUCKET) == 0, "none in the player's inventory");
+        helper.succeed();
+    }
+
+    /** 100,000 items across 58 barrels, on two floors of the room */
+    @GameTest(template = ROOM, timeoutTicks = 200)
+    public static void hundredThousand(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        int barrels = 0;
+        for (int y = 1; y <= 2 && barrels < 58; y++) {
+            for (int x = 0; x < 9 && barrels < 58; x++) {
+                for (int z = 0; z < 9 && barrels < 58; z++) {
+                    if (x == TABLE.getX() && z == TABLE.getZ()) {
+                        continue;
+                    }
+                    ItemStack[] full = new ItemStack[27];
+                    for (int slot = 0; slot < 27; slot++) {
+                        full[slot] = new ItemStack(Items.COBBLESTONE, 64);
+                    }
+                    place(helper, new BlockPos(x, y, z), Blocks.BARREL, full);
+                    barrels++;
+                }
+            }
+        }
+        Allocation allocation = count(helper, player, RADIUS, of(Items.COBBLESTONE, 100_000));
+        expectAvailable(helper, allocation, 0, 58L * 27 * 64, "58 full barrels");
+        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isPresent(), "the craft");
+        Allocation after = count(helper, player, RADIUS, of(Items.COBBLESTONE, 1));
+        expectAvailable(helper, after, 0, 58L * 27 * 64 - 100_000, "what is left");
+        helper.succeed();
+    }
+}
