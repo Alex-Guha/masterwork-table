@@ -42,10 +42,23 @@ public record PlayerInventorySource(Inventory inventory) implements ItemSource {
         return stack.copyWithCount(stack.getCount() - fits);
     }
 
+    /**
+     * Onto stacks of the same item first, then into empty slots. Not {@code Inventory.add}: for a player in creative
+     * mode it deletes whatever doesn't fit.
+     */
     @Override
     public ItemStack insert(ItemStack stack) {
         ItemStack rest = stack.copy();
-        inventory.add(rest);       // takes what fits and leaves the rest in the stack it is given
+        for (int slot = 0; slot < slots() && !rest.isEmpty(); slot++) {
+            if (ItemStack.isSameItemSameComponents(peek(slot), rest)) {
+                rest = putBack(slot, rest);
+            }
+        }
+        for (int slot = 0; slot < slots() && !rest.isEmpty(); slot++) {
+            if (peek(slot).isEmpty()) {
+                rest = putBack(slot, rest);
+            }
+        }
         return rest;
     }
 
