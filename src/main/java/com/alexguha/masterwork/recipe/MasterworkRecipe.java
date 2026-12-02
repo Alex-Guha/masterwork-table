@@ -9,11 +9,16 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -22,29 +27,41 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * A recipe the Masterwork Table crafts: up to nine counted ingredients, drawn from storage around the table, and a
- * result. In JSON:
+ * A recipe the Masterwork Table crafts: up to nine counted ingredients, drawn from storage around the table, a result,
+ * and what a player must have done to craft it. In JSON:
  * <pre>
  * {"type": "masterwork:crafting",
  *  "ingredients": [{"ingredient": {"item": "minecraft:diamond"}, "count": 100000}],
- *  "result": {"id": "minecraft:beacon"}}
+ *  "result": {"id": "minecraft:beacon"},
+ *  "requirements": [{"type": "advancement", "advancement": "minecraft:end/kill_dragon"}],
+ *  "requirements_description": "Free the End first"}
  * </pre>
- * The table does its own counting and matching, so vanilla's crafting methods ({@link #matches}) never match.
+ * {@code requirements} ({@link Requirement}) is optional; {@code requirements_description}, also optional, replaces
+ * the lines the requirements would describe themselves with. The table does its own counting and matching, so vanilla's
+ * crafting methods ({@link #matches}) never match.
  */
-public record MasterworkRecipe(List<CountedIngredient> ingredients, ItemStack result) implements Recipe<RecipeInput> {
+public record MasterworkRecipe(List<CountedIngredient> ingredients, ItemStack result, List<Requirement> requirements,
+                               Optional<Component> requirementsDescription) implements Recipe<RecipeInput> {
     /** One ingredient per cell of the table's 3×3 grid */
     public static final int MAX_INGREDIENTS = 9;
 
     public static final MapCodec<MasterworkRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
         CountedIngredient.CODEC.listOf().validate(MasterworkRecipe::checkIngredients).fieldOf("ingredients")
             .forGetter(MasterworkRecipe::ingredients),
-        ItemStack.STRICT_CODEC.fieldOf("result").forGetter(MasterworkRecipe::result)
+        ItemStack.STRICT_CODEC.fieldOf("result").forGetter(MasterworkRecipe::result),
+        Requirement.CODEC.listOf().optionalFieldOf("requirements", List.of()).forGetter(MasterworkRecipe::requirements),
+        ComponentSerialization.CODEC.optionalFieldOf("requirements_description")
+            .forGetter(MasterworkRecipe::requirementsDescription)
     ).apply(instance, MasterworkRecipe::new));
 
+    /**
+     * What every player is sent at login and after /reload. Only the ingredients and result: requirements are tested
+     * on the server, and players get their descriptions and whether they meet them from the table.
+     */
     public static final StreamCodec<RegistryFriendlyByteBuf, MasterworkRecipe> STREAM_CODEC = StreamCodec.composite(
         CountedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), MasterworkRecipe::ingredients,
         ItemStack.STREAM_CODEC, MasterworkRecipe::result,
-        MasterworkRecipe::new);
+        (ingredients, result) -> new MasterworkRecipe(ingredients, result, List.of(), Optional.empty()));
 
     /**
      * The load errors a pack maker sees in the log, naming what to change. When an entry fails to load, the list
@@ -66,6 +83,21 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, ItemStack re
             }
         }
         return DataResult.success(ingredients);
+    }
+
+    /** Whether {@code player} meets every requirement; a recipe without any is open to everyone */
+    public boolean requirementsMet(ServerPlayer player) {
+        return requirements.stream().allMatch(requirement -> requirement.test(player));
+    }
+
+    /** One line per requirement, or the recipe's own description of them; empty when there are none */
+    public List<Component> describeRequirements(MinecraftServer server) {
+        if (requirements.isEmpty()) {
+            return List.of();
+        }
+        return requirementsDescription
+            .map(List::of)
+            .orElseGet(() -> requirements.stream().map(requirement -> requirement.describe(server)).toList());
     }
 
     @Override

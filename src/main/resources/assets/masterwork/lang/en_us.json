@@ -1,3 +1,16 @@
 {
-  "block.masterwork.masterwork_table": "Masterwork Table"
+  "block.masterwork.masterwork_table": "Masterwork Table",
+
+  "masterwork.requirement.advancement": "Advancement: %s",
+  "masterwork.requirement.stat": "%s: %s or more",
+  "masterwork.requirement.stat.of": "%s (%s)",
+  "masterwork.requirement.stat.killed": "%s Killed",
+  "masterwork.requirement.stat.killed_by": "Killed by %s",
+  "masterwork.requirement.dimension": "In %s",
+  "masterwork.requirement.xp_level": "Experience level %s or more",
+  "masterwork.requirement.predicate": "A special requirement",
+
+  "dimension.minecraft.overworld": "the Overworld",
+  "dimension.minecraft.the_nether": "the Nether",
+  "dimension.minecraft.the_end": "the End"
 }
