@@ -1,0 +1,203 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.gametest;
+
+import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.block.MasterworkBlocks;
+import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
+import com.alexguha.masterwork.menu.MasterworkMenu;
+import com.alexguha.masterwork.recipe.MasterworkRecipe;
+import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The table's menu on the server: ghost cells that never take or give a real item, selecting by placing ghosts, and
+ * crafting. Each test that crafts runs in a batch of its own: the table draws from 8 blocks around it, further than
+ * the room, and must not find another test's storage. The recipes are in src/gametest/resources.
+ */
+// makeMockServerPlayerInLevel is marked for removal only to say it is for tests
+@SuppressWarnings("removal")
+@GameTestHolder(MasterworkTable.MODID)
+@PrefixGameTestTemplate(false)
+public final class MenuTests {
+    private static final String ROOM = "room";
+    private static final BlockPos TABLE = new BlockPos(4, 1, 4);
+    private static final int FIRST_INVENTORY_SLOT = MasterworkTableBlockEntity.CELLS;   // the menu's slot for inventory slot 9
+
+    private MenuTests() {
+    }
+
+    private static MasterworkTableBlockEntity table(GameTestHelper helper) {
+        helper.setBlock(TABLE, MasterworkBlocks.TABLE.get());
+        return (MasterworkTableBlockEntity) helper.getBlockEntity(TABLE);
+    }
+
+    private static RecipeHolder<MasterworkRecipe> recipe(GameTestHelper helper, String name) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("masterwork_test", name);
+        return helper.getLevel().getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
+            .filter(recipe -> recipe.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    private static Container chest(GameTestHelper helper, BlockPos pos, ItemStack... stacks) {
+        helper.setBlock(pos, Blocks.CHEST);
+        Container chest = (Container) helper.getBlockEntity(pos);
+        for (int slot = 0; slot < stacks.length; slot++) {
+            chest.setItem(slot, stacks[slot]);
+        }
+        return chest;
+    }
+
+    private static boolean ghost(MasterworkTableBlockEntity table, int cell, Item item) {
+        ItemStack ghost = table.grid().getItem(cell);
+        return item == null ? ghost.isEmpty() : ghost.is(item) && ghost.getCount() == 1;
+    }
+
+    @GameTest(template = ROOM)
+    public static void ghostCellsMoveNothing(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(0, new ItemStack(Items.STONE, 10));          // hotbar
+        player.getInventory().setItem(9, new ItemStack(Items.GOLD_INGOT, 7));      // first row of the inventory
+
+        menu.setCarried(new ItemStack(Items.DIAMOND, 5));
+        menu.clicked(0, 0, ClickType.PICKUP, player);
+        helper.assertTrue(ghost(table, 0, Items.DIAMOND) && menu.getCarried().getCount() == 5,
+            "a click with 5 diamonds sets a ghost and keeps all 5");
+        menu.clicked(0, 1, ClickType.PICKUP, player);
+        helper.assertTrue(ghost(table, 0, Items.DIAMOND) && menu.getCarried().getCount() == 5,
+            "a right click too");
+        menu.clicked(1, 0, ClickType.SWAP, player);
+        helper.assertTrue(ghost(table, 1, Items.STONE) && player.getInventory().getItem(0).getCount() == 10,
+            "a hotbar key sets that item's ghost and keeps the item");
+        menu.clicked(FIRST_INVENTORY_SLOT, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(ghost(table, 2, Items.GOLD_INGOT) && player.getInventory().getItem(9).getCount() == 7,
+            "shift click on an inventory item sets its ghost in the first empty cell and keeps the item");
+        menu.clicked(FIRST_INVENTORY_SLOT, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(ghost(table, 3, null), "shift clicking it again doesn't place a second ghost of it");
+
+        menu.clicked(0, 0, ClickType.CLONE, player);
+        menu.clicked(1, 0, ClickType.QUICK_CRAFT, player);
+        menu.clicked(FIRST_INVENTORY_SLOT, 0, ClickType.PICKUP_ALL, player);
+        helper.assertTrue(menu.getCarried().is(Items.DIAMOND) && menu.getCarried().getCount() == 5,
+            "middle click, drag and double click take no ghost");
+        menu.clicked(1, 0, ClickType.THROW, player);
+        helper.assertTrue(ghost(table, 1, null), "the drop key clears a ghost");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(2, 0, ClickType.PICKUP, player);
+        helper.assertTrue(ghost(table, 2, null) && menu.getCarried().isEmpty(), "an empty hand clears a ghost, gets nothing");
+
+        menu.removed(player);
+        helper.assertTrue(ghost(table, 0, Items.DIAMOND), "closing the menu keeps the table's ghosts");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(4)).isEmpty()
+                && player.getInventory().countItem(Items.DIAMOND) == 0,
+            "and gives or drops nothing");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void placingGhostsSelects(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        menu.setCarried(new ItemStack(Items.STICK));
+        menu.clicked(8, 0, ClickType.PICKUP, player);
+        helper.assertTrue(table.selectedRecipe().isEmpty(), "one of two ingredients: nothing selected yet");
+        menu.setCarried(new ItemStack(Items.DIAMOND));
+        menu.clicked(4, 0, ClickType.PICKUP, player);
+        helper.assertTrue(table.selectedRecipe().map(recipe -> recipe.id().getPath().equals("sword")).orElse(false),
+            "the sword's two ingredients select it");
+        helper.assertTrue(ghost(table, 8, Items.STICK) && ghost(table, 4, Items.DIAMOND), "with the ghosts where they were put");
+        menu.setCarried(new ItemStack(Items.DIRT));
+        menu.clicked(0, 0, ClickType.PICKUP, player);
+        helper.assertTrue(table.selectedRecipe().isEmpty() && ghost(table, 4, Items.DIAMOND),
+            "a ghost the recipe doesn't use deselects it and keeps the ghosts");
+
+        table.clear();
+        menu.setCarried(new ItemStack(Items.EMERALD));
+        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.setCarried(new ItemStack(Items.LAPIS_LAZULI));
+        menu.clicked(1, 0, ClickType.PICKUP, player);
+        helper.assertTrue(table.selectedRecipe().isEmpty(), "two recipes with the same ingredients: neither is selected");
+        menu.select(player, Optional.of(recipe(helper, "twin_b").id()));
+        helper.assertTrue(table.selectedRecipe().map(recipe -> recipe.id().getPath().equals("twin_b")).orElse(false)
+                && ghost(table, 0, Items.LAPIS_LAZULI) && ghost(table, 1, Items.EMERALD),
+            "the list selects it, laid out in the recipe's own order");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "craft")
+    public static void craftGivesResultAndClears(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(5, new ItemStack(Items.DIAMOND, 1));
+        Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 4), new ItemStack(Items.STICK, 2));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.craft(player);
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "the sword in the inventory");
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0 && chest.countItem(Items.DIAMOND) == 2
+                && chest.countItem(Items.STICK) == 0, "the player's diamond first, then 2 of the chest's 4, and both sticks");
+        helper.assertTrue(table.selectedRecipe().isEmpty() && table.grid().isEmpty(), "the table cleared");
+        helper.assertTrue(player.getStats().getValue(Stats.ITEM_CRAFTED.get(Items.DIAMOND_SWORD)) == 1, "counted as crafted");
+        menu.craft(player);
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "nothing selected: no second craft");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "craft_full_inventory")
+    public static void craftDropsResultWhenFull(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+        }
+        chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.craft(player);
+        helper.assertTrue(table.selectedRecipe().isEmpty(), "the craft happened");
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 0, "not in the full inventory");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3))
+                .stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_SWORD)),
+            "a full inventory: the sword dropped at the player's feet (the mock player is in creative mode, where vanilla's"
+                + " Inventory.add deletes what doesn't fit)");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "craft_locked")
+    public static void lockedRecipeWaits(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(0, new ItemStack(Items.DIRT, 1));
+        menu.select(player, Optional.of(recipe(helper, "locked").id()));
+        helper.assertTrue(table.selectedRecipe().isPresent(), "a locked recipe can be selected");
+        menu.craft(player);
+        helper.assertTrue(player.getInventory().countItem(Items.GRASS_BLOCK) == 0
+            && player.getInventory().countItem(Items.DIRT) == 1, "but not crafted below level 30");
+        player.setExperienceLevels(30);
+        helper.runAfterDelay(10, () -> {     // past the craft cooldown
+            menu.craft(player);
+            helper.assertTrue(player.getInventory().countItem(Items.GRASS_BLOCK) == 1, "crafted at level 30");
+            helper.succeed();
+        });
+    }
+}

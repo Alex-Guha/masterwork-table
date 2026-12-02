@@ -1,0 +1,37 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.client;
+
+import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.menu.MasterworkMenu;
+import com.alexguha.masterwork.menu.MasterworkMenus;
+import com.alexguha.masterwork.network.RecipeList;
+import com.alexguha.masterwork.network.TableState;
+import com.alexguha.masterwork.platform.ClientHooks;
+import com.alexguha.masterwork.platform.ClientPlatform;
+import net.minecraft.client.Minecraft;
+
+/** The client's side of the mod, loader-independent: a loader's client entry point calls {@link #init} at startup */
+public final class MasterworkClient {
+    private MasterworkClient() {
+    }
+
+    public static void init(ClientPlatform platform) {
+        platform.registerScreen(MasterworkMenus.TABLE, MasterworkScreen::new);
+        MasterworkTable.setClientHooks(new ClientHooks() {
+            @Override
+            public void recipesReceived(RecipeList recipes) {
+                ClientRecipes.set(recipes.recipes());
+            }
+
+            @Override
+            public void tableStateReceived(TableState state) {
+                if (Minecraft.getInstance().player != null
+                        && Minecraft.getInstance().player.containerMenu instanceof MasterworkMenu menu) {
+                    menu.setState(state);
+                }
+            }
+        });
+    }
+}

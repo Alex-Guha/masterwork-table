@@ -1,0 +1,251 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.menu;
+
+import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
+import com.alexguha.masterwork.network.TableState;
+import com.alexguha.masterwork.recipe.MasterworkRecipe;
+import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.alexguha.masterwork.storage.Allocation;
+import com.alexguha.masterwork.storage.Extraction;
+import com.alexguha.masterwork.storage.PlayerInventorySource;
+import com.alexguha.masterwork.storage.SourceScanner;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.IntStream;
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The table's menu: its 3×3 grid of ghosts above the player's inventory. A ghost cell never holds a real item: a click
+ * with an item sets a ghost of it and the player keeps the item, a click with an empty hand clears it, and no other
+ * click (drag, double click, shift click, hotbar key, drop key) takes anything out. The grid is the table's own, so
+ * every open menu shows the same ghosts. Recipes, counts and the Craft button travel in our own payloads.
+ */
+public class MasterworkMenu extends AbstractContainerMenu {
+    public static final int GRID_X = 108;
+    public static final int GRID_Y = 18;
+    public static final int INVENTORY_X = 58;
+    public static final int INVENTORY_Y = 136;
+    private static final int CELLS = MasterworkTableBlockEntity.CELLS;
+    /** How often the counts are sent while the menu is open, in ticks */
+    private static final int UPDATE_TICKS = 20;
+    /** Each craft scans every storage around the table: one per player every few ticks at most */
+    private static final int CRAFT_COOLDOWN_TICKS = 5;
+
+    private final Container grid;
+    /** The table, on the server; null on the client */
+    private final @Nullable MasterworkTableBlockEntity table;
+    private final Player player;
+    private int ticksToUpdate;
+    /** The table's change count when the state was last sent: a change by anyone sends a new state at once */
+    private int changesSent = -1;
+    /** The game time from which this menu may craft again */
+    private long nextCraft;
+    /** On the client: the last state the server sent */
+    private TableState state = TableState.NONE;
+
+    /** The client's menu */
+    public MasterworkMenu(int containerId, Inventory inventory) {
+        this(containerId, inventory, new SimpleContainer(CELLS), null);
+    }
+
+    /** The server's menu, on a table */
+    public MasterworkMenu(int containerId, Inventory inventory, MasterworkTableBlockEntity table) {
+        this(containerId, inventory, table.grid(), table);
+    }
+
+    private MasterworkMenu(int containerId, Inventory inventory, Container grid, @Nullable MasterworkTableBlockEntity table) {
+        super(MasterworkMenus.TABLE.get(), containerId);
+        this.grid = grid;
+        this.table = table;
+        this.player = inventory.player;
+        for (int cell = 0; cell < CELLS; cell++) {
+            addSlot(new GhostSlot(grid, cell, GRID_X + cell % 3 * 18, GRID_Y + cell / 3 * 18));
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 9; column++) {
+                addSlot(new Slot(inventory, 9 + row * 9 + column, INVENTORY_X + column * 18, INVENTORY_Y + row * 18));
+            }
+        }
+        for (int column = 0; column < 9; column++) {
+            addSlot(new Slot(inventory, column, INVENTORY_X + column * 18, INVENTORY_Y + 58));
+        }
+    }
+
+    /** A cell of the grid: shows a ghost, and nothing can be put in or taken out of it by vanilla's click handling */
+    public static final class GhostSlot extends Slot {
+        GhostSlot(Container grid, int cell, int x, int y) {
+            super(grid, cell, x, y);
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return false;
+        }
+    }
+
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (slotId >= 0 && slotId < CELLS) {
+            ItemStack ghost = switch (clickType) {
+                case PICKUP -> getCarried();                                  // an empty hand clears the cell
+                case SWAP -> player.getInventory().getItem(button);          // a hotbar key sets that slot's item
+                case QUICK_MOVE, THROW -> ItemStack.EMPTY;                   // shift click or the drop key clear it
+                default -> null;                                             // a drag, middle or double click: nothing
+            };
+            if (ghost != null) {
+                setGhost(slotId, ghost);
+            }
+            return;
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
+    /** Shift click on an inventory item: its ghost goes in the first empty cell, unless the grid already shows it */
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        ItemStack stack = slots.get(index).getItem();
+        if (index >= CELLS && !stack.isEmpty()) {
+            boolean shown = grid.hasAnyMatching(ghost -> ItemStack.isSameItemSameComponents(ghost, stack));
+            for (int cell = 0; cell < CELLS && !shown; cell++) {
+                if (grid.getItem(cell).isEmpty()) {
+                    setGhost(cell, stack);
+                    break;
+                }
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+        return !(slot instanceof GhostSlot) && super.canTakeItemForPickAll(stack, slot);
+    }
+
+    @Override
+    public boolean canDragTo(Slot slot) {
+        return !(slot instanceof GhostSlot);
+    }
+
+    private void setGhost(int cell, ItemStack stack) {
+        grid.setItem(cell, stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+        if (table != null) {
+            table.ghostsChanged();
+        }
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return table == null || Container.stillValidBlockEntity(table, player);
+    }
+
+    /** Every tick on the server: the slots as vanilla does, then our state when the table changed or a second passed */
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (table != null && player instanceof ServerPlayer serverPlayer
+                && (table.changes() != changesSent || --ticksToUpdate <= 0)) {
+            sendState(serverPlayer);
+        }
+    }
+
+    private void sendState(ServerPlayer player) {
+        changesSent = table.changes();
+        ticksToUpdate = UPDATE_TICKS;
+        Optional<RecipeHolder<MasterworkRecipe>> selected = table.selectedRecipe();
+        List<Long> available = selected.map(recipe -> {
+            Allocation allocation = allocate(player, recipe.value());
+            return IntStream.range(0, recipe.value().ingredients().size()).mapToObj(allocation::available).toList();
+        }).orElse(List.of());
+        List<ResourceLocation> locked = player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())
+            .stream()
+            .filter(recipe -> !recipe.value().requirementsMet(player))
+            .map(RecipeHolder::id)
+            .toList();
+        MasterworkTable.platform().sendToPlayer(player,
+            new TableState(containerId, selected.map(RecipeHolder::id), available, locked));
+    }
+
+    private Allocation allocate(ServerPlayer player, MasterworkRecipe recipe) {
+        return Allocation.of(recipe.ingredients(),
+            SourceScanner.scan(player, table.getBlockPos(), MasterworkTableBlockEntity.RADIUS));
+    }
+
+    /** From the recipe list: select a recipe, or none to empty the grid */
+    public void select(ServerPlayer player, Optional<ResourceLocation> id) {
+        if (id.isEmpty()) {
+            table.clear();
+            return;
+        }
+        player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
+            .filter(recipe -> recipe.id().equals(id.get()))
+            .findFirst()
+            .ifPresent(table::select);
+    }
+
+    /**
+     * The Craft button. The server checks everything again (the requirements, then a fresh count), takes the
+     * ingredients, gives the result as a crafting table does, and clears the table.
+     */
+    public void craft(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        if (now < nextCraft) {
+            return;
+        }
+        nextCraft = now + CRAFT_COOLDOWN_TICKS;
+        Optional<RecipeHolder<MasterworkRecipe>> selected = table.selectedRecipe();
+        if (selected.isEmpty() || !selected.get().value().requirementsMet(player)) {
+            return;   // the button is greyed then: only a menu a moment behind the server gets here
+        }
+        MasterworkRecipe recipe = selected.get().value();
+        Optional<List<Extraction.Taken>> taken = Extraction.extract(allocate(player, recipe), player, table.getBlockPos());
+        if (taken.isEmpty()) {
+            player.displayClientMessage(Component.translatable("masterwork.craft.storage_changed"), true);
+            changesSent = -1;   // the right counts at once
+            return;
+        }
+        ItemStack result = recipe.result().copy();
+        // what a crafting table's result slot does
+        CriteriaTriggers.RECIPE_CRAFTED.trigger(player, selected.get().id(),
+            taken.get().stream().map(Extraction.Taken::stack).toList());
+        result.onCraftedBy(player.level(), player, result.getCount());   // also counts it in the "crafted" statistic
+        MasterworkTable.platform().fireItemCrafted(player, result, grid);
+        player.level().playSound(null, table.getBlockPos(), SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        table.clear();
+        ItemStack rest = new PlayerInventorySource(player.getInventory()).insert(result);
+        if (!rest.isEmpty()) {
+            player.drop(rest, false);   // at the player's feet, as a crafting table does with a full inventory
+        }
+    }
+
+    /** On the client: the last state the server sent, if it is for this menu */
+    public TableState state() {
+        return state.containerId() == containerId ? state : TableState.NONE;
+    }
+
+    public void setState(TableState state) {
+        this.state = state;
+    }
+}

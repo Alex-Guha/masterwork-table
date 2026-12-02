@@ -5,6 +5,9 @@ package com.alexguha.masterwork;
 
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.command.MasterworkCommand;
+import com.alexguha.masterwork.menu.MasterworkMenus;
+import com.alexguha.masterwork.network.MasterworkNetwork;
+import com.alexguha.masterwork.platform.ClientHooks;
 import com.alexguha.masterwork.platform.Platform;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.mojang.logging.LogUtils;
@@ -19,6 +22,7 @@ public final class MasterworkTable {
     public static final String MODID = "masterwork";
     public static final Logger LOGGER = LogUtils.getLogger();
     private static Platform platform;
+    private static ClientHooks clientHooks = ClientHooks.NONE;
 
     private MasterworkTable() {
     }
@@ -26,6 +30,16 @@ public final class MasterworkTable {
     /** The loader's side of the platform layer, for common code that runs after startup */
     public static Platform platform() {
         return platform;
+    }
+
+    /** What the client does with the server's payloads; does nothing on a dedicated server */
+    public static ClientHooks clientHooks() {
+        return clientHooks;
+    }
+
+    /** Called by the client's entry point at startup */
+    public static void setClientHooks(ClientHooks hooks) {
+        clientHooks = hooks;
     }
 
     /**
@@ -38,6 +52,8 @@ public final class MasterworkTable {
         MasterworkTable.platform = platform;
         MasterworkBlocks.register(platform);
         MasterworkRecipes.register(platform);
+        MasterworkMenus.register(platform);
+        MasterworkNetwork.register(platform);
         platform.registerCommands(MasterworkCommand::register);
     }
 }

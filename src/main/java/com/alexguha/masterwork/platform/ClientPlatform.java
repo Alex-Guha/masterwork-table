@@ -1,0 +1,18 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.platform;
+
+import java.util.function.Supplier;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+
+/** What the client's common code needs from the mod loader; the loader's client entry point implements it */
+public interface ClientPlatform {
+    /** Opens {@code screen} for menus of {@code type}, once the menu type is registered */
+    <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerScreen(
+        Supplier<MenuType<M>> type, MenuScreens.ScreenConstructor<M, S> screen);
+}

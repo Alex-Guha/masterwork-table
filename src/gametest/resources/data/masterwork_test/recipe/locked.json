@@ -1,0 +1,1 @@
+{"type": "masterwork:crafting", "ingredients": [{"ingredient": {"item": "minecraft:dirt"}}], "result": {"id": "minecraft:grass_block"}, "requirements": [{"type": "xp_level", "min": 30}]}

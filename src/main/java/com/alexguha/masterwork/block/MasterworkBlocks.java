@@ -10,6 +10,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -21,6 +22,7 @@ public final class MasterworkBlocks {
 
     public static Supplier<MasterworkTableBlock> TABLE;
     public static Supplier<BlockItem> TABLE_ITEM;
+    public static Supplier<BlockEntityType<MasterworkTableBlockEntity>> TABLE_ENTITY;
 
     private MasterworkBlocks() {
     }
@@ -37,6 +39,8 @@ public final class MasterworkBlocks {
                 .noOcclusion()));
         TABLE_ITEM = platform.register(Registries.ITEM, TABLE_NAME,
             () -> new BlockItem(TABLE.get(), new Item.Properties()));
+        TABLE_ENTITY = platform.register(Registries.BLOCK_ENTITY_TYPE, TABLE_NAME,
+            () -> BlockEntityType.Builder.of(MasterworkTableBlockEntity::new, TABLE.get()).build(null));
         platform.addToCreativeTab(CreativeModeTabs.FUNCTIONAL_BLOCKS, Items.ENCHANTING_TABLE, TABLE_ITEM);
     }
 }
