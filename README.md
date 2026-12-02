@@ -50,4 +50,4 @@ Report bugs through [GitHub issues](../../issues/new/choose). Pull requests are 
 
 ## Credits and licence
 
-This mod's code is under the [PolyForm Shield License 1.0.0](LICENSE). You may include it in modpacks, patch it and build add-ons for it, but not republish it or a fork of it as a competing mod. If this mod stops being maintained, that restriction no longer applies. [LICENSING.md](LICENSING.md) says which part is under which licence, and [NOTICE](NOTICE) credits every project it builds on.
+This mod's code is under the [PolyForm Shield License 1.0.0](LICENSE). You may include it in modpacks, patch it and build add-ons for it, but not republish it or a fork of it as a competing mod. If this mod stops being maintained, that restriction no longer applies. Its art (textures, models, sounds) is All Rights Reserved: it ships with the mod, in modpacks too, but may not be used elsewhere or edited without permission. [LICENSING.md](LICENSING.md) says which part is under which licence, and [NOTICE](NOTICE) credits every project it builds on.

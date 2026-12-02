@@ -1,6 +1,6 @@
 # Licensing
 
-For anyone who redistributes this mod, includes it in a pack, or contributes code to it: which works it is built from, which part is under which licence, and how each file says where it comes from. It is not legal advice.
+For anyone who redistributes this mod, includes it in a pack, or contributes to it: which works it is built from, which part is under which licence, and how each file says where it comes from. It is not legal advice.
 
 ## Chain of works
 
@@ -14,7 +14,8 @@ For anyone who redistributes this mod, includes it in a pack, or contributes cod
 
 ## Which part is under which licence
 
-- Everything written for this mod, in `src/`, `scripts/` and elsewhere, is under the [PolyForm Shield License 1.0.0](LICENSE). Its licensor is Alex Guha; the `Required Notice:` line is in [NOTICE](NOTICE).
+- Everything written for this mod, in `src/`, `scripts/` and elsewhere, is under the [PolyForm Shield License 1.0.0](LICENSE), except its art. Its licensor is Alex Guha; the `Required Notice:` line is in [NOTICE](NOTICE).
+- Its art is All Rights Reserved, copyright Alex Guha: the textures, models and sounds made for this mod, and their sources (such as Blockbench `.bbmodel` files), wherever they are in the repository; in the jar, the textures, models and sounds under `assets/masterwork/`. One permission comes with it, so that the mod can be shared at all: the art may be copied and distributed unmodified, as part of this mod's jar or of a build of it that the PolyForm Shield License lets you distribute (in a modpack, for instance). Anything else, such as using it in another mod, in a resource pack or in an edited form, needs the copyright holder's permission. Language files, blockstates, recipes, tags and other data are code, not art.
 - The build files of the MDK keep its MIT licence, and the Gradle wrapper its Apache License 2.0, as far as they are not this project's changes.
 
 Both `LICENSE` and `NOTICE` go into every jar's `META-INF`.
@@ -31,10 +32,18 @@ Every Java file starts with a comment naming its origin and licence. A file writ
 
 `python3 scripts/stamp-headers.py` adds it to files without a header, and `--check` (part of `scripts/check.sh`) reports files without one. Code copied from another work keeps that work's header and notices, adds a line naming this project's changes, and gets a row in the table above.
 
+Every model that has elements of its own carries the art's notice in its `credit` field, which the game ignores:
+
+```json
+"credit": "Masterwork Table, Copyright 2026 Alex Guha. All Rights Reserved."
+```
+
+`stamp-headers.py` stamps and checks it too, replacing the "Made with Blockbench" a Blockbench export writes there. Textures and sounds carry no notice of their own: this file and `NOTICE` cover them.
+
 ## Things that are not code
 
 - No third-party library is bundled in the jar: other mods are dependencies the player installs.
-- Textures, models and sounds are this project's own unless a file next to them says otherwise.
+- Textures, models and sounds are this project's own art, All Rights Reserved (above), unless a file next to them says otherwise.
 
 ## Contributions
 

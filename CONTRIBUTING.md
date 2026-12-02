@@ -52,7 +52,7 @@ After a build, `scripts/check.sh` runs the static checks:
 
 ## Code conventions
 
-- **File headers.** Every Java file starts with a comment saying where it comes from and its licence. After adding files, run `python3 scripts/stamp-headers.py`. Code copied from another project keeps its own header; see `LICENSING.md`.
+- **File headers.** Every Java file starts with a comment saying where it comes from and its licence, and every model with elements of its own carries the art's notice in its `credit` field. After adding files, run `python3 scripts/stamp-headers.py`. Code copied from another project keeps its own header; see `LICENSING.md`.
 - **Mixins on other mods** use string `targets` and `remap = false` where the target is not Minecraft's. Add the mod's package to `OptionalModMixinPlugin.MOD_BY_PACKAGE`, or players without that mod crash (`scripts/check.sh` catches a missing one). Check that the injection applies with `-Dmixin.debug.export=true`.
 - **Server-side mixins** go in a config's `mixins` section, never `client`.
 - **Comments** say what the code does and why, in terms of the game and the other mods involved.
@@ -67,10 +67,10 @@ After a build, `scripts/check.sh` runs the static checks:
 
 ## Licence of contributions
 
-This project's code is under the PolyForm Shield License 1.0.0 (`LICENSING.md`). For a contribution to ship with the rest, its licence has to allow that. By submitting a contribution (a pull request, a patch, or code posted in an issue) you agree that:
+This project's code is under the PolyForm Shield License 1.0.0, and its art (textures, models, sounds) is All Rights Reserved (`LICENSING.md`). For a contribution to ship with the rest, its licence has to allow that. By submitting a contribution (a pull request, a patch, or code posted in an issue) you agree that:
 
 1. **You have the right to submit it.** You certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote it, or it is based on work whose licence lets you submit it under these terms, and you understand it and this agreement are public and kept. Sign off every commit to say so: `git commit -s` adds a `Signed-off-by: Your Name <email>` line. (Use an email you are happy to make public, such as GitHub's noreply address.)
-2. **You license it to the maintainer.** You grant Alex Guha, the maintainer, a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable licence to use, reproduce, modify, prepare derivative works of, publicly display, sublicense and distribute your contribution and such derivative works, as part of this project, under the PolyForm Shield License 1.0.0 or under whatever licence the project uses at the time; and a patent licence on the same terms as section 3 of the Apache License 2.0.
+2. **You license it to the maintainer.** You grant Alex Guha, the maintainer, a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable licence to use, reproduce, modify, prepare derivative works of, publicly display, sublicense and distribute your contribution and such derivative works, as part of this project, under the PolyForm Shield License 1.0.0 (code), All Rights Reserved (art), or whatever terms the project uses at the time; and a patent licence on the same terms as section 3 of the Apache License 2.0.
 3. **You keep your copyright.** This is a licence, not a transfer: you may still use your own contribution in any other way you like.
 4. **Code you took from elsewhere keeps its licence.** If part of your contribution comes from another project, say so in the pull request, name the project and its licence, and keep its notices. Code under a licence that can't ship under these terms (GPL, for instance) can't go in.
 

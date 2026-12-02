@@ -7,7 +7,8 @@
 #
 #   scripts/check.sh [--only name,name]
 #
-#   headers   every Java file has its origin header (scripts/stamp-headers.py --check)
+#   headers   every Java file has its origin header, every model with elements the art's notice (scripts/stamp-headers.py
+#             --check)
 #   mixins    every class, method and field our mixins name exists in the jars we build against, and every mixin into
 #             an optional mod is skipped without it (scripts/mixincheck.py; known exceptions in
 #             scripts/mixincheck-expected.txt)

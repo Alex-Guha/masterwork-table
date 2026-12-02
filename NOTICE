@@ -6,6 +6,12 @@ Required Notice: Copyright 2026 Alex Guha
 The code written for Masterwork Table is licensed under the PolyForm Shield License 1.0.0
 (see LICENSE, https://polyformproject.org/licenses/shield/1.0.0).
 
+Its art is not: the textures, models and sounds made for Masterwork Table (in its jar, those
+under assets/masterwork/) are Copyright 2026 Alex Guha, All Rights Reserved. You may copy and
+distribute them only unmodified and as part of Masterwork Table: its jar, or a build of it that
+the PolyForm Shield License lets you distribute, in a modpack for example. Any other use, such
+as in another mod or a resource pack, needs the copyright holder's permission.
+
 Its build files follow NeoForge's mod template (MDK), copyright the NeoForged project, under the
 MIT licence (TEMPLATE_LICENSE.txt in the source repository); the Gradle wrapper is Gradle's, under
 the Apache License 2.0.
