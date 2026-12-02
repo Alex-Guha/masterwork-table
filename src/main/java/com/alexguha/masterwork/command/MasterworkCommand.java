@@ -6,37 +6,66 @@ package com.alexguha.masterwork.command;
 import com.alexguha.masterwork.recipe.CountedIngredient;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.alexguha.masterwork.recipe.Requirement;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 /**
  * {@code /masterwork}, for operators: what the mod has loaded, for pack makers and tests.
  * <ul>
- * <li>{@code /masterwork recipes}: every Masterwork recipe, its ingredients and result; returns how many there are.</li>
+ * <li>{@code /masterwork recipes}: every Masterwork recipe, its ingredients, result and requirements; returns how many
+ * there are.</li>
+ * <li>{@code /masterwork requirements <recipe> [<player>]}: which of the recipe's requirements the player (by default
+ * the one running it) meets; returns 1 if they meet them all, 0 if not.</li>
  * </ul>
  */
 public final class MasterworkCommand {
+    private static final DynamicCommandExceptionType NOT_A_RECIPE = new DynamicCommandExceptionType(
+        id -> Component.literal("No Masterwork recipe " + id));
+
     private MasterworkCommand() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("masterwork")
             .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            .then(Commands.literal("recipes").executes(context -> listRecipes(context.getSource()))));
+            .then(Commands.literal("recipes").executes(context -> listRecipes(context.getSource())))
+            .then(Commands.literal("requirements")
+                .then(Commands.argument("recipe", ResourceLocationArgument.id())
+                    .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
+                        recipes(context.getSource().getServer()).stream().map(RecipeHolder::id), builder))
+                    .executes(context -> checkRequirements(context.getSource(),
+                        ResourceLocationArgument.getId(context, "recipe"), context.getSource().getPlayerOrException()))
+                    .then(Commands.argument("player", EntityArgument.player())
+                        .executes(context -> checkRequirements(context.getSource(),
+                            ResourceLocationArgument.getId(context, "recipe"),
+                            EntityArgument.getPlayer(context, "player")))))));
+    }
+
+    private static List<RecipeHolder<MasterworkRecipe>> recipes(MinecraftServer server) {
+        return server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
+            .sorted(Comparator.comparing(holder -> holder.id().toString()))
+            .toList();
     }
 
     private static int listRecipes(CommandSourceStack source) {
-        List<RecipeHolder<MasterworkRecipe>> recipes = source.getServer().getRecipeManager()
-            .getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
-            .sorted(Comparator.comparing(holder -> holder.id().toString()))
-            .toList();
+        List<RecipeHolder<MasterworkRecipe>> recipes = recipes(source.getServer());
         source.sendSuccess(() -> Component.literal(recipes.size() + " Masterwork recipes"), false);
         for (RecipeHolder<MasterworkRecipe> holder : recipes) {
             MasterworkRecipe recipe = holder.value();
@@ -45,11 +74,34 @@ public final class MasterworkCommand {
                 .collect(Collectors.joining(", "));
             String result = recipe.result().getCount() + " × " + BuiltInRegistries.ITEM.getKey(recipe.result().getItem());
             source.sendSuccess(() -> Component.literal(holder.id() + ": " + result + " from " + ingredients), false);
+            for (Component line : recipe.describeRequirements(source.getServer())) {
+                source.sendSuccess(() -> Component.literal("  requires ").append(line), false);
+            }
         }
         return recipes.size();
     }
 
     private static String describe(CountedIngredient ingredient) {
         return String.format("%,d × %s", ingredient.count(), ingredient.ingredientJson());
+    }
+
+    private static int checkRequirements(CommandSourceStack source, ResourceLocation id, ServerPlayer player)
+            throws CommandSyntaxException {
+        RecipeHolder<MasterworkRecipe> holder = recipes(source.getServer()).stream()
+            .filter(recipe -> recipe.id().equals(id))
+            .findFirst()
+            .orElseThrow(() -> NOT_A_RECIPE.create(id));
+        MasterworkRecipe recipe = holder.value();
+        for (Requirement requirement : recipe.requirements()) {
+            boolean met = requirement.test(player);
+            Component line = Component.literal(met ? "  met: " : "  not met: ")
+                .withStyle(met ? ChatFormatting.GREEN : ChatFormatting.RED)
+                .append(requirement.describe(source.getServer()));
+            source.sendSuccess(() -> line, false);
+        }
+        boolean allMet = recipe.requirementsMet(player);
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName()
+            + (allMet ? " may craft " : " may not craft yet ") + id), false);
+        return allMet ? 1 : 0;
     }
 }
