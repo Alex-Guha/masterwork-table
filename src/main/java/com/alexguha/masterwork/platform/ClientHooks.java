@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.platform;
 
+import com.alexguha.masterwork.network.DrawIn;
 import com.alexguha.masterwork.network.RecipeList;
 import com.alexguha.masterwork.network.TableState;
 
@@ -19,5 +20,8 @@ public interface ClientHooks {
     }
 
     default void tableStateReceived(TableState state) {
+    }
+
+    default void drawInReceived(DrawIn drawIn) {
     }
 }

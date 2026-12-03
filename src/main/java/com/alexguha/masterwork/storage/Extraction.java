@@ -20,8 +20,8 @@ import net.minecraft.world.item.crafting.Ingredient;
  * shortfall everything goes back where it came from.
  */
 public final class Extraction {
-    /** What one call took from one slot */
-    public record Taken(ItemSource source, int slot, ItemStack stack) {
+    /** What one call took from one slot, for the recipe's ingredient {@code ingredient} */
+    public record Taken(ItemSource source, int slot, ItemStack stack, int ingredient) {
     }
 
     private Extraction() {
@@ -41,7 +41,7 @@ public final class Extraction {
         for (int i = 0; i < allocation.ingredients().size(); i++) {
             Ingredient ingredient = allocation.ingredients().get(i).ingredient();
             for (Allocation.Draw draw : allocation.draws(i)) {
-                if (!take(draw, ingredient, journal)) {
+                if (!take(draw, ingredient, i, journal)) {
                     putBack(journal, player, table);
                     return Optional.empty();
                 }
@@ -52,14 +52,14 @@ public final class Extraction {
     }
 
     /** Takes one draw, a stack at a time (a storage returns at most a stack per call); false if it fell short */
-    private static boolean take(Allocation.Draw draw, Ingredient ingredient, List<Taken> journal) {
+    private static boolean take(Allocation.Draw draw, Ingredient ingredient, int index, List<Taken> journal) {
         int left = draw.amount();
         while (left > 0) {
             ItemStack got = draw.source().take(draw.slot(), left);
             if (got.isEmpty()) {
                 return false;
             }
-            journal.add(new Taken(draw.source(), draw.slot(), got));
+            journal.add(new Taken(draw.source(), draw.slot(), got, index));
             // a storage can hand back something else than what it showed, or more than asked
             if (!Allocation.usable(got, ingredient) || got.getCount() > left) {
                 return false;

@@ -2,6 +2,8 @@
   "block.masterwork.masterwork_table": "Masterwork Table",
   "container.masterwork.masterwork_table": "Masterwork Table",
 
+  "masterwork.table.busy": "The table is still at work",
+
   "masterwork.menu.craft": "Craft",
   "masterwork.menu.clear": "Clear",
   "masterwork.menu.no_recipes": "No recipe uses these items",

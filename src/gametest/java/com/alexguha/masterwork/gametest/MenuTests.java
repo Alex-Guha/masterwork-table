@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -65,6 +67,14 @@ public final class MenuTests {
             chest.setItem(slot, stacks[slot]);
         }
         return chest;
+    }
+
+    /** The table as a restart would bring it back: saved, then loaded into a new block entity */
+    private static MasterworkTableBlockEntity reloaded(GameTestHelper helper, MasterworkTableBlockEntity table) {
+        CompoundTag tag = table.saveWithoutMetadata(helper.getLevel().registryAccess());
+        MasterworkTableBlockEntity copy = new MasterworkTableBlockEntity(table.getBlockPos(), table.getBlockState());
+        copy.loadWithComponents(tag, helper.getLevel().registryAccess());
+        return copy;
     }
 
     private static boolean ghost(MasterworkTableBlockEntity table, int cell, Item item) {
@@ -155,14 +165,73 @@ public final class MenuTests {
         Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 4), new ItemStack(Items.STICK, 2));
         menu.select(player, Optional.of(recipe(helper, "sword").id()));
         menu.craft(player);
-        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "the sword in the inventory");
         helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0 && chest.countItem(Items.DIAMOND) == 2
-                && chest.countItem(Items.STICK) == 0, "the player's diamond first, then 2 of the chest's 4, and both sticks");
-        helper.assertTrue(table.selectedRecipe().isEmpty() && table.grid().isEmpty(), "the table cleared");
-        helper.assertTrue(player.getStats().getValue(Stats.ITEM_CRAFTED.get(Items.DIAMOND_SWORD)) == 1, "counted as crafted");
+                && chest.countItem(Items.STICK) == 0,
+            "the ingredients taken at once: the player's diamond first, then 2 of the chest's 4, and both sticks");
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 0 && table.busy() && !menu.stillValid(player),
+            "no sword yet: the table is busy with the draw-in, and its menus close");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "the sword in the inventory");
+            helper.assertTrue(!table.busy() && table.selectedRecipe().isEmpty() && table.grid().isEmpty(), "the table cleared");
+            helper.assertTrue(player.getStats().getValue(Stats.ITEM_CRAFTED.get(Items.DIAMOND_SWORD)) == 1, "counted as crafted");
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "craft_busy")
+    public static void busyTableCraftsOnce(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 6));
+        player.getInventory().setItem(1, new ItemStack(Items.STICK, 4));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
         menu.craft(player);
-        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "nothing selected: no second craft");
+        helper.assertTrue(reloaded(helper, table).busy(), "a craft under way is saved with the table");
+        helper.runAfterDelay(10, () -> {     // past the craft cooldown, still in the draw-in
+            menu.craft(player);
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 3, "a busy table takes nothing more");
+            helper.succeedWhen(() -> {
+                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "one sword");
+                menu.craft(player);
+                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 3, "nothing selected: no second craft");
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "craft_broken")
+    public static void breakingTheTableFinishesTheCraft(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().setItem(1, new ItemStack(Items.STICK, 2));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.craft(player);
+        helper.destroyBlock(TABLE);
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "the crafter gets the sword at once");
         helper.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "craft_absent")
+    public static void resultWaitsForAnAbsentCrafter(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().setItem(1, new ItemStack(Items.STICK, 2));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.craft(player);
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!table.busy() && table.waiting().size() == 1, "finished, and kept for the crafter");
+            helper.assertTrue(reloaded(helper, table).waiting().stream()
+                .anyMatch(craft -> craft.result().is(Items.DIAMOND_SWORD) && craft.crafter().equals(player.getUUID())),
+                "kept across a restart");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(TABLE)).inflate(3))
+                .isEmpty(), "nothing dropped while the table stands");
+            helper.destroyBlock(TABLE);
+            helper.assertItemEntityPresent(Items.DIAMOND_SWORD, TABLE, 2);
+        });
     }
 
     @GameTest(template = ROOM, batch = "craft_full_inventory")
@@ -176,13 +245,14 @@ public final class MenuTests {
         chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
         menu.select(player, Optional.of(recipe(helper, "sword").id()));
         menu.craft(player);
-        helper.assertTrue(table.selectedRecipe().isEmpty(), "the craft happened");
-        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 0, "not in the full inventory");
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3))
-                .stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_SWORD)),
-            "a full inventory: the sword dropped at the player's feet (the mock player is in creative mode, where vanilla's"
-                + " Inventory.add deletes what doesn't fit)");
-        helper.succeed();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(table.selectedRecipe().isEmpty(), "the craft happened");
+            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 0, "not in the full inventory");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3))
+                    .stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_SWORD)),
+                "a full inventory: the sword dropped at the player's feet (the mock player is in creative mode, where"
+                    + " vanilla's Inventory.add deletes what doesn't fit)");
+        });
     }
 
     @GameTest(template = ROOM, batch = "craft_locked")
@@ -199,8 +269,8 @@ public final class MenuTests {
         player.setExperienceLevels(30);
         helper.runAfterDelay(10, () -> {     // past the craft cooldown
             menu.craft(player);
-            helper.assertTrue(player.getInventory().countItem(Items.GRASS_BLOCK) == 1, "crafted at level 30");
-            helper.succeed();
+            helper.succeedWhen(() -> helper.assertTrue(player.getInventory().countItem(Items.GRASS_BLOCK) == 1,
+                "crafted at level 30"));
         });
     }
 

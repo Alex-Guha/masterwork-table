@@ -6,13 +6,20 @@ package com.alexguha.masterwork.block;
 import com.alexguha.masterwork.recipe.GridMatch;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.mojang.logging.LogUtils;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -20,12 +27,15 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * What a table remembers: its 3×3 grid of ghosts (placeholders, never real items) and the recipe selected, both shared
- * by everyone using it and kept across restarts until a craft clears them.
+ * by everyone using it and kept across restarts until a craft clears them; the craft it is working on, and results
+ * kept for crafters who left before it finished.
  */
 public class MasterworkTableBlockEntity extends BlockEntity {
+    private static final Logger LOGGER = LogUtils.getLogger();
     /** How far around the table storage counts: a cube of 17 blocks a side, like a beacon's */
     public static final int RADIUS = 8;
     public static final int CELLS = 9;
@@ -39,6 +49,10 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         }
     };
     private @Nullable ResourceLocation selected;
+    /** The craft under way: the table is busy until it finishes */
+    private @Nullable TableCraft crafting;
+    /** Crafts finished while their crafter was away, kept for them */
+    private final List<TableCraft> waiting = new ArrayList<>();
     /** Counts every change, so that each open menu can tell when to send its player the new state */
     private int changes;
 
@@ -110,12 +124,83 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         changed();
     }
 
+    /** Whether a craft is under way: nobody can use the table until it finishes */
+    public boolean busy() {
+        return crafting != null;
+    }
+
+    public List<TableCraft> waiting() {
+        return List.copyOf(waiting);
+    }
+
+    /** Starts a craft whose ingredients are taken: it finishes on its own at {@link TableCraft#finishAt()} */
+    public void startCraft(TableCraft craft) {
+        crafting = craft;
+        changed();
+    }
+
+    /** Every tick on the server */
+    public void serverTick() {
+        if (crafting != null && level.getGameTime() >= crafting.finishAt()) {
+            finishCraft(false);
+        }
+    }
+
+    /**
+     * Gives the craft's result to its crafter and clears the table. A crafter who is not online gets it the next time
+     * they use the table; when the table is going ({@code removed}), it drops instead.
+     */
+    private void finishCraft(boolean removed) {
+        TableCraft craft = crafting;
+        crafting = null;
+        ServerPlayer crafter = level.getServer().getPlayerList().getPlayer(craft.crafter());
+        if (crafter != null) {
+            craft.deliver(crafter, worldPosition);
+        } else if (removed) {
+            drop(craft.result());
+        } else {
+            waiting.add(craft);
+        }
+        clear();
+    }
+
+    /** Gives a player what the table finished for them while they were away */
+    public void deliverWaiting(ServerPlayer player) {
+        List<TableCraft> theirs = waiting.stream().filter(craft -> craft.crafter().equals(player.getUUID())).toList();
+        if (!theirs.isEmpty()) {
+            waiting.removeAll(theirs);
+            theirs.forEach(craft -> craft.deliver(player, worldPosition));
+            changed();
+        }
+    }
+
+    /** The table is being broken or replaced: a craft under way finishes now, and what waits drops */
+    public void removed() {
+        if (crafting != null) {
+            finishCraft(true);
+        }
+        waiting.forEach(craft -> drop(craft.result()));
+        waiting.clear();
+    }
+
+    private void drop(ItemStack stack) {
+        Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5,
+            stack.copy());
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, grid.getItems(), registries);
         if (selected != null) {
             tag.putString("Recipe", selected.toString());
+        }
+        RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        if (crafting != null) {
+            TableCraft.CODEC.encodeStart(ops, crafting).ifSuccess(craft -> tag.put("Crafting", craft));
+        }
+        if (!waiting.isEmpty()) {
+            TableCraft.CODEC.listOf().encodeStart(ops, waiting).ifSuccess(crafts -> tag.put("Waiting", crafts));
         }
     }
 
@@ -125,5 +210,13 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         grid.clearContent();
         ContainerHelper.loadAllItems(tag, grid.getItems(), registries);
         selected = tag.contains("Recipe") ? ResourceLocation.tryParse(tag.getString("Recipe")) : null;
+        RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        crafting = tag.contains("Crafting")
+            ? TableCraft.CODEC.parse(ops, tag.get("Crafting")).resultOrPartial(LOGGER::error).orElse(null)
+            : null;
+        waiting.clear();
+        if (tag.contains("Waiting")) {
+            TableCraft.CODEC.listOf().parse(ops, tag.get("Waiting")).resultOrPartial(LOGGER::error).ifPresent(waiting::addAll);
+        }
     }
 }

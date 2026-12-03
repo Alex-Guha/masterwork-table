@@ -21,6 +21,8 @@ public final class MasterworkNetwork {
             payload -> MasterworkTable.clientHooks().recipesReceived(payload));
         platform.registerClientbound(TableState.TYPE, TableState.STREAM_CODEC,
             payload -> MasterworkTable.clientHooks().tableStateReceived(payload));
+        platform.registerClientbound(DrawIn.TYPE, DrawIn.STREAM_CODEC,
+            payload -> MasterworkTable.clientHooks().drawInReceived(payload));
         platform.registerServerbound(SelectRecipe.TYPE, SelectRecipe.STREAM_CODEC, (payload, player) -> {
             MasterworkMenu menu = openTable(player, payload.containerId());
             if (menu != null) {

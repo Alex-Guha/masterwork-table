@@ -7,6 +7,7 @@ import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -15,15 +16,19 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 /** The Masterwork Table: an altar of slab top, pillar and stepped plinth, opening the table's menu. */
 public class MasterworkTableBlock extends Block implements EntityBlock {
     private static final Component TITLE = Component.translatable("container.masterwork.masterwork_table");
+    private static final Component BUSY = Component.translatable("masterwork.table.busy");
 
     public static final MapCodec<MasterworkTableBlock> CODEC = simpleCodec(MasterworkTableBlock::new);
 
@@ -56,13 +61,39 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
         return new MasterworkTableBlockEntity(pos, state);
     }
 
-    /** Opens the menu, whatever the player holds (vanilla passes a click with an item on to this) */
+    /**
+     * Opens the menu, whatever the player holds (vanilla passes a click with an item on to this), once the table has
+     * finished any craft under way; first gives the player what the table finished for them while they were away.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof MasterworkTableBlockEntity table) {
-            player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new MasterworkMenu(id, inventory, table), TITLE));
+        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof MasterworkTableBlockEntity table) {
+            table.deliverWaiting(serverPlayer);
+            if (table.busy()) {
+                player.displayClientMessage(BUSY, true);
+            } else {
+                player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new MasterworkMenu(id, inventory, table), TITLE));
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** The server ticks a table to finish its crafts; the client has nothing to tick */
+    @Override
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                           BlockEntityType<T> type) {
+        if (level.isClientSide || type != MasterworkBlocks.TABLE_ENTITY.get()) {
+            return null;
+        }
+        return (tickLevel, pos, tickState, table) -> ((MasterworkTableBlockEntity) table).serverTick();
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof MasterworkTableBlockEntity table) {
+            table.removed();
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

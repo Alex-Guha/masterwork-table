@@ -5,23 +5,22 @@ package com.alexguha.masterwork.menu;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
+import com.alexguha.masterwork.block.TableCraft;
+import com.alexguha.masterwork.network.DrawIn;
 import com.alexguha.masterwork.network.TableState;
+import com.alexguha.masterwork.recipe.GridMatch;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.alexguha.masterwork.storage.Allocation;
 import com.alexguha.masterwork.storage.Extraction;
-import com.alexguha.masterwork.storage.PlayerInventorySource;
 import com.alexguha.masterwork.storage.SourceScanner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
-import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -51,6 +50,8 @@ public class MasterworkMenu extends AbstractContainerMenu {
     private static final int UPDATE_TICKS = 20;
     /** Each craft scans every storage around the table: one per player every few ticks at most */
     private static final int CRAFT_COOLDOWN_TICKS = 5;
+    /** How far from the table players see a craft's draw-in */
+    private static final int DRAW_IN_RANGE = 48;
 
     private final Container grid;
     /** The table, on the server; null on the client */
@@ -161,7 +162,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return table == null || Container.stillValidBlockEntity(table, player);
+        return table == null || !table.busy() && Container.stillValidBlockEntity(table, player);
     }
 
     /** Every tick on the server: the slots as vanilla does, then our state when the table changed or a second passed */
@@ -218,12 +219,13 @@ public class MasterworkMenu extends AbstractContainerMenu {
     }
 
     /**
-     * The Craft button. The server checks everything again (the requirements, then a fresh count), takes the
-     * ingredients, gives the result as a crafting table does, and clears the table.
+     * The Craft button. The server checks everything again (the requirements, then a fresh count) and takes the
+     * ingredients; the table then shows them flying in, and the crafter gets the result when the show ends. Every menu
+     * on the table closes meanwhile: it is busy.
      */
     public void craft(ServerPlayer player) {
         long now = player.level().getGameTime();
-        if (now < nextCraft) {
+        if (now < nextCraft || table.busy()) {
             return;
         }
         nextCraft = now + CRAFT_COOLDOWN_TICKS;
@@ -232,23 +234,24 @@ public class MasterworkMenu extends AbstractContainerMenu {
             return;   // the button is greyed then: only a menu a moment behind the server gets here
         }
         MasterworkRecipe recipe = selected.get().value();
-        Optional<List<Extraction.Taken>> taken = Extraction.extract(Allocation.of(recipe.ingredients(), stock(player)), player, table.getBlockPos());
+        Optional<List<Extraction.Taken>> taken =
+            Extraction.extract(Allocation.of(recipe.ingredients(), stock(player)), player, table.getBlockPos());
         if (taken.isEmpty()) {
             player.displayClientMessage(Component.translatable("masterwork.craft.storage_changed"), true);
             changesSent = -1;   // the right counts at once
             return;
         }
-        ItemStack result = recipe.result().copy();
-        // what a crafting table's result slot does
-        CriteriaTriggers.RECIPE_CRAFTED.trigger(player, selected.get().id(),
-            taken.get().stream().map(Extraction.Taken::stack).toList());
-        result.onCraftedBy(player.level(), player, result.getCount());   // also counts it in the "crafted" statistic
-        MasterworkTable.platform().fireItemCrafted(player, result, grid);
-        player.level().playSound(null, table.getBlockPos(), SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-        table.clear();
-        ItemStack rest = new PlayerInventorySource(player.getInventory()).insert(result);
-        if (!rest.isEmpty()) {
-            player.drop(rest, false);   // at the player's feet, as a crafting table does with a full inventory
+        List<ItemStack> grid = table.grid().getItems().stream().map(ItemStack::copy).toList();
+        DrawIn drawIn = DrawIn.of(table.getBlockPos(), player, recipe.result(), taken.get(),
+            GridMatch.cells(grid, recipe.ingredients()));
+        List<ItemStack> ingredients = TableCraft.savable(taken.get().stream().map(Extraction.Taken::stack).toList());
+        table.startCraft(new TableCraft(player.getUUID(), selected.get().id(), recipe.result().copy(), ingredients, grid,
+            now + drawIn.ticks()));
+        player.closeContainer();
+        for (ServerPlayer watcher : player.serverLevel().players()) {
+            if (watcher.blockPosition().closerThan(table.getBlockPos(), DRAW_IN_RANGE)) {
+                MasterworkTable.platform().sendToPlayer(watcher, drawIn);
+            }
         }
     }
 
