@@ -190,8 +190,9 @@ final class NeoForgePlatform implements Platform {
 
     @Override
     public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
-        // a player without our channel (a mock player in a GameTest, another mod's fake player) gets nothing
-        if (player.connection.hasChannel(payload)) {
+        // a player without our channel (a mock player in a GameTest) gets nothing; a fake player's connection has no
+        // network channel at all, and asking it about ours would throw
+        if (player.connection.getConnection().channel() != null && player.connection.hasChannel(payload)) {
             PacketDistributor.sendToPlayer(player, payload);
         }
     }

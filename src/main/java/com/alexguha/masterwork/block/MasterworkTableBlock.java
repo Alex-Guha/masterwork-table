@@ -120,20 +120,33 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
     /**
      * Opens the menu, whatever the player holds (vanilla passes a click with an item on to this), once the table has
      * finished any craft under way; first gives the player what the table finished for them while they were away.
+     * Machines that click blocks as a stand-in player (often under their owner's id) get nothing: they can't use the
+     * menu, and what waits for the owner must not go into the machine.
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof MasterworkTableBlockEntity table) {
+            if (!isRealPlayer(serverPlayer)) {
+                return InteractionResult.PASS;
+            }
             table.deliverWaiting(serverPlayer);
             if (table.busy()) {
                 player.displayClientMessage(BUSY, true);
-            } else {
-                player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new MasterworkMenu(id, inventory, table), TITLE));
+            } else if (player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new MasterworkMenu(id, inventory, table), TITLE))
+                .isPresent()) {
                 MasterworkTriggers.OPENED_TABLE.get().trigger(serverPlayer);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Whether a player is a connected one, not a machine's stand-in: those are never in the player list, though some
+     * carry their owner's id, and not all are the loader's fake players
+     */
+    public static boolean isRealPlayer(ServerPlayer player) {
+        return player.server.getPlayerList().getPlayer(player.getUUID()) == player;
     }
 
     /** The server ticks a table to finish its crafts; the client has nothing to tick */

@@ -7,10 +7,12 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
 import com.alexguha.masterwork.menu.MasterworkMenu;
+import com.alexguha.masterwork.network.GridState;
 import com.alexguha.masterwork.network.LockedRecipes;
 import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -38,6 +40,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -398,6 +402,27 @@ public final class MenuTests {
                 .isEmpty(), "nothing dropped while the table stands");
             helper.destroyBlock(TABLE);
             helper.assertItemEntityPresent(Items.DIAMOND_SWORD, TABLE, 2);
+        });
+    }
+
+    /** A machine clicking blocks under the crafter's id (Create's deployer does) takes nothing that waits for them */
+    @GameTest(template = ROOM, batch = "craft_absent_machine")
+    public static void machinesTakeNothingWaiting(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().setItem(1, new ItemStack(Items.STICK, 2));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.craft(player);
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        FakePlayer machine = FakePlayerFactory.get(helper.getLevel(), new GameProfile(player.getUUID(), "[machine]"));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!table.busy() && table.waiting().size() == 1, "finished, and kept for the crafter");
+            helper.useBlock(TABLE, machine);
+            helper.assertTrue(table.waiting().size() == 1 && machine.getInventory().isEmpty(), "the machine took nothing");
+            helper.assertFalse(machine.containerMenu instanceof MasterworkMenu, "no menu for a machine");
+            MasterworkTable.platform().sendToPlayer(machine, new GridState(helper.absolutePos(TABLE), 0));
         });
     }
 
