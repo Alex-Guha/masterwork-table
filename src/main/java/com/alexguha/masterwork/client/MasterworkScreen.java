@@ -100,6 +100,8 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private StateSwitchingButton forwardButton;
     private StateSwitchingButton backButton;
     private int page;
+    /** The selection the book last turned to: a new one turns the book to its page */
+    private Optional<ResourceLocation> shownSelection = Optional.empty();
     /** For each cell of the grid, the selected recipe's ingredient its ghost stands for, or -1 */
     private int[] ingredientOfCell = new int[9];
     /** The cells this drag has set a ghost in */
@@ -184,9 +186,22 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         updatePages();
     }
 
-    /** Keeps the page within the book and shows the arrows that lead somewhere: at once when the book opens, then each tick */
+    /**
+     * Keeps the page within the book, turns it to a newly selected recipe, and shows the arrows that lead somewhere: at
+     * once when the book opens, then each tick
+     */
     private void updatePages() {
-        int pages = pages(listed());
+        List<RecipeView> listed = listed();
+        Optional<ResourceLocation> selected = state().selected();
+        if (!selected.equals(shownSelection)) {
+            shownSelection = selected;
+            for (int i = 0; i < listed.size(); i++) {
+                if (selected.equals(Optional.of(listed.get(i).id()))) {
+                    page = i / TILES_PER_PAGE;
+                }
+            }
+        }
+        int pages = pages(listed);
         page = Math.max(0, Math.min(page, pages - 1));
         forwardButton.visible = pages > 1 && page < pages - 1;
         backButton.visible = pages > 1 && page > 0;
@@ -247,8 +262,9 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     }
 
     /**
-     * The book's recipes: those the ghosts placed so far could be part of (all of them with an empty grid) whose name
-     * has the search text, craftable ones only when the toggle is on; the selected recipe always
+     * The book's recipes: those whose name has the search text, craftable ones only when the toggle is on, and, while no
+     * recipe is selected, those the ghosts placed so far could be part of; the selected recipe always. A selected
+     * recipe's ghosts are that recipe, not a filter: choosing one in the book leaves the others listed, as vanilla's does
      */
     private List<RecipeView> listed() {
         List<ItemStack> ghosts = ghosts();
@@ -256,7 +272,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         String search = search();
         return ClientRecipes.all().stream()
             .filter(recipe -> selected.equals(Optional.of(recipe.id()))
-                || (ghosts.isEmpty() || GridMatch.usesAll(ghosts, recipe.ingredients()))
+                || (selected.isPresent() || ghosts.isEmpty() || GridMatch.usesAll(ghosts, recipe.ingredients()))
                     && (search.isEmpty() || recipe.result().getHoverName().getString().toLowerCase(Locale.ROOT).contains(search))
                     && (!craftableOnly || craftable(recipe)))
             .toList();
