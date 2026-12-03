@@ -101,7 +101,7 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, RecipeHolder<MasterworkRecipe> recipe, IFocusGroup focuses) {
-        builder.addRecipeArrow().setPosition(GRID + 7, RESULT_Y);
+        builder.addRecipeArrowWidget().setPosition(GRID + 7, RESULT_Y);
     }
 
     @Override

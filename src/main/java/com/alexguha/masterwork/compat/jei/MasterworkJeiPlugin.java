@@ -152,12 +152,15 @@ public class MasterworkJeiPlugin implements IModPlugin {
         }
     }
 
-    /** An item dragged from JEI's list: each cell of the grid takes its ghost */
+    /**
+     * An item dragged from JEI's list: each cell of the grid takes its ghost. JEI also asks with {@code doStart} false
+     * whenever an item in its list is only hovered, and highlights the targets: the cells are offered only for a drag.
+     */
     private static class Ghosts implements IGhostIngredientHandler<MasterworkScreen> {
         @Override
         public <I> List<Target<I>> getTargetsTyped(MasterworkScreen screen, ITypedIngredient<I> ingredient, boolean doStart) {
             Optional<ItemStack> item = ingredient.getItemStack();
-            if (item.isEmpty() || item.get().isEmpty()) {
+            if (!doStart || item.isEmpty() || item.get().isEmpty()) {
                 return List.of();
             }
             List<Target<I>> targets = new ArrayList<>();
