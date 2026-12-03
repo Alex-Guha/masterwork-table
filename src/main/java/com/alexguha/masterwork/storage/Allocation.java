@@ -86,7 +86,8 @@ public final class Allocation {
             for (ItemSource source : sources) {
                 for (int index = 0; index < source.slots(); index++) {
                     ItemStack stack = source.peek(index);
-                    if (!stack.isEmpty() && seen.add(stack)) {
+                    // asked before the stack is marked seen: another source may give what this one only shows
+                    if (!stack.isEmpty() && source.gives(index) && seen.add(stack)) {
                         boolean plain = stack.isComponentsPatchEmpty();
                         Kind kind = plain ? plainKinds.get(stack.getItem()) : patchedKinds.get(stack);
                         if (kind == null) {

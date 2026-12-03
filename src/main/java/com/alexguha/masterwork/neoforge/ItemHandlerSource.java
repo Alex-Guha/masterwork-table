@@ -22,6 +22,12 @@ record ItemHandlerSource(IItemHandler handler, BlockPos pos) implements ItemSour
     }
 
     @Override
+    public boolean gives(int slot) {
+        ItemStack one = handler.extractItem(slot, 1, true);
+        return !one.isEmpty() && ItemStack.isSameItemSameComponents(one, handler.getStackInSlot(slot));
+    }
+
+    @Override
     public ItemStack take(int slot, int amount) {
         return handler.extractItem(slot, amount, false);
     }

@@ -17,6 +17,14 @@ public interface ItemSource {
     /** What the slot holds, for counting only: never modify it (it may be the inventory's own stack) */
     ItemStack peek(int slot);
 
+    /**
+     * Whether the slot would hand over what {@link #peek} shows: some storage shows items it never gives up (a machine's
+     * input, a block that only gives from a side). Only what it would give counts.
+     */
+    default boolean gives(int slot) {
+        return true;
+    }
+
     /** Takes up to {@code amount} from the slot and returns what was taken, which may be less, or another item */
     ItemStack take(int slot, int amount);
 

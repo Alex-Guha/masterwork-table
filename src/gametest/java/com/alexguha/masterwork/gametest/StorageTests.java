@@ -77,6 +77,35 @@ public final class StorageTests {
         return container.countItem(item);
     }
 
+    /** A storage showing {@code stacks}, which hands them over or, like a machine's input, never does */
+    private record Shown(ItemStack[] stacks, boolean gives) implements ItemSource {
+        public int slots() { return stacks.length; }
+        public ItemStack peek(int slot) { return stacks[slot]; }
+        public boolean gives(int slot) { return gives; }
+        public ItemStack take(int slot, int amount) { return gives ? stacks[slot].split(amount) : ItemStack.EMPTY; }
+        public ItemStack putBack(int slot, ItemStack stack) { return stack; }
+        public ItemStack insert(ItemStack stack) { return stack; }
+        public Object identity() { return this; }
+        public BlockPos pos() { return null; }
+    }
+
+    /** What a storage shows but won't hand over doesn't count, even seen first; the same stack seen elsewhere does */
+    @GameTest(template = ROOM)
+    public static void onlyWhatStorageGivesCounts(GameTestHelper helper) {
+        ItemStack diamonds = new ItemStack(Items.DIAMOND, 10);
+        ItemSource refuses = new Shown(new ItemStack[] {new ItemStack(Items.DIAMOND, 5), diamonds}, false);
+        ItemSource gives = new Shown(new ItemStack[] {diamonds}, true);
+        Allocation allocation = Allocation.of(List.of(of(Items.DIAMOND, 10)), List.of(refuses, gives));
+        expectAvailable(helper, allocation, 0, 10, "the refused five not counted, the shared ten counted once");
+        helper.assertTrue(allocation.draws(0).size() == 1 && allocation.draws(0).get(0).source() == gives,
+            "drawn from the storage that gives");
+        Container chest = place(helper, new BlockPos(1, 1, 1), Blocks.CHEST, new ItemStack(Items.DIAMOND, 3));
+        ItemSource source = MasterworkTable.platform().itemSource(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)));
+        helper.assertTrue(source.gives(0) && !source.gives(1), "a chest gives what it holds, and nothing from an empty slot");
+        helper.assertTrue(countIn(chest, Items.DIAMOND) == 3, "asking takes nothing");
+        helper.succeed();
+    }
+
     @GameTest(template = ROOM)
     public static void doubleChestCountedOnce(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
