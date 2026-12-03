@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 /**
- * The table's recipes in JEI: the ingredients in a 3×3 grid, cell by cell as the table's book lays them out, an arrow
+ * The table's recipes in JEI: the ingredients in a 3×3 grid, each in its cell of the recipe's layout as the book does, an arrow
  * and the result. A count over one is drawn on its cell as the table's menu draws it ("10k"), the exact count in the
  * tooltip; the slots hold single items, as an item stack can't say 10,000. A recipe with requirements says under the
  * grid whether the player meets them, as the server last told ({@link ClientRecipes#locked}), and lists them on hover.
@@ -82,10 +82,12 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<MasterworkRecipe> recipe, IFocusGroup focuses) {
         List<CountedIngredient> ingredients = recipe.value().ingredients();
+        List<Integer> cells = recipe.value().cells();
         for (int cell = 0; cell < 9; cell++) {
             IRecipeSlotBuilder slot = builder.addInputSlot(cell % 3 * 18 + 1, cell / 3 * 18 + 1).setStandardSlotBackground();
-            if (cell < ingredients.size()) {
-                CountedIngredient ingredient = ingredients.get(cell);
+            int index = cells.indexOf(cell);
+            if (index >= 0) {
+                CountedIngredient ingredient = ingredients.get(index);
                 slot.addIngredients(ingredient.ingredient());
                 if (ingredient.count() > 1) {
                     long count = ingredient.count();

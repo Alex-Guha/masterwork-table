@@ -3,10 +3,14 @@
  */
 package com.alexguha.masterwork.recipe;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
@@ -29,55 +33,103 @@ import net.minecraft.world.level.Level;
  * and what a player must have done to craft it. In JSON:
  * <pre>
  * {"type": "masterwork:crafting",
- *  "ingredients": [{"ingredient": {"item": "minecraft:diamond"}, "count": 100000}],
+ *  "ingredients": [{}, {"ingredient": {"item": "minecraft:diamond"}, "count": 100000}],
  *  "result": {"id": "minecraft:beacon"},
  *  "requirements": [{"type": "advancement", "advancement": "minecraft:end/kill_dragon"}],
  *  "requirements_description": "Free the End first",
  *  "exclusive": true}
  * </pre>
- * {@code requirements} ({@link Requirement}) is optional; {@code requirements_description}, also optional, replaces
+ * The ingredients are the grid's cells in reading order, left to right and top to bottom, as the table's book and
+ * recipe viewers lay the recipe out: {@code {}} is a cell left empty, so a recipe can keep vanilla's shape. Matching
+ * ignores the layout (ghosts may stand anywhere). {@code requirements} ({@link Requirement}) is optional; {@code requirements_description}, also optional, replaces
  * the lines the requirements would describe themselves with; {@code exclusive}, true unless set false, removes every
  * other recipe for the result ({@link Exclusivity}). The table does its own counting and matching, so vanilla's
  * crafting methods ({@link #matches}) never match.
  */
-public record MasterworkRecipe(List<CountedIngredient> ingredients, ItemStack result, List<Requirement> requirements,
-                               Optional<Component> requirementsDescription, boolean exclusive)
+public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer> cells, ItemStack result,
+                               List<Requirement> requirements, Optional<Component> requirementsDescription,
+                               boolean exclusive)
         implements Recipe<RecipeInput> {
     /** One ingredient per cell of the table's 3×3 grid */
     public static final int MAX_INGREDIENTS = 9;
 
+    /** The JSON list of cells, empty ones included, as the ingredients and the cell each one is laid out in */
+    private record Layout(List<CountedIngredient> ingredients, List<Integer> cells) {
+        static Layout of(List<Optional<CountedIngredient>> grid) {
+            List<CountedIngredient> ingredients = new ArrayList<>();
+            List<Integer> cells = new ArrayList<>();
+            for (int cell = 0; cell < grid.size(); cell++) {
+                int at = cell;
+                grid.get(cell).ifPresent(ingredient -> {
+                    ingredients.add(ingredient);
+                    cells.add(at);
+                });
+            }
+            return new Layout(List.copyOf(ingredients), List.copyOf(cells));
+        }
+
+        List<Optional<CountedIngredient>> grid() {
+            int size = cells.isEmpty() ? 0 : cells.get(cells.size() - 1) + 1;
+            List<Optional<CountedIngredient>> grid = new ArrayList<>(Collections.nCopies(size, Optional.empty()));
+            for (int i = 0; i < ingredients.size(); i++) {
+                grid.set(cells.get(i), Optional.of(ingredients.get(i)));
+            }
+            return grid;
+        }
+    }
+
+    /** A cell of the JSON list: {@code {}} leaves it empty, anything else must be a counted ingredient */
+    private static final Codec<Optional<CountedIngredient>> CELL = new Codec<>() {
+        @Override
+        public <T> DataResult<Pair<Optional<CountedIngredient>, T>> decode(DynamicOps<T> ops, T input) {
+            boolean empty = ops.getMap(input).result().map(map -> map.entries().findAny().isEmpty()).orElse(false);
+            if (empty) {
+                return DataResult.success(Pair.of(Optional.empty(), ops.empty()));
+            }
+            return CountedIngredient.CODEC.decode(ops, input).map(pair -> pair.mapFirst(Optional::of));
+        }
+
+        @Override
+        public <T> DataResult<T> encode(Optional<CountedIngredient> cell, DynamicOps<T> ops, T prefix) {
+            return cell.isPresent() ? CountedIngredient.CODEC.encode(cell.get(), ops, prefix) : DataResult.success(ops.emptyMap());
+        }
+    };
+
     public static final MapCodec<MasterworkRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-        CountedIngredient.CODEC.listOf().validate(MasterworkRecipe::checkIngredients).fieldOf("ingredients")
-            .forGetter(MasterworkRecipe::ingredients),
+        CELL.listOf().validate(MasterworkRecipe::checkIngredients).xmap(Layout::of, Layout::grid).fieldOf("ingredients")
+            .forGetter(recipe -> new Layout(recipe.ingredients(), recipe.cells())),
         ItemStack.STRICT_CODEC.fieldOf("result").forGetter(MasterworkRecipe::result),
         Requirement.CODEC.listOf().optionalFieldOf("requirements", List.of()).forGetter(MasterworkRecipe::requirements),
         ComponentSerialization.CODEC.optionalFieldOf("requirements_description")
             .forGetter(MasterworkRecipe::requirementsDescription),
         Codec.BOOL.optionalFieldOf("exclusive", true).forGetter(MasterworkRecipe::exclusive)
-    ).apply(instance, MasterworkRecipe::new));
+    ).apply(instance, (layout, result, requirements, description, exclusive) -> new MasterworkRecipe(layout.ingredients(),
+        layout.cells(), result, requirements, description, exclusive)));
 
     /**
-     * What every player is sent at login and after /reload. Only the ingredients and result: requirements are tested
-     * on the server, and players get their descriptions and whether they meet them from the table.
+     * What every player is sent at login and after /reload. Only the ingredients, their cells and the result:
+     * requirements are tested on the server, and players get their descriptions and whether they meet them from the
+     * table.
      */
     public static final StreamCodec<RegistryFriendlyByteBuf, MasterworkRecipe> STREAM_CODEC = StreamCodec.composite(
         CountedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), MasterworkRecipe::ingredients,
+        ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), MasterworkRecipe::cells,
         ItemStack.STREAM_CODEC, MasterworkRecipe::result,
-        (ingredients, result) -> new MasterworkRecipe(ingredients, result, List.of(), Optional.empty(), true));
+        (ingredients, cells, result) -> new MasterworkRecipe(ingredients, cells, result, List.of(), Optional.empty(), true));
 
     /**
      * The load errors a pack maker sees in the log, naming what to change. When an entry fails to load, the list
      * codec reports it and passes on the entries that did load, so these checks see only those.
      */
-    private static DataResult<List<CountedIngredient>> checkIngredients(List<CountedIngredient> ingredients) {
-        if (ingredients.isEmpty()) {
+    private static DataResult<List<Optional<CountedIngredient>>> checkIngredients(List<Optional<CountedIngredient>> cells) {
+        if (cells.stream().noneMatch(Optional::isPresent)) {
             return DataResult.error(() -> "A Masterwork recipe needs at least one ingredient that loads");
         }
-        if (ingredients.size() > MAX_INGREDIENTS) {
+        if (cells.size() > MAX_INGREDIENTS) {
             return DataResult.error(() -> "A Masterwork recipe takes at most " + MAX_INGREDIENTS
-                + " ingredients, one per cell of the table's grid; this one lists " + ingredients.size());
+                + " entries, one per cell of the table's grid (empty cells included); this one lists " + cells.size());
         }
-        return DataResult.success(ingredients);
+        return DataResult.success(cells);
     }
 
     /** Whether {@code player} meets every requirement; a recipe without any is open to everyone */

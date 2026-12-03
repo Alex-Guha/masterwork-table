@@ -184,10 +184,11 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     /** Selects a recipe from the list (or JEI): its ingredients fill the grid in the recipe's own order */
     public void select(RecipeHolder<MasterworkRecipe> recipe) {
         grid.clearContent();
+        // each ingredient in its cell of the recipe's layout
         List<Ingredient> ingredients = recipe.value().ingredients().stream().map(counted -> counted.ingredient()).toList();
-        for (int cell = 0; cell < ingredients.size(); cell++) {
-            ItemStack[] items = ingredients.get(cell).getItems();
-            grid.setItem(cell, items.length == 0 ? ItemStack.EMPTY : items[0].copyWithCount(1));
+        for (int i = 0; i < ingredients.size(); i++) {
+            ItemStack[] items = ingredients.get(i).getItems();
+            grid.setItem(recipe.value().cells().get(i), items.length == 0 ? ItemStack.EMPTY : items[0].copyWithCount(1));
         }
         selected = recipe.id();
         changed();

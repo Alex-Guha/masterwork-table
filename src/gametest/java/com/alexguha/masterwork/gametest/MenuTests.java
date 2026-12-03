@@ -218,6 +218,19 @@ public final class MenuTests {
         helper.succeedWhen(() -> helper.assertTrue(player.getInventory().countItem(Items.BEACON) == 1, "the beacon given"));
     }
 
+    @GameTest(template = ROOM)
+    public static void emptyCellsKeepTheLayout(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        menu.select(player, Optional.of(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "mace")));
+        helper.assertTrue(ghost(table, 0, null) && ghost(table, 1, Items.HEAVY_CORE) && ghost(table, 3, null)
+                && ghost(table, 4, Items.BREEZE_ROD) && ghost(table, 7, null),
+            "the mace conversion keeps vanilla's shape: the heavy core top middle, the breeze rod below it");
+        helper.assertTrue(table.selectedRecipe().isPresent(), "and stays selected: its ghosts are its ingredients");
+        helper.succeed();
+    }
+
     @GameTest(template = ROOM, batch = "craft_busy")
     public static void busyTableCraftsOnce(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
