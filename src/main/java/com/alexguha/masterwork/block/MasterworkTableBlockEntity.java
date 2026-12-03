@@ -181,7 +181,7 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         if (selected == null || level == null) {
             return Optional.empty();
         }
-        return recipes().stream().filter(recipe -> recipe.id().equals(selected)).findFirst();
+        return MasterworkRecipes.byId(level.getRecipeManager(), selected);
     }
 
     private List<RecipeHolder<MasterworkRecipe>> recipes() {

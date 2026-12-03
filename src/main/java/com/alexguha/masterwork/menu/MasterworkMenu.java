@@ -221,10 +221,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
             table.clear();
             return;
         }
-        player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
-            .filter(recipe -> recipe.id().equals(id.get()))
-            .findFirst()
-            .ifPresent(table::select);
+        MasterworkRecipes.byId(player.server.getRecipeManager(), id.get()).ifPresent(table::select);
     }
 
     /**

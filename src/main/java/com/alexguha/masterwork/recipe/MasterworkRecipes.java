@@ -5,9 +5,12 @@ package com.alexguha.masterwork.recipe;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.platform.Platform;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 
 /** The Masterwork recipe type and its serializer, both {@code masterwork:crafting}. */
@@ -18,6 +21,13 @@ public final class MasterworkRecipes {
     public static Supplier<MasterworkRecipe.Serializer> SERIALIZER;
 
     private MasterworkRecipes() {
+    }
+
+    /** The Masterwork recipe with this id, if there is one */
+    public static Optional<RecipeHolder<MasterworkRecipe>> byId(RecipeManager recipes, ResourceLocation id) {
+        return recipes.byKey(id)
+            .filter(recipe -> recipe.value() instanceof MasterworkRecipe)
+            .map(recipe -> new RecipeHolder<>(recipe.id(), (MasterworkRecipe) recipe.value()));
     }
 
     public static void register(Platform platform) {
