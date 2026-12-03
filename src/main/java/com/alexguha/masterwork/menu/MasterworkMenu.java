@@ -244,9 +244,8 @@ public class MasterworkMenu extends AbstractContainerMenu {
         List<ItemStack> grid = table.grid().getItems().stream().map(ItemStack::copy).toList();
         DrawIn drawIn = DrawIn.of(table.getBlockPos(), player, recipe.result(), taken.get(),
             GridMatch.cells(grid, recipe.ingredients()));
-        List<ItemStack> ingredients = TableCraft.savable(taken.get().stream().map(Extraction.Taken::stack).toList());
-        table.startCraft(new TableCraft(player.getUUID(), selected.get().id(), recipe.result().copy(), ingredients, grid,
-            now + drawIn.ticks()));
+        table.startCraft(new TableCraft(player.getUUID(), TableCraft.session(player.server), selected.get().id(),
+            recipe.result().copy(), TableCraft.Taken.of(taken.get()), grid, now + drawIn.ticks()));
         player.closeContainer();
         for (ServerPlayer watcher : player.serverLevel().players()) {
             if (watcher.blockPosition().closerThan(table.getBlockPos(), DRAW_IN_RANGE)) {

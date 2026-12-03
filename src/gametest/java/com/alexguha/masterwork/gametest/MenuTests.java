@@ -13,6 +13,7 @@ import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.nbt.CompoundTag;
@@ -202,17 +203,59 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_broken")
-    public static void breakingTheTableFinishesTheCraft(GameTestHelper helper) {
+    public static void breakingTheTableCancelsTheCraft(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
-        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
-        player.getInventory().setItem(1, new ItemStack(Items.STICK, 2));
+        player.getInventory().setItem(4, new ItemStack(Items.DIAMOND, 1));
+        Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 2), new ItemStack(Items.STICK, 2));
         menu.select(player, Optional.of(recipe(helper, "sword").id()));
         menu.craft(player);
+        helper.assertTrue(chest.isEmpty() && player.getInventory().countItem(Items.DIAMOND) == 0, "the craft took everything");
         helper.destroyBlock(TABLE);
-        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "the crafter gets the sword at once");
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 0, "no sword: the craft is cancelled");
+        helper.assertTrue(player.getInventory().getItem(4).is(Items.DIAMOND) && chest.getItem(0).is(Items.DIAMOND)
+                && chest.getItem(0).getCount() == 2 && chest.getItem(1).is(Items.STICK) && chest.getItem(1).getCount() == 2,
+            "every ingredient back in the slot it came from");
         helper.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "craft_restart")
+    public static void aRestartCancelsTheCraft(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.MILK_BUCKET));
+        menu.select(player, Optional.of(recipe(helper, "bucket").id()));
+        menu.craft(player);
+        helper.assertTrue(chest.isEmpty() && table.busy(), "the craft took the milk");
+        // the table as the next run of the game loads it: the craft's session is not this one
+        CompoundTag tag = table.saveWithoutMetadata(helper.getLevel().registryAccess());
+        tag.getCompound("Crafting").putUUID("session", UUID.randomUUID());
+        table.loadWithComponents(tag, helper.getLevel().registryAccess());
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(!table.busy() && table.waiting().isEmpty(), "cancelled, not finished");
+            helper.assertTrue(chest.getItem(0).is(Items.MILK_BUCKET) && chest.countItem(Items.BUCKET) == 0,
+                "the milk back, and no empty bucket with it");
+            helper.assertTrue(table.selectedRecipe().isPresent(), "the recipe still selected, to try again");
+            helper.assertTrue(player.getInventory().countItem(Items.CAKE) == 0, "no cake");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "craft_remainders")
+    public static void remaindersComeBackWhenTheCraftFinishes(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.STONE), new ItemStack(Items.MILK_BUCKET));
+        menu.select(player, Optional.of(recipe(helper, "bucket").id()));
+        menu.craft(player);
+        helper.assertTrue(chest.countItem(Items.BUCKET) == 0, "no empty bucket while the table works");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(player.getInventory().countItem(Items.CAKE) == 1, "the cake");
+            helper.assertTrue(chest.getItem(1).is(Items.BUCKET), "the empty bucket in the milk's slot");
+        });
     }
 
     @GameTest(template = ROOM, batch = "craft_absent")

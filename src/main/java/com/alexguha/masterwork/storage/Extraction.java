@@ -9,10 +9,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Takes a recipe's ingredients out of their sources, all or nothing. Simulating first proves nothing (two views of one
@@ -28,9 +30,9 @@ public final class Extraction {
     }
 
     /**
-     * Takes every ingredient as {@code allocation} says. On success the ingredients are used up, their crafting
-     * remainders (empty buckets, bottles) are back where the items came from, and the result is the journal of what
-     * was taken from where. On a shortfall, or an item that doesn't fit its ingredient, everything is put back and the
+     * Takes every ingredient as {@code allocation} says. On success the result is the journal of what was taken from
+     * where; the crafting remainders (empty buckets, bottles) are the craft's to give back when it finishes
+     * ({@link #remainders}). On a shortfall, or an item that doesn't fit its ingredient, everything is put back and the
      * result is empty.
      */
     public static Optional<List<Taken>> extract(Allocation allocation, ServerPlayer player, BlockPos table) {
@@ -47,7 +49,6 @@ public final class Extraction {
                 }
             }
         }
-        returnRemainders(journal, player, table);
         return Optional.of(journal);
     }
 
@@ -69,34 +70,41 @@ public final class Extraction {
         return true;
     }
 
-    /** Undoes the journal, last first */
+    /** Undoes the journal, last first; what fits nowhere drops on the table */
     private static void putBack(List<Taken> journal, ServerPlayer player, BlockPos table) {
         for (int i = journal.size() - 1; i >= 0; i--) {
             Taken taken = journal.get(i);
-            giveBack(taken.source(), taken.slot(), taken.stack(), player, table);
+            drop(player.serverLevel(), table, giveBack(taken.source(), taken.slot(), taken.stack(), player));
         }
     }
 
-    private static void returnRemainders(List<Taken> journal, ServerPlayer player, BlockPos table) {
-        for (Taken taken : journal) {
-            ItemStack perItem = MasterworkTable.platform().craftingRemainder(taken.stack().copyWithCount(1));
-            if (!perItem.isEmpty()) {
-                ItemStack all = perItem.copyWithCount(perItem.getCount() * taken.stack().getCount());
-                giveBack(taken.source(), taken.slot(), all, player, table);
-            }
-        }
+    /** What using up {@code taken} leaves behind: an empty bucket for each milk bucket, and so on */
+    public static ItemStack remainders(ItemStack taken) {
+        ItemStack perItem = MasterworkTable.platform().craftingRemainder(taken.copyWithCount(1));
+        return perItem.isEmpty() ? ItemStack.EMPTY : perItem.copyWithCount(perItem.getCount() * taken.getCount());
     }
 
     /**
      * Puts items back as close to where they came from as they fit: the same slot, then the same inventory, then the
-     * player's inventory, then dropped on the table
+     * player's inventory; either may be missing (a storage broken since, a player gone). Returns what fit nowhere.
      */
-    private static void giveBack(ItemSource source, int slot, ItemStack items, ServerPlayer player, BlockPos table) {
-        ItemStack rest = offer(stack -> source.putBack(slot, stack), items);
-        rest = offer(source::insert, rest);
-        rest = offer(new PlayerInventorySource(player.getInventory())::insert, rest);
+    public static ItemStack giveBack(@Nullable ItemSource source, int slot, ItemStack items, @Nullable ServerPlayer player) {
+        ItemStack rest = items;
+        if (source != null) {
+            rest = offer(stack -> source.putBack(slot, stack), rest);
+            rest = offer(source::insert, rest);
+        }
+        if (player != null) {
+            rest = offer(new PlayerInventorySource(player.getInventory())::insert, rest);
+        }
+        return rest;
+    }
+
+    /** Drops items on the table, a stack at a time */
+    public static void drop(ServerLevel level, BlockPos table, ItemStack items) {
+        ItemStack rest = items.copy();
         while (!rest.isEmpty()) {
-            Containers.dropItemStack(player.serverLevel(), table.getX() + 0.5, table.getY() + 1.0, table.getZ() + 0.5,
+            Containers.dropItemStack(level, table.getX() + 0.5, table.getY() + 1.0, table.getZ() + 0.5,
                 rest.split(rest.getMaxStackSize()));
         }
     }

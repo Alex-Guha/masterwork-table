@@ -192,7 +192,10 @@ public final class StorageTests {
         Container chest = place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, new ItemStack(Items.MILK_BUCKET),
             new ItemStack(Items.MILK_BUCKET), new ItemStack(Items.STONE, 64), new ItemStack(Items.MILK_BUCKET));
         Allocation allocation = count(helper, player, RADIUS, of(Items.MILK_BUCKET, 3));
-        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isPresent(), "the craft");
+        var taken = Extraction.extract(allocation, player, helper.absolutePos(TABLE));
+        helper.assertTrue(taken.isPresent() && chest.countItem(Items.BUCKET) == 0, "the craft, no bucket back before it finishes");
+        // what the craft does when it finishes
+        taken.get().forEach(one -> Extraction.giveBack(one.source(), one.slot(), Extraction.remainders(one.stack()), player));
         for (int slot : new int[] {0, 1, 3}) {
             helper.assertTrue(chest.getItem(slot).is(Items.BUCKET), "an empty bucket back in slot " + slot);
         }
