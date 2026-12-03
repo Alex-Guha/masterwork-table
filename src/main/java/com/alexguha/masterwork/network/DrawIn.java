@@ -25,33 +25,35 @@ import net.minecraft.world.item.ItemStack;
  * grid. The craft finishes, and the crafter gets the result, when the show ends: {@link #ticks()} after it starts,
  * worked out from this payload alone, so the server and every client agree on it.
  *
- * <p>Timing: the flights start one after another, nearest first, a few ticks apart. Each is a stream of items, one
- * every {@link #ITEM_GAP} ticks, more of them the more is drawn, each taking longer the further it comes from. When the
- * last item has landed the result rises above the table and flies to the crafter.
+ * <p>What flies, by how much of an ingredient the craft draws: under a stack, one item; a stack up to 999, one stack;
+ * 1,000 and more, three stacks. Each from the source that gave most of it, the three stacks from the three that gave
+ * most. A craft therefore shows at most 27 flights, whatever its counts, and none takes long.
+ *
+ * <p>Timing: the flights leave one after another, nearest first, a few ticks apart, each taking longer the further it
+ * comes from. When the last has landed the result rises above the table and flies to the crafter.
  */
 public record DrawIn(BlockPos table, int crafter, ItemStack result, List<Flight> flights) implements CustomPacketPayload {
-    /** The most flights a craft shows: past that, the largest draws */
-    public static final int MAX_FLIGHTS = 32;
-    public static final int ITEM_GAP = 3;
+    /** Nine ingredients of three stacks each */
+    public static final int MAX_FLIGHTS = 27;
     /** From the last landing to the result rising */
     public static final int SETTLE_TICKS = 4;
     public static final int RISE_TICKS = 8;
     public static final int TO_CRAFTER_TICKS = 6;
+    private static final int THREE_STACKS_FROM = 1000;
 
     public static final Type<DrawIn> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "draw_in"));
 
     /**
-     * {@code count} items of one ingredient from one source: a block at {@code from}, or the crafter's own inventory
-     * ({@code entity} is then the crafter's id and {@code from} where they stood). {@code cell} is the grid's cell, 0 to
-     * 8, the items land on.
+     * One thing flying in: {@code item} (one item, or a stack, by its count) from a block at {@code from}, or from the
+     * crafter ({@code entity} is then the crafter's id and {@code from} where they stood), onto the grid's cell
+     * {@code cell}, 0 to 8.
      */
-    public record Flight(BlockPos from, int entity, int cell, ItemStack item, long count) {
+    public record Flight(BlockPos from, int entity, int cell, ItemStack item) {
         public static final StreamCodec<RegistryFriendlyByteBuf, Flight> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, Flight::from,
             ByteBufCodecs.VAR_INT, Flight::entity,
             ByteBufCodecs.VAR_INT, Flight::cell,
             ItemStack.OPTIONAL_STREAM_CODEC, Flight::item,
-            ByteBufCodecs.VAR_LONG, Flight::count,
             Flight::new);
     }
 
@@ -62,51 +64,58 @@ public record DrawIn(BlockPos table, int crafter, ItemStack result, List<Flight>
         Flight.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FLIGHTS)), DrawIn::flights,
         DrawIn::new);
 
-    /**
-     * The show of a craft: what was taken, merged by source and ingredient, the {@link #MAX_FLIGHTS} largest kept,
-     * nearest first. {@code cells} is the grid's cell for each ingredient.
-     */
+    /** The show of a craft, from what was taken; {@code cells} is the grid's cell for each ingredient */
     public static DrawIn of(BlockPos table, ServerPlayer crafter, ItemStack result, List<Extraction.Taken> taken, int[] cells) {
-        record Key(BlockPos from, boolean crafter, int ingredient) {
+        record Source(BlockPos from, int entity) {
         }
-        Map<Key, Flight> merged = new LinkedHashMap<>();
-        for (Extraction.Taken one : taken) {
-            BlockPos pos = one.source().pos();
-            Key key = new Key(pos == null ? crafter.blockPosition() : pos, pos == null, one.ingredient());
-            merged.merge(key,
-                new Flight(key.from(), pos == null ? crafter.getId() : -1, cells[one.ingredient()],
-                    one.stack().copyWithCount(1), one.stack().getCount()),
-                (a, b) -> new Flight(a.from(), a.entity(), a.cell(), a.item(), a.count() + b.count()));
+        List<Flight> flights = new ArrayList<>();
+        for (int ingredient = 0; ingredient < cells.length; ingredient++) {
+            // how much each source gave of this ingredient, and an item of it
+            Map<Source, Long> given = new LinkedHashMap<>();
+            Map<Source, ItemStack> items = new LinkedHashMap<>();
+            for (Extraction.Taken one : taken) {
+                if (one.ingredient() == ingredient) {
+                    BlockPos pos = one.source().pos();
+                    Source source = pos == null ? new Source(crafter.blockPosition(), crafter.getId()) : new Source(pos, -1);
+                    given.merge(source, (long) one.stack().getCount(), Long::sum);
+                    items.putIfAbsent(source, one.stack());
+                }
+            }
+            if (given.isEmpty()) {
+                continue;
+            }
+            long total = given.values().stream().mapToLong(Long::longValue).sum();
+            List<Source> largestFirst = given.keySet().stream()
+                .sorted(Comparator.comparingLong((Source source) -> given.get(source)).reversed()).toList();
+            int stackSize = items.get(largestFirst.get(0)).getMaxStackSize();
+            int shown = total < stackSize ? 1 : stackSize;
+            int count = total < THREE_STACKS_FROM ? 1 : 3;
+            for (int i = 0; i < count; i++) {
+                Source source = largestFirst.get(i % largestFirst.size());
+                flights.add(new Flight(source.from(), source.entity(), cells[ingredient],
+                    items.get(source).copyWithCount(shown)));
+            }
         }
-        List<Flight> flights = new ArrayList<>(merged.values());
-        flights.sort(Comparator.comparingLong(Flight::count).reversed());
-        flights = new ArrayList<>(flights.subList(0, Math.min(MAX_FLIGHTS, flights.size())));
         flights.sort(Comparator.comparingDouble(flight -> flight.from().distSqr(table)));
         return new DrawIn(table, crafter.getId(), result.copy(), flights);
     }
 
-    /** When flight {@code index} starts, in ticks from the craft */
+    /** When flight {@code index} leaves, in ticks from the craft */
     public int start(int index) {
-        int gap = flights.size() <= 1 ? 0 : Mth.clamp(30 / (flights.size() - 1), 1, 4);
+        int gap = flights.size() <= 1 ? 0 : Mth.clamp(24 / (flights.size() - 1), 1, 4);
         return index * gap;
     }
 
-    /** How many items a flight shows: one for a single item, up to ten for thousands */
-    public static int items(long count) {
-        return Mth.clamp(1 + (int) (Math.log10(Math.max(1, count)) * 3), 1, 10);
-    }
-
-    /** How long each of a flight's items takes to reach the table */
+    /** How long a flight takes to reach the table: about a second from close by, two from the edge of the reach */
     public int travel(Flight flight) {
-        return Mth.clamp(10 + (int) (Math.sqrt(flight.from().distSqr(table)) * 1.5), 12, 30);
+        return Mth.clamp(14 + (int) (Math.sqrt(flight.from().distSqr(table)) * 2), 18, 40);
     }
 
-    /** When the last item lands, in ticks from the craft */
+    /** When the last flight lands, in ticks from the craft */
     public int landed() {
         int last = 0;
         for (int i = 0; i < flights.size(); i++) {
-            Flight flight = flights.get(i);
-            last = Math.max(last, start(i) + (items(flight.count()) - 1) * ITEM_GAP + travel(flight));
+            last = Math.max(last, start(i) + travel(flights.get(i)));
         }
         return last;
     }

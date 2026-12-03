@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.client;
 
+import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.network.DrawIn;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -29,10 +30,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A craft's draw-in: items streaming out of each source and arcing onto their cell of the table's top, then the result
- * rising from the table and flying to the crafter. One particle draws the whole show, as vanilla's item pickup particle
- * draws an item: added straight to the particle engine, so it honours the particle setting itself (fewer items on
- * Decreased, none on Minimal; the result still shows). The timing is {@link DrawIn}'s, the server's own.
+ * A craft's draw-in: items and stacks leaving their sources one after another and arcing onto their cell of the table's
+ * top, then the result rising from the table and flying to the crafter. One particle draws the whole show, as vanilla's
+ * item pickup particle draws an item: added straight to the particle engine, so it honours the particle setting itself
+ * (half the flights on Decreased, none on Minimal; the result still shows). The timing is {@link DrawIn}'s, the
+ * server's own. The show stops if the table goes: breaking it cancels the craft.
  */
 public class DrawInParticle extends Particle {
     /** The centres of the top's three rows and columns, in sixteenths: between the gold lines of its texture */
@@ -40,8 +42,8 @@ public class DrawInParticle extends Particle {
     private static final float ITEM_SCALE = 0.6F;
     private static final float RESULT_SCALE = 0.9F;
 
-    /** One item of a flight: when it leaves, when it lands, and how its arc bends */
-    private record Sprite(DrawIn.Flight flight, ItemStack shown, int launch, int land, double bendX, double bendZ, long seed) {
+    /** One flight: when it leaves, when it lands, and how its arc bends */
+    private record Sprite(DrawIn.Flight flight, int launch, int land, double bendX, double bendZ, long seed) {
     }
 
     private final DrawIn drawIn;
@@ -59,26 +61,18 @@ public class DrawInParticle extends Particle {
         this.resultStart = new Vec3(x, y + 0.15, z);
         ParticleStatus setting = Minecraft.getInstance().options.particles().get();
         for (int i = 0; i < drawIn.flights().size(); i++) {
-            DrawIn.Flight flight = drawIn.flights().get(i);
-            int items = DrawIn.items(flight.count());
-            int shownItems = switch (setting) {
-                case ALL -> items;
-                case DECREASED -> (items + 1) / 2;
-                case MINIMAL -> 0;
+            boolean shown = switch (setting) {
+                case ALL -> true;
+                case DECREASED -> i % 2 == 0;
+                case MINIMAL -> false;
             };
-            int gap = items * DrawIn.ITEM_GAP / Math.max(1, shownItems);   // fewer items, spread over the same time
-            for (int j = 0; j < shownItems; j++) {
-                int launch = drawIn.start(i) + j * gap;
-                sprites.add(new Sprite(flight, shown(flight), launch, launch + drawIn.travel(flight),
+            if (shown) {
+                DrawIn.Flight flight = drawIn.flights().get(i);
+                int launch = drawIn.start(i);
+                sprites.add(new Sprite(flight, launch, launch + drawIn.travel(flight),
                     (random.nextDouble() - 0.5) * 0.8, (random.nextDouble() - 0.5) * 0.8, random.nextLong()));
             }
         }
-    }
-
-    /** What each item of a flight looks like: one item for a few, a heap for hundreds, a bigger heap for thousands */
-    private static ItemStack shown(DrawIn.Flight flight) {
-        int models = flight.count() < flight.item().getMaxStackSize() ? 1 : flight.count() < 1000 ? 17 : 49;
-        return flight.item().copyWithCount(models);
     }
 
     @Override
@@ -89,7 +83,7 @@ public class DrawInParticle extends Particle {
     @Override
     public void tick() {
         age++;
-        if (age >= lifetime) {
+        if (age >= lifetime || !level.getBlockState(drawIn.table()).is(MasterworkBlocks.TABLE.get())) {
             remove();
             return;
         }
@@ -122,7 +116,7 @@ public class DrawInParticle extends Particle {
             float progress = (time - sprite.launch()) / (sprite.land() - sprite.launch());
             Vec3 pos = arc(from(sprite.flight(), partialTick), cell(sprite.flight().cell()), sprite, ease(progress));
             float scale = ITEM_SCALE * (1 - 0.3F * progress);
-            draw(pose, buffers, camera0, pos, sprite.shown(), scale, time * 12 + sprite.seed() % 360, sprite.seed());
+            draw(pose, buffers, camera0, pos, sprite.flight().item(), scale, time * 12 + sprite.seed() % 360, sprite.seed());
         }
         drawResult(pose, buffers, camera0, time, partialTick);
         buffers.endBatch();
