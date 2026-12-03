@@ -15,6 +15,42 @@
     {
       "id": "occultism:rolls_per_operation",
       "required": false
+    },
+    {
+      "id": "spoiled:spoil_timer",
+      "required": false
+    },
+    {
+      "id": "fffoodspoilageandpreservation:spoilage",
+      "required": false
+    },
+    {
+      "id": "freshness:production_time",
+      "required": false
+    },
+    {
+      "id": "freshness:shelf_life_days",
+      "required": false
+    },
+    {
+      "id": "freshness:rotten",
+      "required": false
+    },
+    {
+      "id": "sophisticatedstorage:wood_type",
+      "required": false
+    },
+    {
+      "id": "sophisticatedcore:main_color",
+      "required": false
+    },
+    {
+      "id": "sophisticatedcore:accent_color",
+      "required": false
+    },
+    {
+      "id": "geckolib:stack_animatable_id",
+      "required": false
     }
   ]
 }
