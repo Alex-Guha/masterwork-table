@@ -28,11 +28,19 @@ public interface ItemSource {
     /** Takes up to {@code amount} from the slot and returns what was taken, which may be less, or another item */
     ItemStack take(int slot, int amount);
 
-    /** Puts {@code stack} into the slot and returns what didn't fit */
+    /**
+     * Puts {@code stack} back into the slot it was taken from and returns what didn't fit: no more than the slot has room
+     * for, so storage that destroys what overflows (void upgrades) has nothing to destroy
+     */
     ItemStack putBack(int slot, ItemStack stack);
 
-    /** Puts {@code stack} wherever it fits in this inventory and returns what didn't fit */
-    ItemStack insert(ItemStack stack);
+    /**
+     * Undoes a take made this tick, if the slot still holds what the take left ({@code remaining}): the slot gets back
+     * exactly what it held. False if it can't, and nothing changed.
+     */
+    default boolean restore(int slot, ItemStack remaining, ItemStack taken) {
+        return false;
+    }
 
     /** The object behind this source: two sources with the same one are the same storage, seen from two blocks */
     Object identity();

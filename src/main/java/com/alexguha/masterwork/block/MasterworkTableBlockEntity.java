@@ -375,7 +375,7 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
      */
     private void giveBack(TableCraft craft, TableCraft.Taken taken, ItemStack items, @Nullable ServerPlayer crafter,
                           boolean removed) {
-        if (items.isEmpty()) {
+        if (items.isEmpty() || taken.endless()) {
             return;
         }
         ServerLevel serverLevel = (ServerLevel) level;

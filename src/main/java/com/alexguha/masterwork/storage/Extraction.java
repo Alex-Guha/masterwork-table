@@ -21,8 +21,14 @@ import org.jetbrains.annotations.Nullable;
  * shortfall everything goes back where it came from.
  */
 public final class Extraction {
-    /** What one call took from one slot, for the recipe's ingredient {@code ingredient} */
-    public record Taken(ItemSource source, int slot, ItemStack stack, int ingredient) {
+    /**
+     * What one call took from one slot, for the recipe's ingredient {@code ingredient}.
+     *
+     * @param remaining what the slot held after the take, to undo it exactly
+     * @param endless   whether the slot held as much after the take (a creative storage): nothing goes back to it
+     */
+    public record Taken(ItemSource source, int slot, ItemStack stack, int ingredient, ItemStack remaining,
+                        boolean endless) {
     }
 
     private Extraction() {
@@ -54,11 +60,13 @@ public final class Extraction {
     private static boolean take(Allocation.Draw draw, Allocation allocation, int index, List<Taken> journal) {
         int left = draw.amount();
         while (left > 0) {
+            ItemStack before = draw.source().peek(draw.slot()).copy();
             ItemStack got = draw.source().take(draw.slot(), left);
             if (got.isEmpty()) {
                 return false;
             }
-            journal.add(new Taken(draw.source(), draw.slot(), got, index));
+            ItemStack after = draw.source().peek(draw.slot()).copy();
+            journal.add(new Taken(draw.source(), draw.slot(), got, index, after, ItemStack.matches(before, after)));
             // a storage can hand back something else than what it showed, or more than asked
             if (!allocation.accepts(got, index) || got.getCount() > left) {
                 return false;
@@ -68,11 +76,16 @@ public final class Extraction {
         return true;
     }
 
-    /** Undoes the journal, last first; what fits nowhere drops on the table */
+    /**
+     * Undoes the journal, last first: each slot as it was, where it can be told so; else as {@link #giveBack}. What
+     * fits nowhere drops on the table.
+     */
     private static void putBack(List<Taken> journal, ServerPlayer player, BlockPos table) {
         for (int i = journal.size() - 1; i >= 0; i--) {
             Taken taken = journal.get(i);
-            drop(player.serverLevel(), table, giveBack(taken.source(), taken.slot(), taken.stack(), player));
+            if (!taken.endless() && !taken.source().restore(taken.slot(), taken.remaining(), taken.stack())) {
+                drop(player.serverLevel(), table, giveBack(taken.source(), taken.slot(), taken.stack(), player));
+            }
         }
     }
 
@@ -83,14 +96,15 @@ public final class Extraction {
     }
 
     /**
-     * Puts items back as close to where they came from as they fit: the same slot, then the same inventory, then the
-     * player's inventory; either may be missing (a storage broken since, a player gone). Returns what fit nowhere.
+     * Puts items back as close to where they came from as they fit: the same slot, as much as it has room for, then
+     * the player's inventory; either may be missing (a storage broken since, a player gone). Never another slot of the
+     * same storage: a machine's output refused there would land in its input, and be processed. Returns what fit
+     * nowhere.
      */
     public static ItemStack giveBack(@Nullable ItemSource source, int slot, ItemStack items, @Nullable ServerPlayer player) {
         ItemStack rest = items;
         if (source != null) {
             rest = offer(stack -> source.putBack(slot, stack), rest);
-            rest = offer(source::insert, rest);
         }
         if (player != null) {
             rest = offer(new PlayerInventorySource(player.getInventory())::insert, rest);

@@ -44,13 +44,15 @@ public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, It
                          List<ItemStack> grid, long finishAt, int levels, Optional<GlobalPos> at) {
     /**
      * Items taken from one slot: of the block at {@code from}, or of the crafter's inventory when it is empty. A save
-     * holds stacks of at most 99, so a bigger take is split into several.
+     * holds stacks of at most 99, so a bigger take is split into several. Nothing goes back to an {@code endless} slot
+     * (a creative storage, which still holds as much).
      */
-    public record Taken(Optional<BlockPos> from, int slot, ItemStack stack) {
+    public record Taken(Optional<BlockPos> from, int slot, ItemStack stack, boolean endless) {
         public static final Codec<Taken> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BlockPos.CODEC.optionalFieldOf("from").forGetter(Taken::from),
             Codec.INT.fieldOf("slot").forGetter(Taken::slot),
-            ItemStack.CODEC.fieldOf("stack").forGetter(Taken::stack)
+            ItemStack.CODEC.fieldOf("stack").forGetter(Taken::stack),
+            Codec.BOOL.optionalFieldOf("endless", false).forGetter(Taken::endless)
         ).apply(instance, Taken::new));
 
         public static List<Taken> of(List<Extraction.Taken> journal) {
@@ -59,7 +61,7 @@ public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, It
                 ItemStack rest = one.stack().copy();
                 while (!rest.isEmpty()) {
                     taken.add(new Taken(Optional.ofNullable(one.source().pos()), one.slot(),
-                        rest.split(Math.min(99, rest.getMaxStackSize()))));
+                        rest.split(Math.min(99, rest.getMaxStackSize())), one.endless()));
                 }
             }
             return taken;

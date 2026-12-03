@@ -43,10 +43,9 @@ public record PlayerInventorySource(Inventory inventory) implements ItemSource {
     }
 
     /**
-     * Onto stacks of the same item first, then into empty slots. Not {@code Inventory.add}: for a player in creative
-     * mode it deletes whatever doesn't fit.
+     * Puts {@code stack} wherever it fits and returns what didn't: onto stacks of the same item first, then into empty
+     * slots. Not {@code Inventory.add}: for a player in creative mode it deletes whatever doesn't fit.
      */
-    @Override
     public ItemStack insert(ItemStack stack) {
         ItemStack rest = stack.copy();
         for (int slot = 0; slot < slots() && !rest.isEmpty(); slot++) {

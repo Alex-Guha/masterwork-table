@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
@@ -27,11 +28,12 @@ import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -89,9 +91,63 @@ public final class StorageTests {
         public boolean gives(int slot) { return gives; }
         public ItemStack take(int slot, int amount) { return gives ? stacks[slot].split(amount) : ItemStack.EMPTY; }
         public ItemStack putBack(int slot, ItemStack stack) { return stack; }
-        public ItemStack insert(ItemStack stack) { return stack; }
         public Object identity() { return this; }
         public BlockPos pos() { return null; }
+    }
+
+    /** A storage showing a stack it never hands over when asked for real: the craft falls short */
+    private record Vanishing(ItemStack shown) implements ItemSource {
+        public int slots() { return 1; }
+        public ItemStack peek(int slot) { return shown; }
+        public ItemStack take(int slot, int amount) { return ItemStack.EMPTY; }
+        public ItemStack putBack(int slot, ItemStack stack) { return stack; }
+        public Object identity() { return this; }
+        public BlockPos pos() { return null; }
+    }
+
+    /** A creative storage: it gives what is asked and still holds as much */
+    private record Endless(ItemStack shown) implements ItemSource {
+        public int slots() { return 1; }
+        public ItemStack peek(int slot) { return shown; }
+        public ItemStack take(int slot, int amount) { return shown.copyWithCount(amount); }
+        public ItemStack putBack(int slot, ItemStack stack) { return stack; }
+        public Object identity() { return this; }
+        public BlockPos pos() { return null; }
+    }
+
+    /** A furnace's output taken back: into that slot as it was, or to the player; never into its input, to be smelted */
+    @GameTest(template = ROOM)
+    public static void machineOutputNeverReturnsToItsInput(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        BlockPos pos = new BlockPos(2, 1, 2);
+        Container furnace = place(helper, pos, Blocks.FURNACE);
+        furnace.setItem(2, new ItemStack(Items.STONE, 10));
+        ItemSource source = MasterworkTable.platform().itemSource(helper.getLevel(), helper.absolutePos(pos));
+        Allocation allocation = Allocation.of(List.of(of(Items.STONE, 10),
+                new CountedIngredient(Ingredient.of(Items.DIAMOND, Items.EMERALD), 1)),
+            List.of(source, new Vanishing(new ItemStack(Items.DIAMOND))));
+        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isEmpty(), "the diamond never came");
+        helper.assertTrue(furnace.getItem(2).is(Items.STONE) && furnace.getItem(2).getCount() == 10 && furnace.getItem(0).isEmpty(),
+            "a craft failing this tick: the output as it was");
+        ItemStack taken = source.take(2, 10);
+        helper.assertTrue(Extraction.giveBack(source, 2, taken, player).isEmpty(), "all of it found a place");
+        helper.assertTrue(furnace.getItem(0).isEmpty() && player.getInventory().countItem(Items.STONE) == 10,
+            "a craft cancelled later: the output slot refuses it, so the player has it, and the input stays empty");
+        helper.succeed();
+    }
+
+    /** A creative storage still holds what was taken: nothing goes back, and nothing to the player either */
+    @GameTest(template = ROOM)
+    public static void endlessStorageGetsNothingBack(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Allocation allocation = Allocation.of(List.of(of(Items.DIAMOND, 5),
+                new CountedIngredient(Ingredient.of(Items.EMERALD, Items.LAPIS_LAZULI), 1)),
+            List.of(new Endless(new ItemStack(Items.DIAMOND, 64)), new Vanishing(new ItemStack(Items.EMERALD))));
+        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isEmpty(), "the emerald never came");
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "no diamonds made from nothing");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+            new AABB(helper.absolutePos(TABLE)).inflate(3)).isEmpty(), "nor dropped");
+        helper.succeed();
     }
 
     /** What a storage shows but won't hand over doesn't count, even seen first; the same stack seen elsewhere does */

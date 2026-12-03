@@ -51,10 +51,6 @@ public final class DrawInTests {
                 return stack;
             }
 
-            public ItemStack insert(ItemStack stack) {
-                return stack;
-            }
-
             public Object identity() {
                 return this;
             }
@@ -66,7 +62,7 @@ public final class DrawInTests {
     }
 
     private static Extraction.Taken taken(ItemSource source, ItemStack stack, int ingredient) {
-        return new Extraction.Taken(source, 0, stack, ingredient);
+        return new Extraction.Taken(source, 0, stack, ingredient, ItemStack.EMPTY, false);
     }
 
     @GameTest(template = "empty")
