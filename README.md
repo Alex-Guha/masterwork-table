@@ -77,7 +77,7 @@ The recipe settings take effect at the next world load or `/reload`.
 
 ### Storage
 
-The table draws from the crafting player's inventory first, then from any block around it that holds items and that the player could open themselves (claims from Open Parties and Claims and FTB Chunks included). The block tag `masterwork:not_a_source` lists blocks never drawn from, such as furnaces, storage mods' controllers and machines; add to it in a datapack.
+The table draws from the crafting player's inventory first, then from any block around it that holds items and that the player could open themselves (claims from Open Parties and Claims and FTB Chunks included). The block tag `masterwork:not_a_source` lists blocks never drawn from, such as furnaces, storage mods' controllers and machines; add to it in a datapack. Unless an ingredient tests components itself, the table leaves out damaged, enchanted and renamed items, and items holding something that would be lost with them: a filled shulker box, bundle or crossbow, a written book, a block's or entity's data, and any component of another mod, where mods keep contents (storage cells, backpacks, stored energy or fluids). A mod's component that holds nothing of the kind goes in the data component type tag `masterwork:not_contents`, and items carrying it are drawn again.
 
 ### Advancements
 

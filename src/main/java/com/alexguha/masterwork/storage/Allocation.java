@@ -18,15 +18,25 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.entity.PotDecorations;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -212,8 +222,8 @@ public final class Allocation {
 
     /**
      * Whether a stack may be used for an ingredient. Like the recipe book's autofill, the table never takes damaged,
-     * enchanted or renamed items, nor shulker boxes or bundles with something in them, unless the ingredient asks
-     * for such items itself.
+     * enchanted or renamed items, nor anything holding something that would be lost with it ({@link #holdsSomething}),
+     * unless the ingredient asks for such items itself.
      */
     public static boolean usable(ItemStack stack, Ingredient ingredient) {
         return usable(stack, ingredient, false);
@@ -227,11 +237,63 @@ public final class Allocation {
         if (asIs || MasterworkTable.platform().testsComponents(ingredient)) {
             return true;
         }
-        return !stack.isDamaged()
-            && !stack.isEnchanted()
-            && !stack.has(DataComponents.CUSTOM_NAME)
-            && stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream().findAny().isEmpty()
-            && stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).isEmpty();
+        if (stack.isDamaged() || stack.isEnchanted() || stack.has(DataComponents.CUSTOM_NAME)) {
+            return false;
+        }
+        for (Map.Entry<DataComponentType<?>, Optional<?>> entry : stack.getComponentsPatch().entrySet()) {
+            if (entry.getValue().isPresent() && holdsSomething(entry.getKey(), entry.getValue().get())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Components that hold nothing a craft would lose, though another mod's (pack makers add to it) */
+    public static final TagKey<DataComponentType<?>> NOT_CONTENTS = TagKey.create(Registries.DATA_COMPONENT_TYPE,
+        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "not_contents"));
+
+    /** Vanilla's components that are something of their own, set at all: a block's or entity's data, a map, a trim */
+    private static final Set<DataComponentType<?>> HOLDING = Set.of(DataComponents.BLOCK_ENTITY_DATA,
+        DataComponents.ENTITY_DATA, DataComponents.CONTAINER_LOOT, DataComponents.WRITTEN_BOOK_CONTENT,
+        DataComponents.MAP_ID, DataComponents.LODESTONE_TRACKER, DataComponents.TRIM);
+
+    /**
+     * Whether a component an item carries holds something that would be lost with it. Another mod's always does,
+     * unless tagged {@link #NOT_CONTENTS}: mods keep contents there (storage cells, backpacks, energy, fluids); vanilla's
+     * when it holds contents (a shulker box's items, a bundle's, bees, a loaded crossbow, custom data, a book's pages,
+     * a decorated pot's sherds) or is one of {@link #HOLDING}. Vanilla's others name a kind (a potion, a colour, a
+     * fish in a bucket) or a look, and are no loss.
+     */
+    private static boolean holdsSomething(DataComponentType<?> type, Object value) {
+        ResourceLocation id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
+        if (id == null || !id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)) {
+            return !BuiltInRegistries.DATA_COMPONENT_TYPE.wrapAsHolder(type).is(NOT_CONTENTS);
+        }
+        if (HOLDING.contains(type)) {
+            return true;
+        }
+        if (type == DataComponents.CONTAINER) {
+            return ((ItemContainerContents) value).nonEmptyStream().findAny().isPresent();
+        }
+        if (type == DataComponents.BUNDLE_CONTENTS) {
+            return !((BundleContents) value).isEmpty();
+        }
+        if (type == DataComponents.CUSTOM_DATA) {
+            return !((CustomData) value).isEmpty();
+        }
+        if (type == DataComponents.BEES) {
+            return !((List<?>) value).isEmpty();
+        }
+        if (type == DataComponents.CHARGED_PROJECTILES) {
+            return !((ChargedProjectiles) value).isEmpty();
+        }
+        if (type == DataComponents.WRITABLE_BOOK_CONTENT) {
+            return !((WritableBookContent) value).pages().isEmpty();
+        }
+        if (type == DataComponents.POT_DECORATIONS) {
+            return !value.equals(PotDecorations.EMPTY);
+        }
+        return false;
     }
 
     public List<CountedIngredient> ingredients() {

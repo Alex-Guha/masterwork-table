@@ -22,6 +22,9 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
@@ -173,6 +176,26 @@ public final class StorageTests {
         place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, damaged, named, new ItemStack(Items.IRON_SWORD));
         expectAvailable(helper, count(helper, player, RADIUS, of(Items.IRON_SWORD, 1)), 0, 1,
             "a damaged, a named and a plain sword");
+        helper.succeed();
+    }
+
+    /** Items holding something that would be lost with them aren't used; a component that only names a kind is no loss */
+    @GameTest(template = ROOM)
+    public static void itemsHoldingSomethingSkipped(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack withData = new ItemStack(Items.DIAMOND, 4);
+        CompoundTag data = new CompoundTag();
+        data.putInt("stored", 1000);
+        withData.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+        ItemStack rare = new ItemStack(Items.DIAMOND, 2);
+        rare.set(DataComponents.RARITY, Rarity.EPIC);
+        ItemStack loaded = new ItemStack(Items.CROSSBOW);
+        loaded.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+        place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, withData, rare, new ItemStack(Items.DIAMOND, 3), loaded,
+            new ItemStack(Items.CROSSBOW));
+        Allocation allocation = count(helper, player, RADIUS, of(Items.DIAMOND, 1), of(Items.CROSSBOW, 1));
+        expectAvailable(helper, allocation, 0, 5, "diamonds with custom data left out, an epic rarity's counted");
+        expectAvailable(helper, allocation, 1, 1, "a loaded crossbow left out");
         helper.succeed();
     }
 

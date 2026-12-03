@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "functionalstorage:direction",
+      "required": false
+    },
+    {
+      "id": "functionalstorage:slot",
+      "required": false
+    },
+    {
+      "id": "occultism:max_mining_time",
+      "required": false
+    },
+    {
+      "id": "occultism:rolls_per_operation",
+      "required": false
+    }
+  ]
+}
