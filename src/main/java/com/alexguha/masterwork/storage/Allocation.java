@@ -5,18 +5,29 @@ package com.alexguha.masterwork.storage;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.CountedIngredient;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * How a recipe's ingredients would be drawn from a list of sources: how many of each are available, and which slots
@@ -30,11 +41,13 @@ public final class Allocation {
     }
 
     private final List<CountedIngredient> ingredients;
+    private final int asIs;
     private final long[] available;
     private final List<List<Draw>> draws;
 
-    private Allocation(List<CountedIngredient> ingredients, long[] available, List<List<Draw>> draws) {
+    private Allocation(List<CountedIngredient> ingredients, int asIs, long[] available, List<List<Draw>> draws) {
         this.ingredients = ingredients;
+        this.asIs = asIs;
         this.available = available;
         this.draws = draws;
     }
@@ -47,16 +60,46 @@ public final class Allocation {
         private final List<ItemSource> sources = new ArrayList<>();
         private final List<Integer> slots = new ArrayList<>();
         private final List<ItemStack> stacks = new ArrayList<>();
+        /**
+         * The slots grouped by kind of stack, one item with the same components: every ingredient takes all of a kind
+         * or none of it, so each kind is tested once rather than each stack
+         */
+        private final List<Kind> kinds = new ArrayList<>();
+        private final Map<Item, List<Kind>> kindsByItem = new IdentityHashMap<>();
+        /** What {@link #usable} found for each ingredient (by value: recipes share tags), plain and taken as is */
+        private final Map<Ingredient, Usable> usable = new HashMap<>();
+        private final Map<Ingredient, Usable> usableAsIs = new HashMap<>();
+
+        /** One kind of stack, as one of its stacks, and the stock's slots that hold it, in drawing order */
+        private record Kind(ItemStack sample, IntList slots) {
+        }
 
         public static Stock of(List<ItemSource> sources) {
             Stock stock = new Stock();
             // two sources can show the same stack (both halves of a double chest, a storage controller and its
             // drawers): a stack already seen is counted once
             Set<ItemStack> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            // most stacks carry no components of their own: those are told apart by their item alone, cheaper than
+            // hashing every component
+            Map<Item, Kind> plainKinds = new IdentityHashMap<>();
+            Map<ItemStack, Kind> patchedKinds = new Object2ObjectOpenCustomHashMap<>(ItemStackLinkedSet.TYPE_AND_TAG);
             for (ItemSource source : sources) {
                 for (int index = 0; index < source.slots(); index++) {
                     ItemStack stack = source.peek(index);
                     if (!stack.isEmpty() && seen.add(stack)) {
+                        boolean plain = stack.isComponentsPatchEmpty();
+                        Kind kind = plain ? plainKinds.get(stack.getItem()) : patchedKinds.get(stack);
+                        if (kind == null) {
+                            kind = new Kind(stack, new IntArrayList());
+                            if (plain) {
+                                plainKinds.put(stack.getItem(), kind);
+                            } else {
+                                patchedKinds.put(stack, kind);
+                            }
+                            stock.kinds.add(kind);
+                            stock.kindsByItem.computeIfAbsent(stack.getItem(), item -> new ArrayList<>()).add(kind);
+                        }
+                        kind.slots().add(stock.stacks.size());
                         stock.sources.add(source);
                         stock.slots.add(index);
                         stock.stacks.add(stack);
@@ -65,6 +108,45 @@ public final class Allocation {
             }
             return stock;
         }
+
+        /** The stock's slots, in drawing order, whose items the ingredient may use ({@link #usable}), and their total */
+        private record Usable(int[] slots, long total) {
+        }
+
+        private Usable usable(Ingredient ingredient, boolean asIs) {
+            return (asIs ? usableAsIs : usable).computeIfAbsent(ingredient, key -> findUsable(key, asIs));
+        }
+
+        private Usable findUsable(Ingredient ingredient, boolean asIs) {
+            List<Kind> candidates = kinds;
+            if (MasterworkTable.platform().matchesListedItems(ingredient)) {
+                // only the kinds of the items it lists
+                candidates = new ArrayList<>();
+                Set<Item> listed = Collections.newSetFromMap(new IdentityHashMap<>());
+                for (ItemStack item : ingredient.getItems()) {
+                    if (listed.add(item.getItem())) {
+                        candidates.addAll(kindsByItem.getOrDefault(item.getItem(), List.of()));
+                    }
+                }
+            }
+            IntList found = new IntArrayList();
+            int matching = 0;
+            for (Kind kind : candidates) {
+                if (Allocation.usable(kind.sample(), ingredient, asIs)) {
+                    found.addAll(kind.slots());
+                    matching++;
+                }
+            }
+            int[] slots = found.toIntArray();
+            if (matching > 1) {
+                Arrays.sort(slots);   // several kinds' slots, back in drawing order
+            }
+            long total = 0;
+            for (int slot : slots) {
+                total += stacks.get(slot).getCount();
+            }
+            return new Usable(slots, total);
+        }
     }
 
     public static Allocation of(List<CountedIngredient> ingredients, List<ItemSource> sources) {
@@ -72,11 +154,24 @@ public final class Allocation {
     }
 
     public static Allocation of(List<CountedIngredient> ingredients, Stock stock) {
-        // how many items of each slot no ingredient has claimed yet
-        int[] unclaimed = new int[stock.stacks.size()];
-        for (int slot = 0; slot < unclaimed.length; slot++) {
-            unclaimed[slot] = stock.stacks.get(slot).getCount();
-        }
+        return of(ingredients, stock, -1);
+    }
+
+    /** As {@link #of(List, Stock)}, ingredient {@code asIs} taking items as they are (-1 for none) */
+    public static Allocation of(List<CountedIngredient> ingredients, Stock stock, int asIs) {
+        return allocate(ingredients, stock, asIs, false);
+    }
+
+    /** Whether the stock holds enough of every ingredient, as {@code of(...).enough()} says, stopping at the first short */
+    public static boolean enough(List<CountedIngredient> ingredients, Stock stock, int asIs) {
+        return allocate(ingredients, stock, asIs, true) != null;
+    }
+
+    /** The allocation; with {@code stopWhenShort}, null as soon as an ingredient is short */
+    private static @Nullable Allocation allocate(List<CountedIngredient> ingredients, Stock stock, int asIs,
+                                                 boolean stopWhenShort) {
+        // how many items of each slot the ingredients served so far have claimed: few slots, as each stops when served
+        Int2IntMap claimed = new Int2IntOpenHashMap();
         long[] available = new long[ingredients.size()];
         List<List<Draw>> draws = new ArrayList<>();
         for (int i = 0; i < ingredients.size(); i++) {
@@ -86,22 +181,32 @@ public final class Allocation {
             .sorted(Comparator.comparingInt(i -> ingredients.get(i).ingredient().getItems().length))
             .toList();
         for (int i : mostSpecificFirst) {
-            Ingredient ingredient = ingredients.get(i).ingredient();
-            long needed = ingredients.get(i).count();
-            for (int slot = 0; slot < unclaimed.length; slot++) {
-                if (unclaimed[slot] == 0 || !usable(stock.stacks.get(slot), ingredient)) {
-                    continue;
+            Stock.Usable usable = stock.usable(ingredients.get(i).ingredient(), i == asIs);
+            // what its slots hold, less what earlier ingredients claimed of them
+            available[i] = usable.total();
+            for (Int2IntMap.Entry entry : claimed.int2IntEntrySet()) {
+                if (Arrays.binarySearch(usable.slots(), entry.getIntKey()) >= 0) {
+                    available[i] -= entry.getIntValue();
                 }
-                available[i] += unclaimed[slot];
-                int claimed = (int) Math.min(unclaimed[slot], needed);
-                if (claimed > 0) {
-                    draws.get(i).add(new Draw(stock.sources.get(slot), stock.slots.get(slot), claimed));
-                    unclaimed[slot] -= claimed;
-                    needed -= claimed;
+            }
+            long needed = ingredients.get(i).count();
+            if (stopWhenShort && available[i] < needed) {
+                return null;
+            }
+            for (int slot : usable.slots()) {
+                if (needed == 0) {
+                    break;
+                }
+                int unclaimed = stock.stacks.get(slot).getCount() - claimed.get(slot);
+                int claiming = (int) Math.min(unclaimed, needed);
+                if (claiming > 0) {
+                    draws.get(i).add(new Draw(stock.sources.get(slot), stock.slots.get(slot), claiming));
+                    claimed.put(slot, claimed.get(slot) + claiming);
+                    needed -= claiming;
                 }
             }
         }
-        return new Allocation(ingredients, available, draws);
+        return new Allocation(ingredients, asIs, available, draws);
     }
 
     /**
@@ -110,10 +215,15 @@ public final class Allocation {
      * for such items itself.
      */
     public static boolean usable(ItemStack stack, Ingredient ingredient) {
+        return usable(stack, ingredient, false);
+    }
+
+    /** {@link #usable(ItemStack, Ingredient)}, or any item the ingredient matches when it is taken {@code asIs} */
+    public static boolean usable(ItemStack stack, Ingredient ingredient, boolean asIs) {
         if (!ingredient.test(stack)) {
             return false;
         }
-        if (MasterworkTable.platform().testsComponents(ingredient)) {
+        if (asIs || MasterworkTable.platform().testsComponents(ingredient)) {
             return true;
         }
         return !stack.isDamaged()
@@ -125,6 +235,11 @@ public final class Allocation {
 
     public List<CountedIngredient> ingredients() {
         return ingredients;
+    }
+
+    /** Whether a stack may be used for ingredient {@code index}, as this allocation chose its slots */
+    public boolean accepts(ItemStack stack, int index) {
+        return usable(stack, ingredients.get(index).ingredient(), index == asIs);
     }
 
     /** How many items ingredient {@code index} can use, after more specific ingredients took theirs */

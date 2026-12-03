@@ -164,6 +164,11 @@ final class NeoForgePlatform implements Platform {
     }
 
     @Override
+    public boolean matchesListedItems(Ingredient ingredient) {
+        return !ingredient.isCustom();
+    }
+
+    @Override
     public ItemStack craftingRemainder(ItemStack item) {
         return item.getCraftingRemainingItem();
     }

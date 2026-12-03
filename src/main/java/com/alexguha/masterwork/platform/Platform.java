@@ -58,6 +58,12 @@ public interface Platform {
      */
     boolean testsComponents(Ingredient ingredient);
 
+    /**
+     * Whether the ingredient matches exactly the items it lists ({@link Ingredient#getItems()}), whatever their
+     * components: a plain item or tag ingredient, not a loader's custom one
+     */
+    boolean matchesListedItems(Ingredient ingredient);
+
     /** What is left of one item once it is used in a craft: an empty bucket for a milk bucket, nothing for most */
     ItemStack craftingRemainder(ItemStack item);
 
