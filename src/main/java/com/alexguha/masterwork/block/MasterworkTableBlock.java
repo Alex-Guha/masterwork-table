@@ -43,8 +43,8 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
 
     /** The model's seven elements (assets/masterwork/models/block/masterwork_table.json), bottom to top */
     private static final VoxelShape SHAPE = Shapes.or(
-        box(0, 0, 0, 16, 2, 16),     // base
-        box(1, 2, 1, 15, 4, 15),     // step
+        box(0, 0, 0, 16, 3, 16),     // base
+        box(1, 3, 1, 15, 4, 15),     // step
         box(2, 4, 2, 14, 5, 14),     // lower obsidian ring
         box(3, 5, 3, 13, 11, 13),    // pillar
         box(2, 11, 2, 14, 12, 14),   // upper obsidian ring
