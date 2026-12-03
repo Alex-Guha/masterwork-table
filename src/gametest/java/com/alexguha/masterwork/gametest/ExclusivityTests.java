@@ -7,16 +7,22 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.config.MasterworkConfig.ExclusiveMode;
 import com.alexguha.masterwork.recipe.Exclusivity;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -60,6 +66,27 @@ public final class ExclusivityTests {
             "another mod's reload listener saw no diamond sword recipe");
         helper.assertTrue(Boolean.FALSE.equals(RecipeWatchers.swordSeenWhenTagsUpdated),
             "the first tags-updated listener saw no diamond sword recipe");
+        helper.succeed();
+    }
+
+    /** A recipe another mod hides from getRecipes() (stage mods do) survives the rebuild that removes the others */
+    @GameTest(template = "empty")
+    public static void recipesOthersHideAreKept(GameTestHelper helper) {
+        ResourceLocation hidden = ResourceLocation.withDefaultNamespace("bread");
+        RecipeManager filtered = new RecipeManager(helper.getLevel().registryAccess()) {
+            @Override
+            public Collection<RecipeHolder<?>> getRecipes() {
+                return super.getRecipes().stream().filter(recipe -> !recipe.id().equals(hidden)).toList();
+            }
+        };
+        List<RecipeHolder<?>> recipes = new ArrayList<>(helper.getLevel().getRecipeManager().getRecipes());
+        ResourceLocation sword = ResourceLocation.fromNamespaceAndPath("masterwork_test", "another_sword");
+        recipes.add(new RecipeHolder<>(sword, new ShapelessRecipe("", CraftingBookCategory.EQUIPMENT,
+            new ItemStack(Items.DIAMOND_SWORD), NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.STICK)))));
+        filtered.replaceRecipes(recipes);
+        Exclusivity.removeFrom(filtered, helper.getLevel().registryAccess(), ExclusiveMode.PER_RECIPE);
+        helper.assertTrue(filtered.byKey(sword).isEmpty(), "the other diamond sword recipe removed");
+        helper.assertTrue(filtered.byKey(hidden).isPresent(), "the hidden bread recipe kept");
         helper.succeed();
     }
 

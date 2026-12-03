@@ -4,6 +4,7 @@
 package com.alexguha.masterwork.recipe;
 
 import com.alexguha.masterwork.config.MasterworkConfig.ExclusiveMode;
+import com.alexguha.masterwork.mixin.RecipeManagerAccessor;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -61,7 +62,7 @@ public final class Exclusivity {
      * changed: every recipe of another type
      */
     public static void apply(RecipeManager manager, HolderLookup.Provider registries, ExclusiveMode mode) {
-        List<RecipeHolder<?>> now = remove(manager, registries, mode, false);
+        List<RecipeHolder<?>> now = removeFrom(manager, registries, mode);
         List<RecipeHolder<?>> all = new ArrayList<>(early ? removed : List.of());
         all.addAll(now);
         removed = List.copyOf(all);
@@ -74,9 +75,16 @@ public final class Exclusivity {
         }
     }
 
+    /** Removes from {@code manager} what exclusivity would, every recipe class, and returns it; records nothing */
+    public static List<RecipeHolder<?>> removeFrom(RecipeManager manager, HolderLookup.Provider registries,
+                                                   ExclusiveMode mode) {
+        return remove(manager, registries, mode, false);
+    }
+
     private static List<RecipeHolder<?>> remove(RecipeManager manager, HolderLookup.Provider registries,
                                                 ExclusiveMode mode, boolean vanillaOnly) {
-        Collection<RecipeHolder<?>> recipes = manager.getRecipes();
+        // the manager's own map, not getRecipes(): another mod may filter that, and the rebuild would drop what it hid
+        Collection<RecipeHolder<?>> recipes = List.copyOf(((RecipeManagerAccessor) manager).masterwork$byName().values());
         List<RecipeHolder<?>> remove = toRemove(vanillaOnly
             ? recipes.stream().filter(holder -> holder.value() instanceof MasterworkRecipe || VANILLA.contains(holder.value().getClass())).toList()
             : recipes, registries, mode);
