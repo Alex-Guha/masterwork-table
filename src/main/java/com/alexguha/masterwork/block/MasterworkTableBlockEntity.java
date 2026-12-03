@@ -36,6 +36,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -54,7 +55,7 @@ import org.slf4j.Logger;
  * by everyone using it and kept across restarts until a craft clears them; the craft it is working on, and results
  * and items kept for crafters who were away.
  */
-public class MasterworkTableBlockEntity extends BlockEntity {
+public class MasterworkTableBlockEntity extends BlockEntity implements Clearable {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** The furthest the config may set the table's reach: a cube of 33 blocks a side */
     public static final int RADIUS = 16;
@@ -381,7 +382,8 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         ItemSource source = null;
         if (taken.from().isPresent()) {
             BlockPos pos = taken.from().get();
-            if (serverLevel.isLoaded(pos)) {
+            // a table moved since the craft started finds other blocks at those positions: the crafter gets it all
+            if (craft.startedAt(level, worldPosition) && serverLevel.isLoaded(pos)) {
                 source = MasterworkTable.platform().itemSource(serverLevel, pos);   // null if it was broken since
             }
         } else if (crafter != null) {
@@ -436,6 +438,20 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         });
         waiting.clear();
         owed.clear();
+    }
+
+    /**
+     * Forgets the craft under way and what waits for whom, giving nothing back. Movers that carry a block's data to a
+     * new place (Sable's ship assembly, {@code /clone ... move}) save the table, clear it, then remove it: the copy
+     * holds the craft and its items, so the table left behind must have none to return. Commands that overwrite a
+     * table ({@code /setblock}, {@code /fill}) clear it too, as they empty a chest.
+     */
+    @Override
+    public void clearContent() {
+        crafting = null;
+        waiting.clear();
+        owed.clear();
+        setChanged();
     }
 
     @Override

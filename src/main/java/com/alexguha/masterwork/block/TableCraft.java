@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -25,6 +26,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
  * A craft the table is working on, or has finished for a crafter who wasn't there to take it. Its ingredients are
@@ -35,9 +37,11 @@ import net.minecraft.world.item.ItemStack;
  * @param taken   what was taken from where, in stacks a save can hold
  * @param grid    the table's ghosts at the craft, for the loader's crafted event
  * @param levels  the experience levels the craft spent, given back if it is cancelled
+ * @param at      where the table stood when the craft started: a table moved since (a ship assembled, a block
+ *                swapper) gives nothing back to the storage at the recorded positions, which are no longer its own
  */
 public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, ItemStack result, List<Taken> taken,
-                         List<ItemStack> grid, long finishAt, int levels) {
+                         List<ItemStack> grid, long finishAt, int levels, Optional<GlobalPos> at) {
     /**
      * Items taken from one slot: of the block at {@code from}, or of the crafter's inventory when it is empty. A save
      * holds stacks of at most 99, so a bigger take is split into several.
@@ -70,7 +74,8 @@ public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, It
         Taken.CODEC.listOf().fieldOf("taken").forGetter(TableCraft::taken),
         ItemStack.OPTIONAL_CODEC.listOf().fieldOf("grid").forGetter(TableCraft::grid),
         Codec.LONG.fieldOf("finish_at").forGetter(TableCraft::finishAt),
-        Codec.INT.optionalFieldOf("levels", 0).forGetter(TableCraft::levels)
+        Codec.INT.optionalFieldOf("levels", 0).forGetter(TableCraft::levels),
+        GlobalPos.CODEC.optionalFieldOf("at").forGetter(TableCraft::at)
     ).apply(instance, TableCraft::new));
 
     private static final Map<MinecraftServer, UUID> SESSIONS = new WeakHashMap<>();
@@ -78,6 +83,11 @@ public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, It
     /** This run of the server: a new one each time a world is opened or a server started */
     public static UUID session(MinecraftServer server) {
         return SESSIONS.computeIfAbsent(server, key -> UUID.randomUUID());
+    }
+
+    /** Whether the table is still where the craft started (true for a craft saved before tables recorded it) */
+    public boolean startedAt(Level level, BlockPos table) {
+        return at.map(start -> start.dimension() == level.dimension() && start.pos().equals(table)).orElse(true);
     }
 
     /** Gives the result to the crafter and fires what a crafting table's result slot does */

@@ -26,6 +26,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.Container;
@@ -38,6 +39,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -342,6 +344,83 @@ public final class MenuTests {
         helper.assertTrue(player.getInventory().getItem(4).is(Items.DIAMOND) && chest.getItem(0).is(Items.DIAMOND)
                 && chest.getItem(0).getCount() == 2 && chest.getItem(1).is(Items.STICK) && chest.getItem(1).getCount() == 2,
             "every ingredient back in the slot it came from");
+        helper.succeed();
+    }
+
+    /** Moves the table as {@code /clone ... move} does (as Sable's ship assembly does): save, clear, place the copy */
+    private static MasterworkTableBlockEntity moved(GameTestHelper helper, BlockPos to) {
+        BlockPos from = helper.absolutePos(TABLE);
+        BlockPos at = helper.absolutePos(to);
+        MinecraftServer server = helper.getLevel().getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+            "clone %d %d %d %d %d %d %d %d %d replace move".formatted(from.getX(), from.getY(), from.getZ(),
+                from.getX(), from.getY(), from.getZ(), at.getX(), at.getY(), at.getZ()));
+        return (MasterworkTableBlockEntity) helper.getBlockEntity(to);
+    }
+
+    @GameTest(template = ROOM, batch = "craft_moved")
+    public static void aMovedTableCarriesItsCraft(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.craft(player);
+        MasterworkTableBlockEntity copy = moved(helper, new BlockPos(7, 1, 7));
+        helper.assertTrue(chest.isEmpty() && copy.busy(), "the moved table goes on crafting; nothing given back");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!copy.busy() && player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "one sword");
+            helper.assertTrue(chest.isEmpty() && player.getInventory().countItem(Items.DIAMOND) == 0
+                && helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(TABLE)).inflate(8))
+                .isEmpty(), "and no diamonds anywhere");
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "craft_moved_cancel")
+    public static void aMovedTableGivesBackToTheCrafter(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.craft(player);
+        MasterworkTableBlockEntity copy = moved(helper, new BlockPos(7, 1, 7));
+        // the next run of the game cancels it: the positions it took from may hold other storage now
+        CompoundTag tag = copy.saveWithoutMetadata(helper.getLevel().registryAccess());
+        tag.getCompound("Crafting").putUUID("session", UUID.randomUUID());
+        copy.loadWithComponents(tag, helper.getLevel().registryAccess());
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(!copy.busy(), "cancelled");
+            helper.assertTrue(chest.isEmpty() && player.getInventory().countItem(Items.DIAMOND) == 3
+                && player.getInventory().countItem(Items.STICK) == 2, "everything to the crafter, nothing to the chest");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "craft_moved_waiting", timeoutTicks = 200)
+    public static void aMovedTableCarriesWhatWaits(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().setItem(1, new ItemStack(Items.STICK, 2));
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.craft(player);
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(!table.busy() && table.waiting().size() == 1, "finished, and kept for the crafter");
+            MasterworkTableBlockEntity copy = moved(helper, new BlockPos(7, 1, 7));
+            helper.assertTrue(copy.waiting().size() == 1, "the moved table keeps it");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(TABLE)).inflate(8))
+                .isEmpty(), "and nothing dropped where it stood");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ROOM)
+    public static void cardboardBoxesCantTakeTheTable(GameTestHelper helper) {
+        helper.assertTrue(MasterworkBlocks.TABLE.get().defaultBlockState().is(TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("mekanism", "cardboard_blacklist"))), "in Mekanism's blacklist");
         helper.succeed();
     }
 

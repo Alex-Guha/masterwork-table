@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -281,7 +282,8 @@ public class MasterworkMenu extends AbstractContainerMenu {
         DrawIn drawIn = DrawIn.of(table.getBlockPos(), player, result, taken.get(),
             GridMatch.cells(grid, recipe.ingredients()));
         table.startCraft(new TableCraft(player.getUUID(), TableCraft.session(player.server), selected.get().id(),
-            result, TableCraft.Taken.of(taken.get()), grid, now + drawIn.ticks(), levels));
+            result, TableCraft.Taken.of(taken.get()), grid, now + drawIn.ticks(), levels,
+            Optional.of(GlobalPos.of(player.level().dimension(), table.getBlockPos()))));
         player.closeContainer();
         for (ServerPlayer watcher : player.serverLevel().players()) {
             if (watcher.blockPosition().closerThan(table.getBlockPos(), DRAW_IN_RANGE)) {
