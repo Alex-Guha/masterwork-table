@@ -12,6 +12,7 @@ import com.alexguha.masterwork.storage.Allocation;
 import com.alexguha.masterwork.storage.Extraction;
 import com.alexguha.masterwork.storage.PlayerInventorySource;
 import com.alexguha.masterwork.storage.SourceScanner;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -174,23 +175,32 @@ public class MasterworkMenu extends AbstractContainerMenu {
     private void sendState(ServerPlayer player) {
         changesSent = table.changes();
         ticksToUpdate = UPDATE_TICKS;
-        Optional<RecipeHolder<MasterworkRecipe>> selected = table.selectedRecipe();
-        List<Long> available = selected.map(recipe -> {
-            Allocation allocation = allocate(player, recipe.value());
-            return IntStream.range(0, recipe.value().ingredients().size()).mapToObj(allocation::available).toList();
-        }).orElse(List.of());
-        List<ResourceLocation> locked = player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())
-            .stream()
-            .filter(recipe -> !recipe.value().requirementsMet(player))
-            .map(RecipeHolder::id)
-            .toList();
-        MasterworkTable.platform().sendToPlayer(player,
-            new TableState(containerId, selected.map(RecipeHolder::id), available, locked));
+        MasterworkTable.platform().sendToPlayer(player, state(player));
     }
 
-    private Allocation allocate(ServerPlayer player, MasterworkRecipe recipe) {
-        return Allocation.of(recipe.ingredients(),
-            SourceScanner.scan(player, table.getBlockPos(), MasterworkTableBlockEntity.RADIUS));
+    /** What the player's screen shows, as counted now */
+    public TableState state(ServerPlayer player) {
+        Allocation.Stock stock = stock(player);
+        Optional<RecipeHolder<MasterworkRecipe>> selected = table.selectedRecipe();
+        List<Long> available = selected.map(recipe -> {
+            Allocation allocation = Allocation.of(recipe.value().ingredients(), stock);
+            return IntStream.range(0, recipe.value().ingredients().size()).mapToObj(allocation::available).toList();
+        }).orElse(List.of());
+        List<ResourceLocation> locked = new ArrayList<>();
+        List<ResourceLocation> craftable = new ArrayList<>();
+        for (RecipeHolder<MasterworkRecipe> recipe : player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())) {
+            if (!recipe.value().requirementsMet(player)) {
+                locked.add(recipe.id());
+            } else if (Allocation.of(recipe.value().ingredients(), stock).enough()) {
+                craftable.add(recipe.id());
+            }
+        }
+        return new TableState(containerId, selected.map(RecipeHolder::id), available, locked, craftable);
+    }
+
+    /** What the player may draw from: their inventory and the storage around the table */
+    private Allocation.Stock stock(ServerPlayer player) {
+        return Allocation.Stock.of(SourceScanner.scan(player, table.getBlockPos(), MasterworkTableBlockEntity.RADIUS));
     }
 
     /** From the recipe list: select a recipe, or none to empty the grid */
@@ -220,7 +230,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
             return;   // the button is greyed then: only a menu a moment behind the server gets here
         }
         MasterworkRecipe recipe = selected.get().value();
-        Optional<List<Extraction.Taken>> taken = Extraction.extract(allocate(player, recipe), player, table.getBlockPos());
+        Optional<List<Extraction.Taken>> taken = Extraction.extract(Allocation.of(recipe.ingredients(), stock(player)), player, table.getBlockPos());
         if (taken.isEmpty()) {
             player.displayClientMessage(Component.translatable("masterwork.craft.storage_changed"), true);
             changesSent = -1;   // the right counts at once

@@ -14,11 +14,12 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Server to a player with the table's menu open, about once a second and after each change: the recipe selected, how
- * many of each of its ingredients the player can draw (in the recipe's order), and which recipes they may not craft yet.
+ * many of each of its ingredients the player can draw (in the recipe's order), which recipes they may not craft yet, and
+ * which they could craft now (not locked, and enough of everything).
  */
 public record TableState(int containerId, Optional<ResourceLocation> selected, List<Long> available,
-                         List<ResourceLocation> locked) implements CustomPacketPayload {
-    public static final TableState NONE = new TableState(-1, Optional.empty(), List.of(), List.of());
+                         List<ResourceLocation> locked, List<ResourceLocation> craftable) implements CustomPacketPayload {
+    public static final TableState NONE = new TableState(-1, Optional.empty(), List.of(), List.of(), List.of());
     public static final Type<TableState> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "table_state"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TableState> STREAM_CODEC = StreamCodec.composite(
@@ -26,6 +27,7 @@ public record TableState(int containerId, Optional<ResourceLocation> selected, L
         ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), TableState::selected,
         ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), TableState::available,
         ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), TableState::locked,
+        ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), TableState::craftable,
         TableState::new);
 
     @Override

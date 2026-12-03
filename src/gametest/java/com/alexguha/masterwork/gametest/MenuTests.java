@@ -7,9 +7,12 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
 import com.alexguha.masterwork.menu.MasterworkMenu;
+import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -69,7 +72,7 @@ public final class MenuTests {
         return item == null ? ghost.isEmpty() : ghost.is(item) && ghost.getCount() == 1;
     }
 
-    @GameTest(template = ROOM)
+    @GameTest(template = ROOM, batch = "ghosts")   // its own batch: it checks that nothing lies on the ground around
     public static void ghostCellsMoveNothing(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
@@ -106,9 +109,9 @@ public final class MenuTests {
 
         menu.removed(player);
         helper.assertTrue(ghost(table, 0, Items.DIAMOND), "closing the menu keeps the table's ghosts");
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(4)).isEmpty()
-                && player.getInventory().countItem(Items.DIAMOND) == 0,
-            "and gives or drops nothing");
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "and gives nothing");
+        List<ItemEntity> dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(4));
+        helper.assertTrue(dropped.isEmpty(), "and drops nothing: " + dropped);
         helper.succeed();
     }
 
@@ -199,5 +202,22 @@ public final class MenuTests {
             helper.assertTrue(player.getInventory().countItem(Items.GRASS_BLOCK) == 1, "crafted at level 30");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = ROOM, batch = "craftable")
+    public static void stateFlagsCraftableAndLocked(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        player.getInventory().setItem(0, new ItemStack(Items.DIRT, 1));
+        player.getInventory().setItem(1, new ItemStack(Items.EMERALD, 1));
+        player.getInventory().setItem(2, new ItemStack(Items.LAPIS_LAZULI, 1));
+        chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
+        TableState state = menu.state(player);
+        helper.assertTrue(state.locked().equals(List.of(recipe(helper, "locked").id())), "only the level 30 recipe locked");
+        helper.assertTrue(Set.copyOf(state.craftable()).equals(Set.of(recipe(helper, "sword").id(), recipe(helper, "twin_a").id())),
+            "the sword from the chest and twin_a from the inventory craftable; twin_b, 9 of each, not; the locked recipe not"
+                + " although its dirt is there");
+        helper.succeed();
     }
 }
