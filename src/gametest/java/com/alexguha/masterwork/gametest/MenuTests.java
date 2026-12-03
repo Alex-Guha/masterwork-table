@@ -451,9 +451,9 @@ public final class MenuTests {
         player.getInventory().setItem(2, new ItemStack(Items.LAPIS_LAZULI, 1));
         chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
         TableState state = menu.state(player);
-        helper.assertTrue(state.locked().equals(List.of(recipe(helper, "locked").id())), "only the level 30 recipe locked");
-        helper.assertTrue(LockedRecipes.of(player).equals(state.locked()), "and the same for recipe viewers, table closed");
-        helper.assertTrue(Set.copyOf(state.craftable()).equals(Set.of(recipe(helper, "sword").id(), recipe(helper, "twin_a").id())),
+        helper.assertTrue(state.locked().equals(Set.of(recipe(helper, "locked").id())), "only the level 30 recipe locked");
+        helper.assertTrue(Set.copyOf(LockedRecipes.of(player)).equals(state.locked()), "and the same for recipe viewers, table closed");
+        helper.assertTrue(state.craftable().equals(Set.of(recipe(helper, "sword").id(), recipe(helper, "twin_a").id())),
             "the sword from the chest and twin_a from the inventory craftable; twin_b, 9 of each, not; the locked recipe not"
                 + " although its dirt is there");
         helper.succeed();

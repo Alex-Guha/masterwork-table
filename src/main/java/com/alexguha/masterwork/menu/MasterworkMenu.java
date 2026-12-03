@@ -14,9 +14,10 @@ import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.alexguha.masterwork.storage.Allocation;
 import com.alexguha.masterwork.storage.Extraction;
 import com.alexguha.masterwork.storage.SourceScanner;
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -60,6 +61,9 @@ public class MasterworkMenu extends AbstractContainerMenu {
     private int ticksToUpdate;
     /** The table's change count when the state was last sent: a change by anyone sends a new state at once */
     private int changesSent = -1;
+    /** On the server: the recipes locked and craftable for the player, as last counted (each second) */
+    private Set<ResourceLocation> lockedCounted = Set.of();
+    private Set<ResourceLocation> craftableCounted = Set.of();
     /** The game time from which this menu may craft again */
     private long nextCraft;
     /** On the client: the last state the server sent */
@@ -174,40 +178,57 @@ public class MasterworkMenu extends AbstractContainerMenu {
         return table == null || !table.busy() && Container.stillValidBlockEntity(table, player);
     }
 
-    /** Every tick on the server: the slots as vanilla does, then our state when the table changed or a second passed */
+    /**
+     * Every tick on the server: the slots as vanilla does, then our state each second, and the selected recipe's counts
+     * at once when the table changed
+     */
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
-        if (table != null && player instanceof ServerPlayer serverPlayer
-                && (table.changes() != changesSent || --ticksToUpdate <= 0)) {
-            sendState(serverPlayer);
+        if (table == null || !(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        if (--ticksToUpdate <= 0) {
+            ticksToUpdate = UPDATE_TICKS;
+            changesSent = table.changes();
+            MasterworkTable.platform().sendToPlayer(serverPlayer, state(serverPlayer));
+        } else if (table.changes() != changesSent) {
+            // the grid or the selection: which recipes are locked or craftable doesn't depend on them
+            changesSent = table.changes();
+            MasterworkTable.platform().sendToPlayer(serverPlayer, selectedState(serverPlayer));
         }
     }
 
-    private void sendState(ServerPlayer player) {
-        changesSent = table.changes();
-        ticksToUpdate = UPDATE_TICKS;
-        MasterworkTable.platform().sendToPlayer(player, state(player));
-    }
-
-    /** What the player's screen shows, as counted now */
+    /** What the player's screen shows, every recipe counted now */
     public TableState state(ServerPlayer player) {
         Allocation.Stock stock = stock(player);
+        Set<ResourceLocation> locked = new HashSet<>();
+        Set<ResourceLocation> craftable = new HashSet<>();
+        for (RecipeHolder<MasterworkRecipe> recipe : player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())) {
+            MasterworkRecipe value = recipe.value();
+            if (!value.requirementsMet(player)) {
+                locked.add(recipe.id());
+            } else if (value.canPay(player) && Allocation.enough(value.ingredients(), stock, value.copyIngredient())) {
+                craftable.add(recipe.id());
+            }
+        }
+        lockedCounted = locked;
+        craftableCounted = craftable;
+        return selectedState(stock);
+    }
+
+    /** What the player's screen shows, the selected recipe counted now, the others as last counted */
+    private TableState selectedState(ServerPlayer player) {
+        return selectedState(stock(player));
+    }
+
+    private TableState selectedState(Allocation.Stock stock) {
         Optional<RecipeHolder<MasterworkRecipe>> selected = table.selectedRecipe();
         List<Long> available = selected.map(recipe -> {
             Allocation allocation = recipe.value().allocate(stock);
             return IntStream.range(0, recipe.value().ingredients().size()).mapToObj(allocation::available).toList();
         }).orElse(List.of());
-        List<ResourceLocation> locked = new ArrayList<>();
-        List<ResourceLocation> craftable = new ArrayList<>();
-        for (RecipeHolder<MasterworkRecipe> recipe : player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())) {
-            if (!recipe.value().requirementsMet(player)) {
-                locked.add(recipe.id());
-            } else if (recipe.value().canPay(player) && recipe.value().allocate(stock).enough()) {
-                craftable.add(recipe.id());
-            }
-        }
-        return new TableState(containerId, selected.map(RecipeHolder::id), available, locked, craftable);
+        return new TableState(containerId, selected.map(RecipeHolder::id), available, lockedCounted, craftableCounted);
     }
 
     /** What the player may draw from: their inventory and the storage around the table */
@@ -244,7 +265,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
             Extraction.extract(recipe.allocate(stock(player)), player, table.getBlockPos());
         if (taken.isEmpty()) {
             player.displayClientMessage(Component.translatable("masterwork.craft.storage_changed"), true);
-            changesSent = -1;   // the right counts at once
+            ticksToUpdate = 0;   // the right counts at once
             return;
         }
         // the levels, as the anvil takes them: none from a creative player
