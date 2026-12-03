@@ -16,6 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -77,7 +78,10 @@ public final class MasterworkCommand {
                 .map(MasterworkCommand::describe)
                 .collect(Collectors.joining(", "));
             String result = recipe.result().getCount() + " × " + BuiltInRegistries.ITEM.getKey(recipe.result().getItem());
-            source.sendSuccess(() -> Component.literal(holder.id() + ": " + result + " from " + ingredients), false);
+            // the layout, when it leaves cells empty
+            boolean packed = recipe.cells().equals(IntStream.range(0, recipe.cells().size()).boxed().toList());
+            String layout = packed ? "" : " in cells " + recipe.cells();
+            source.sendSuccess(() -> Component.literal(holder.id() + ": " + result + " from " + ingredients + layout), false);
             for (Component line : recipe.describeRequirements(source.getServer())) {
                 source.sendSuccess(() -> Component.literal("  requires ").append(line), false);
             }

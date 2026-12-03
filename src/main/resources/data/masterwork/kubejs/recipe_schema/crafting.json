@@ -1,0 +1,37 @@
+{
+	"keys": [
+		{
+			"name": "result",
+			"role": "output",
+			"type": "item_stack"
+		},
+		{
+			"name": "ingredients",
+			"role": "input",
+			"type": {"type": "list", "component": "masterwork:cell"}
+		},
+		{
+			"name": "requirements",
+			"type": {"type": "list", "component": {"type": "custom_object", "keys": [
+				{"name": "type", "component": "string"},
+				{"name": "advancement", "component": "string", "optional": true},
+				{"name": "stat_type", "component": "string", "optional": true},
+				{"name": "stat", "component": "string", "optional": true},
+				{"name": "dimension", "component": "string", "optional": true},
+				{"name": "min", "component": "int", "optional": true}
+			]}},
+			"default_optional": true
+		},
+		{
+			"name": "requirements_description",
+			"type": "string",
+			"default_optional": true
+		},
+		{
+			"name": "exclusive",
+			"type": "boolean",
+			"optional": true
+		}
+	],
+	"unique": ["result"]
+}

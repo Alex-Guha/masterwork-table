@@ -1,0 +1,1 @@
+com.alexguha.masterwork.neoforge.compat.kubejs.MasterworkKubeJSPlugin kubejs

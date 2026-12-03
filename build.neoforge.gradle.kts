@@ -115,6 +115,9 @@ dependencies {
     compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.39") { isTransitive = false }   // FTB Chunks' ChunkDimPos
     // Recipe viewers (compat.jei): JEI's loader-independent API, the oldest JEI we support
     compileOnly("mezz.jei:jei-1.21.1-common-api:19.64.0.455")
+    // Recipe scripting (neoforge.compat.kubejs): KubeJS's recipe components, for the grid's cell
+    compileOnly("maven.modrinth:kubejs:GDXCpKlp")   // KubeJS 2101.7.2-build.381
+    compileOnly("maven.modrinth:rhino:SqkDvOLG")   // Rhino 2101.2.8-build.91
     // ./gradlew runGameTestServer -PclaimMods: the claim mods in the run, for the claim GameTests (they pass trivially without)
     // FTB Chunks can't run there: it sends its data to the mock players as they join, and NeoForge refuses that (they have
     // no channel), failing every test that makes a player
