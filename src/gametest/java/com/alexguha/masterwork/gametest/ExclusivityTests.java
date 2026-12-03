@@ -4,14 +4,19 @@
 package com.alexguha.masterwork.gametest;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.config.MasterworkConfig.ExclusiveMode;
 import com.alexguha.masterwork.recipe.Exclusivity;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -57,6 +62,21 @@ public final class ExclusivityTests {
             "exclusive_mode always: bread_extra, though not exclusive itself, overruled");
         helper.assertTrue(Exclusivity.toRemove(recipes.getRecipes(), helper.getLevel().registryAccess(), ExclusiveMode.NEVER)
             .isEmpty(), "exclusive_mode never: nothing removed");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theTableIsCrafted(GameTestHelper helper) {
+        ItemStack slab = new ItemStack(Items.SMOOTH_QUARTZ_SLAB);
+        CraftingInput grid = CraftingInput.of(3, 3, List.of(
+            slab, new ItemStack(Items.AMETHYST_SHARD), slab,
+            ItemStack.EMPTY, new ItemStack(Items.QUARTZ_PILLAR), ItemStack.EMPTY,
+            slab, new ItemStack(Items.OBSIDIAN), slab));
+        ItemStack made = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
+            .map(recipe -> recipe.value().assemble(grid, helper.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+        helper.assertTrue(made.is(MasterworkBlocks.TABLE_ITEM.get()),
+            "the crafting table makes the Masterwork Table: quartz slabs at the corners, an amethyst shard, a quartz pillar"
+                + " and obsidian down the middle; got " + made);
         helper.succeed();
     }
 }
