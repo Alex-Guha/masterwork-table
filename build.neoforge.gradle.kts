@@ -119,7 +119,7 @@ dependencies {
     compileOnly("dev.ftb.mods:ftb-chunks-neoforge:2101.1.24") { isTransitive = false }
     compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.39") { isTransitive = false }   // FTB Chunks' ChunkDimPos
     // Recipe viewers (compat.jei): JEI's loader-independent API, the oldest JEI we support
-    compileOnly("mezz.jei:jei-1.21.1-common-api:19.64.0.455")
+    compileOnly("mezz.jei:jei-1.21.1-common-api:19.19.0.219")
     compileOnly("dev.emi:emi-neoforge:1.1.24+1.21.1:api")   // EMI 1.1.24 (compat.emi)
     // Recipe scripting (neoforge.compat.kubejs): KubeJS's recipe components, for the grid's cell
     compileOnly("maven.modrinth:kubejs:GDXCpKlp")   // KubeJS 2101.7.2-build.381

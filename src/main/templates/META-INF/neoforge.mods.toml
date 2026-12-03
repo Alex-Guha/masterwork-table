@@ -29,6 +29,14 @@ config="${mod_id}.mixins.json"
     ordering="NONE"
     side="BOTH"
 
+# JEI before 19.19.0.219 lacks API our category implements (compat.jei, compiled against that version)
+[[dependencies.${mod_id}]]
+    modId="jei"
+    type="optional"
+    versionRange="[19.19.0.219,)"
+    ordering="NONE"
+    side="CLIENT"
+
 # An optional mod we have compat for: type="optional" (loads without it), with its versionRange
 #[[dependencies.${mod_id}]]
 #    modId="create"

@@ -17,7 +17,6 @@ import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
@@ -50,9 +49,12 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
     private static final int HEIGHT = STATUS_Y + 9;
 
     private final IDrawable icon;
+    /** Drawn by hand: JEI's arrow widget ({@code addRecipeArrowWidget}) is missing before JEI 19.51 */
+    private final IDrawable arrow;
 
     public MasterworkCategory(IGuiHelper guiHelper) {
         icon = guiHelper.createDrawableItemStack(new ItemStack(MasterworkBlocks.TABLE_ITEM.get()));
+        arrow = guiHelper.getRecipeArrow();
     }
 
     @Override
@@ -107,13 +109,9 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
     }
 
     @Override
-    public void createRecipeExtras(IRecipeExtrasBuilder builder, RecipeHolder<MasterworkRecipe> recipe, IFocusGroup focuses) {
-        builder.addRecipeArrowWidget().setPosition(GRID + 7, RESULT_Y);
-    }
-
-    @Override
     public void draw(RecipeHolder<MasterworkRecipe> recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX,
                      double mouseY) {
+        arrow.draw(graphics, GRID + 7, RESULT_Y);
         Font font = Minecraft.getInstance().font;
         int cost = recipe.value().xpCost();
         if (cost > 0) {
