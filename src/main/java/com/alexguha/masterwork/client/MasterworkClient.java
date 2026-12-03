@@ -25,6 +25,7 @@ public final class MasterworkClient {
     public static void init(ClientPlatform platform) {
         platform.registerScreen(MasterworkMenus.TABLE, MasterworkScreen::new);
         platform.registerBlockEntityRenderer(MasterworkBlocks.TABLE_ENTITY, MasterworkTableRenderer::new);
+        platform.destroyParticlesAsFullBlock(MasterworkBlocks.TABLE);
         MasterworkTable.setClientHooks(new ClientHooks() {
             @Override
             public void recipesReceived(RecipeList recipes) {

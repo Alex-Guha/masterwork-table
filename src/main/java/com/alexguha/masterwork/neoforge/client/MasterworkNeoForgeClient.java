@@ -6,7 +6,16 @@ package com.alexguha.masterwork.neoforge.client;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.client.MasterworkClient;
 import com.alexguha.masterwork.platform.ClientPlatform;
+import com.alexguha.masterwork.client.BlockParticles;
 import java.util.function.Supplier;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -40,6 +49,20 @@ public final class MasterworkNeoForgeClient {
                                                                             BlockEntityRendererProvider<T> provider) {
                 modEventBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                     event -> event.registerBlockEntityRenderer(type.get(), provider));
+            }
+
+            @Override
+            public void destroyParticlesAsFullBlock(Supplier<? extends Block> block) {
+                modEventBus.addListener(RegisterClientExtensionsEvent.class, event -> event.registerBlock(new IClientBlockExtensions() {
+                    @Override
+                    public boolean addDestroyEffects(BlockState state, Level level, BlockPos pos, ParticleEngine engine) {
+                        if (level instanceof ClientLevel client && state.is(block.get())) {
+                            BlockParticles.destroyAsFullBlock(client, pos, state, engine);
+                            return true;
+                        }
+                        return false;
+                    }
+                }, block.get()));
             }
         });
     }

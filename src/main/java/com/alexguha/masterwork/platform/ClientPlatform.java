@@ -3,8 +3,10 @@
  */
 package com.alexguha.masterwork.platform;
 
+import com.alexguha.masterwork.client.BlockParticles;
 import java.util.function.Supplier;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -22,4 +24,7 @@ public interface ClientPlatform {
     /** Draws block entities of {@code type} with the renderer {@code provider} makes, once the type is registered */
     <T extends BlockEntity> void registerBlockEntityRenderer(Supplier<BlockEntityType<T>> type,
                                                              BlockEntityRendererProvider<T> provider);
+
+    /** Breaking {@code block} spawns a full block's particles, whatever its shape ({@link BlockParticles}) */
+    void destroyParticlesAsFullBlock(Supplier<? extends Block> block);
 }
