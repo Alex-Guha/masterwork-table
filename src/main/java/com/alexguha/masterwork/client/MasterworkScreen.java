@@ -11,11 +11,14 @@ import com.alexguha.masterwork.network.SelectRecipe;
 import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.recipe.GridMatch;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
@@ -29,6 +32,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -98,6 +102,8 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private int page;
     /** For each cell of the grid, the selected recipe's ingredient its ghost stands for, or -1 */
     private int[] ingredientOfCell = new int[9];
+    /** The cells this drag has set a ghost in */
+    private final Set<Integer> draggedCells = new HashSet<>();
 
     public MasterworkScreen(MasterworkMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -402,7 +408,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     protected void renderTooltip(GuiGraphics graphics, int x, int y) {
         if (menu.getCarried().isEmpty() && hoveredSlot instanceof MasterworkMenu.GhostSlot && hoveredSlot.hasItem()) {
             List<Component> lines = new ArrayList<>();
-            lines.add(hoveredSlot.getItem().getHoverName());
+            lines.add(shownGhost(hoveredSlot).getHoverName());
             int ingredient = ingredientOfCell[hoveredSlot.index];
             Optional<RecipeView> selected = selected();
             if (ingredient >= 0 && selected.isPresent()) {
@@ -432,6 +438,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        draggedCells.clear();
         if (searchBox != null && !searchBox.isMouseOver(mouseX, mouseY)) {
             searchBox.setFocused(false);
         }
@@ -456,6 +463,20 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
+    /**
+     * Dragging an item across the grid sets its ghost in each cell the cursor enters, as a drag spreads a stack over
+     * slots. Vanilla's drag skips the cells (nothing can be placed in them); the release clicks the last one again, which
+     * changes nothing.
+     */
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if ((button == 0 || button == 1) && !menu.getCarried().isEmpty() && hoveredSlot instanceof MasterworkMenu.GhostSlot
+                && draggedCells.add(hoveredSlot.index)) {
+            slotClicked(hoveredSlot, hoveredSlot.index, 0, ClickType.PICKUP);
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
     /** While the search box has the focus, every key but Escape is the box's: E types an e rather than closing */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -477,7 +498,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     @Override
     protected void renderSlot(GuiGraphics graphics, Slot slot) {
         if (slot instanceof MasterworkMenu.GhostSlot && slot.hasItem()) {
-            graphics.renderFakeItem(slot.getItem(), slot.x, slot.y);
+            graphics.renderFakeItem(shownGhost(slot), slot.x, slot.y);
             graphics.fill(RenderType.guiGhostRecipeOverlay(), slot.x, slot.y, slot.x + 16, slot.y + 16, 0x60FFFFFF);
             int ingredient = ingredientOfCell[slot.index];
             Optional<RecipeView> selected = selected();
@@ -494,6 +515,22 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
             return;
         }
         super.renderSlot(graphics, slot);
+    }
+
+    /**
+     * What a ghost cell shows: its ghost, or, when it stands for an ingredient of the selected recipe that several items
+     * fit (a tag such as {@code #planks}), each of them in turn, a second each, as the recipe book shows them
+     */
+    private ItemStack shownGhost(Slot slot) {
+        int ingredient = ingredientOfCell[slot.index];
+        Optional<RecipeView> selected = selected();
+        if (ingredient >= 0 && selected.isPresent()) {
+            ItemStack[] items = selected.get().ingredients().get(ingredient).ingredient().getItems();
+            if (items.length > 1) {
+                return items[(int) (Util.getMillis() / 1000 % items.length)];
+            }
+        }
+        return slot.getItem();
     }
 
     /** "999", "9.9k", "100k", "2.1M": what fits on a cell; the tooltip has the exact count */
