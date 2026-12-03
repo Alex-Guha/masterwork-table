@@ -137,10 +137,12 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         super.init();
         String search = searchBox == null ? "" : searchBox.getValue();
         searchBox = null;
-        bookButton = addRenderableWidget(new ImageButton(0, 0, 20, 18, RecipeBookComponent.RECIPE_BUTTON_SPRITES, button -> {
+        bookButton = new ImageButton(0, 0, 20, 18, RecipeBookComponent.RECIPE_BUTTON_SPRITES, button -> {
             bookOpen = !bookOpen;
             rebuildWidgets();
-        }));
+        });
+        // not the value it returns: mods that remove the recipe book's button make it return null, not the button
+        addRenderableWidget(bookButton);
         bookShown = bookOpen && bookButton.visible && children().contains(bookButton);
         titleLabelX = MasterworkMenu.GRID_X + GRID_SIZE / 2 - font.width(title) / 2;   // centred over the grid
         leftPos = bookShown ? (width - imageWidth) / 2 : (width - PANEL_WIDTH) / 2 - PANEL_X;
