@@ -20,20 +20,23 @@ import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.StateSwitchingButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The table's screen. On the left a recipe book in vanilla's style: a search box, a toggle for craftable recipes only,
+ * The table's screen. On the left, behind vanilla's green book button, a recipe book in vanilla's style: a search box, a toggle for craftable recipes only,
  * and pages of tiles, green when the player can craft the recipe now and red when not. On the right the table's panel:
  * the grid of ghosts with the Craft button, the selected recipe ("have / need" for each ingredient), and the player's
  * inventory. The book's art is vanilla's own, read from the game's resources.
@@ -63,8 +66,8 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private static final int TILES_PER_PAGE = 20;
 
     private static final int PANEL_X = MasterworkMenu.PANEL_X;
-    private static final int PANEL_WIDTH = 204;
-    private static final int DETAILS_X = PANEL_X + 70;
+    private static final int PANEL_WIDTH = 226;
+    private static final int DETAILS_X = PANEL_X + 92;
     private static final int DETAILS_Y = 18;
     private static final int DETAILS_WIDTH = 126;
     private static final int INGREDIENT_WIDTH = 63;
@@ -72,10 +75,15 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
 
     /** Whether the book shows craftable recipes only: kept while the game runs, as vanilla's book keeps it */
     private static boolean craftableOnly;
+    /** Whether the book is open: closed at first, as vanilla's, then as the player left it while the game runs */
+    private static boolean bookOpen;
 
     private Button craftButton;
     private Button clearButton;
-    private EditBox searchBox;
+    private ImageButton bookButton;
+    /** Whether the book shows in this screen: open, and its button not taken away by a mod that removes recipe books */
+    private boolean bookShown;
+    private @Nullable EditBox searchBox;
     private StateSwitchingButton filterButton;
     private StateSwitchingButton forwardButton;
     private StateSwitchingButton backButton;
@@ -90,9 +98,24 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         inventoryLabelY = MasterworkMenu.INVENTORY_Y - 11;
     }
 
+    /**
+     * Lays the screen out: the table's panel centred with the book closed, the book and panel centred together with it
+     * open, as vanilla's crafting screen does. The book's button is vanilla's own, its sprites
+     * {@link RecipeBookComponent#RECIPE_BUTTON_SPRITES}: mods that hide or remove the crafting table's book button
+     * recognise it by them, and take ours away too, the book with it.
+     */
     @Override
     protected void init() {
         super.init();
+        String search = searchBox == null ? "" : searchBox.getValue();
+        searchBox = null;
+        bookButton = addRenderableWidget(new ImageButton(0, 0, 20, 18, RecipeBookComponent.RECIPE_BUTTON_SPRITES, button -> {
+            bookOpen = !bookOpen;
+            rebuildWidgets();
+        }));
+        bookShown = bookOpen && bookButton.visible && children().contains(bookButton);
+        leftPos = bookShown ? (width - imageWidth) / 2 : (width - PANEL_WIDTH) / 2 - PANEL_X;
+        bookButton.setPosition(leftPos + PANEL_X + 5, topPos + 35);
         craftButton = addRenderableWidget(Button.builder(Component.translatable("masterwork.menu.craft"),
                 button -> MasterworkTable.platform().sendToServer(new CraftRecipe(menu.containerId)))
             .bounds(leftPos + MasterworkMenu.GRID_X - 1, topPos + 78, 56, 20).build());
@@ -100,7 +123,12 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
                 button -> select(Optional.empty()))
             .bounds(leftPos + MasterworkMenu.GRID_X - 1, topPos + 101, 56, 16).build());
 
-        String search = searchBox == null ? "" : searchBox.getValue();
+        if (bookShown) {
+            initBook(search);
+        }
+    }
+
+    private void initBook(String search) {
         searchBox = addRenderableWidget(new EditBox(font, leftPos + 25, topPos + 13, 81, font.lineHeight + 5,
             Component.translatable("itemGroup.search")));
         searchBox.setMaxLength(50);
@@ -188,6 +216,10 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         return ghosts;
     }
 
+    private String search() {
+        return searchBox == null ? "" : searchBox.getValue().trim().toLowerCase(Locale.ROOT);
+    }
+
     /**
      * The book's recipes: those the ghosts placed so far could be part of (all of them with an empty grid) whose name
      * has the search text, craftable ones only when the toggle is on; the selected recipe always
@@ -195,7 +227,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private List<RecipeView> listed() {
         List<ItemStack> ghosts = ghosts();
         Optional<ResourceLocation> selected = state().selected();
-        String search = searchBox.getValue().trim().toLowerCase(Locale.ROOT);
+        String search = search();
         return ClientRecipes.all().stream()
             .filter(recipe -> selected.equals(Optional.of(recipe.id()))
                 || (ghosts.isEmpty() || GridMatch.usesAll(ghosts, recipe.ingredients()))
@@ -223,10 +255,12 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         craftButton.active = why == null;
         craftButton.setTooltip(why == null || why.getString().isEmpty() ? null : Tooltip.create(why));
         clearButton.active = selected.isPresent() || !ghosts().isEmpty();
-        int pages = pages(listed());
-        page = Math.max(0, Math.min(page, pages - 1));
-        forwardButton.visible = pages > 1 && page < pages - 1;
-        backButton.visible = pages > 1 && page > 0;
+        if (bookShown) {
+            int pages = pages(listed());
+            page = Math.max(0, Math.min(page, pages - 1));
+            forwardButton.visible = pages > 1 && page < pages - 1;
+            backButton.visible = pages > 1 && page > 0;
+        }
     }
 
     @Override
@@ -243,12 +277,14 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.pose().pushPose();
         graphics.pose().translate(leftPos, topPos, 0);
-        graphics.blit(BOOK, 0, 0, 1, 1, BOOK_WIDTH, BOOK_HEIGHT);
         panel(graphics, PANEL_X, 0, PANEL_WIDTH, imageHeight);
         for (Slot slot : menu.slots) {
             sunken(graphics, slot.x - 1, slot.y - 1, 18, 18);
         }
-        renderBook(graphics, mouseX - leftPos, mouseY - topPos);
+        if (bookShown) {
+            graphics.blit(BOOK, 0, 0, 1, 1, BOOK_WIDTH, BOOK_HEIGHT);
+            renderBook(graphics, mouseX - leftPos, mouseY - topPos);
+        }
         renderDetails(graphics);
         graphics.pose().popPose();
     }
@@ -330,7 +366,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
 
     /** The book's tile under the mouse (relative to the screen's corner), if any */
     private Optional<RecipeView> tileAt(int x, int y) {
-        if (x < TILES_X || x >= TILES_X + COLUMNS * TILE || y < TILES_Y || y >= TILES_Y + TILES_PER_PAGE / COLUMNS * TILE) {
+        if (!bookShown || x < TILES_X || x >= TILES_X + COLUMNS * TILE || y < TILES_Y || y >= TILES_Y + TILES_PER_PAGE / COLUMNS * TILE) {
             return Optional.empty();
         }
         int index = page * TILES_PER_PAGE + (y - TILES_Y) / TILE * COLUMNS + (x - TILES_X) / TILE;
@@ -388,7 +424,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!searchBox.isMouseOver(mouseX, mouseY)) {
+        if (searchBox != null && !searchBox.isMouseOver(mouseX, mouseY)) {
             searchBox.setFocused(false);
         }
         Optional<RecipeView> tile = tileAt((int) mouseX - leftPos, (int) mouseY - topPos);
@@ -405,7 +441,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int x = (int) mouseX - leftPos;
         int y = (int) mouseY - topPos;
-        if (x >= 0 && x < BOOK_WIDTH && y >= 0 && y < BOOK_HEIGHT) {
+        if (bookShown && x >= 0 && x < BOOK_WIDTH && y >= 0 && y < BOOK_HEIGHT) {
             page -= (int) Math.signum(scrollY);   // containerTick keeps it within the pages
             return true;
         }
@@ -415,11 +451,18 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     /** While the search box has the focus, every key but Escape is the box's: E types an e rather than closing */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (searchBox.isFocused() && keyCode != GLFW.GLFW_KEY_ESCAPE) {
+        if (searchBox != null && searchBox.isFocused() && keyCode != GLFW.GLFW_KEY_ESCAPE) {
             searchBox.keyPressed(keyCode, scanCode, modifiers);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** With the book closed, its place left of the panel is outside: a click there drops what the cursor holds */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        int start = left + (bookShown ? 0 : PANEL_X);
+        return mouseX < start || mouseY < top || mouseX >= left + imageWidth || mouseY >= top + imageHeight;
     }
 
     /** A ghost is drawn faded, like the recipe book's: an item the table will draw, not one in it */

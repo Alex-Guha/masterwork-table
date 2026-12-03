@@ -41,9 +41,9 @@ import org.jetbrains.annotations.Nullable;
 public class MasterworkMenu extends AbstractContainerMenu {
     /** Where the table's own panel starts on the screen: the recipe book is to its left */
     public static final int PANEL_X = 149;
-    public static final int GRID_X = PANEL_X + 8;
+    public static final int GRID_X = PANEL_X + 30;
     public static final int GRID_Y = 18;
-    public static final int INVENTORY_X = PANEL_X + 21;
+    public static final int INVENTORY_X = PANEL_X + 32;
     public static final int INVENTORY_Y = 140;
     private static final int CELLS = MasterworkTableBlockEntity.CELLS;
     /** How often the counts are sent while the menu is open, in ticks */
