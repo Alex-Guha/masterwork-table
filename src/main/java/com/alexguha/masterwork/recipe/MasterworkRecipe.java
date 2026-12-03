@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.recipe;
 
+import com.alexguha.masterwork.storage.Allocation;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -40,19 +41,22 @@ import net.minecraft.world.level.Level;
  *  "requirements": [{"type": "advancement", "advancement": "minecraft:end/kill_dragon"}],
  *  "requirements_description": "Free the End first",
  *  "exclusive": true,
- *  "xp_cost": 5}
+ *  "xp_cost": 5,
+ *  "copy_components_from": 1}
  * </pre>
  * The ingredients are the grid's cells in reading order, left to right and top to bottom, as the table's book and
  * recipe viewers lay the recipe out: {@code {}} is a cell left empty, so a recipe can keep vanilla's shape. Matching
  * ignores the layout (ghosts may stand anywhere). {@code requirements} ({@link Requirement}) is optional; {@code requirements_description}, also optional, replaces
  * the lines the requirements would describe themselves with; {@code exclusive}, true unless set false, removes every
  * other recipe for the result ({@link Exclusivity}); {@code xp_cost}, 0 unless set, is levels spent when the craft
- * starts, as the anvil spends them (not in creative). The table does its own counting and matching, so vanilla's
+ * starts, as the anvil spends them (not in creative); {@code copy_components_from}, a cell (in the same reading
+ * order as {@code ingredients}) holding an ingredient of count 1, carries that item's components (contents, energy,
+ * enchantments, name) over to the result, as vanilla's smithing upgrade does, and lets the item be drawn as it is. The table does its own counting and matching, so vanilla's
  * crafting methods ({@link #matches}) never match.
  */
 public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer> cells, ItemStack result,
                                List<Requirement> requirements, Optional<Component> requirementsDescription,
-                               boolean exclusive, int xpCost)
+                               boolean exclusive, int xpCost, Optional<Integer> copyComponentsFrom)
         implements Recipe<RecipeInput> {
     /** One ingredient per cell of the table's 3×3 grid */
     public static final int MAX_INGREDIENTS = 9;
@@ -99,7 +103,7 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         }
     };
 
-    public static final MapCodec<MasterworkRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+    private static final MapCodec<MasterworkRecipe> FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
         CELL.listOf().validate(MasterworkRecipe::checkIngredients).xmap(Layout::of, Layout::grid).fieldOf("ingredients")
             .forGetter(recipe -> new Layout(recipe.ingredients(), recipe.cells())),
         ItemStack.STRICT_CODEC.fieldOf("result").forGetter(MasterworkRecipe::result),
@@ -107,9 +111,13 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         ComponentSerialization.CODEC.optionalFieldOf("requirements_description")
             .forGetter(MasterworkRecipe::requirementsDescription),
         Codec.BOOL.optionalFieldOf("exclusive", true).forGetter(MasterworkRecipe::exclusive),
-        ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("xp_cost", 0).forGetter(MasterworkRecipe::xpCost)
-    ).apply(instance, (layout, result, requirements, description, exclusive, xpCost) -> new MasterworkRecipe(
-        layout.ingredients(), layout.cells(), result, requirements, description, exclusive, xpCost)));
+        ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("xp_cost", 0).forGetter(MasterworkRecipe::xpCost),
+        ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("copy_components_from")
+            .forGetter(MasterworkRecipe::copyComponentsFrom)
+    ).apply(instance, (layout, result, requirements, description, exclusive, xpCost, copyFrom) -> new MasterworkRecipe(
+        layout.ingredients(), layout.cells(), result, requirements, description, exclusive, xpCost, copyFrom)));
+
+    public static final MapCodec<MasterworkRecipe> CODEC = FIELDS.validate(MasterworkRecipe::checkCopy);
 
     /**
      * What every player is sent at login and after /reload. Only the ingredients, their cells and the result:
@@ -121,8 +129,9 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), MasterworkRecipe::cells,
         ItemStack.STREAM_CODEC, MasterworkRecipe::result,
         ByteBufCodecs.VAR_INT, MasterworkRecipe::xpCost,
-        (ingredients, cells, result, xpCost) -> new MasterworkRecipe(ingredients, cells, result, List.of(), Optional.empty(),
-            true, xpCost));
+        ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), MasterworkRecipe::copyComponentsFrom,
+        (ingredients, cells, result, xpCost, copyFrom) -> new MasterworkRecipe(ingredients, cells, result, List.of(),
+            Optional.empty(), true, xpCost, copyFrom));
 
     /**
      * The load errors a pack maker sees in the log, naming what to change. When an entry fails to load, the list
@@ -137,6 +146,47 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
                 + " entries, one per cell of the table's grid (empty cells included); this one lists " + cells.size());
         }
         return DataResult.success(cells);
+    }
+
+    /** The cell {@code copy_components_from} names must hold an ingredient of count 1: whose components, else? */
+    private static DataResult<MasterworkRecipe> checkCopy(MasterworkRecipe recipe) {
+        if (recipe.copyComponentsFrom().isEmpty()) {
+            return DataResult.success(recipe);
+        }
+        int cell = recipe.copyComponentsFrom().get();
+        int index = recipe.cells().indexOf(cell);
+        if (index < 0) {
+            return DataResult.error(() -> "copy_components_from names cell " + cell
+                + ", which holds no ingredient (cells count from 0, empty ones included)");
+        }
+        if (recipe.ingredients().get(index).count() != 1) {
+            return DataResult.error(() -> "copy_components_from names cell " + cell
+                + ": its ingredient must have a count of 1, the one item whose components the result takes");
+        }
+        return DataResult.success(recipe);
+    }
+
+    /** The ingredient whose item's components the result takes, as an index into {@link #ingredients}, or -1 */
+    public int copyIngredient() {
+        return copyComponentsFrom.map(cells::indexOf).orElse(-1);
+    }
+
+    /** How the ingredients would be drawn from a stock: the one whose components carry over, taken as it is */
+    public Allocation allocate(Allocation.Stock stock) {
+        return Allocation.of(ingredients, stock, copyIngredient());
+    }
+
+    /**
+     * The result, made from the item taken for {@link #copyIngredient()}: that item's components, then the result's own
+     * on top, as vanilla's smithing upgrade does; the plain result without one
+     */
+    public ItemStack resultFrom(ItemStack source) {
+        if (copyComponentsFrom.isEmpty() || source.isEmpty()) {
+            return result.copy();
+        }
+        ItemStack made = source.transmuteCopy(result.getItem(), result.getCount());
+        made.applyComponents(result.getComponentsPatch());
+        return made;
     }
 
     /** Whether {@code player} has the levels the craft spends (any, in creative) */

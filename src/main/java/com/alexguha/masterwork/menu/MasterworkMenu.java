@@ -195,7 +195,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
         Allocation.Stock stock = stock(player);
         Optional<RecipeHolder<MasterworkRecipe>> selected = table.selectedRecipe();
         List<Long> available = selected.map(recipe -> {
-            Allocation allocation = Allocation.of(recipe.value().ingredients(), stock);
+            Allocation allocation = recipe.value().allocate(stock);
             return IntStream.range(0, recipe.value().ingredients().size()).mapToObj(allocation::available).toList();
         }).orElse(List.of());
         List<ResourceLocation> locked = new ArrayList<>();
@@ -203,7 +203,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
         for (RecipeHolder<MasterworkRecipe> recipe : player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())) {
             if (!recipe.value().requirementsMet(player)) {
                 locked.add(recipe.id());
-            } else if (recipe.value().canPay(player) && Allocation.of(recipe.value().ingredients(), stock).enough()) {
+            } else if (recipe.value().canPay(player) && recipe.value().allocate(stock).enough()) {
                 craftable.add(recipe.id());
             }
         }
@@ -244,7 +244,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
         nextCraft = now + CRAFT_COOLDOWN_TICKS;   // a refused click doesn't hold up the next one
         MasterworkRecipe recipe = selected.get().value();
         Optional<List<Extraction.Taken>> taken =
-            Extraction.extract(Allocation.of(recipe.ingredients(), stock(player)), player, table.getBlockPos());
+            Extraction.extract(recipe.allocate(stock(player)), player, table.getBlockPos());
         if (taken.isEmpty()) {
             player.displayClientMessage(Component.translatable("masterwork.craft.storage_changed"), true);
             changesSent = -1;   // the right counts at once
@@ -255,11 +255,15 @@ public class MasterworkMenu extends AbstractContainerMenu {
         if (levels > 0) {
             player.giveExperienceLevels(-levels);
         }
+        // the result, with the components of the item taken for the cell that carries them over
+        ItemStack source = taken.get().stream().filter(one -> one.ingredient() == recipe.copyIngredient())
+            .findFirst().map(Extraction.Taken::stack).orElse(ItemStack.EMPTY);
+        ItemStack result = recipe.resultFrom(source);
         List<ItemStack> grid = table.grid().getItems().stream().map(ItemStack::copy).toList();
-        DrawIn drawIn = DrawIn.of(table.getBlockPos(), player, recipe.result(), taken.get(),
+        DrawIn drawIn = DrawIn.of(table.getBlockPos(), player, result, taken.get(),
             GridMatch.cells(grid, recipe.ingredients()));
         table.startCraft(new TableCraft(player.getUUID(), TableCraft.session(player.server), selected.get().id(),
-            recipe.result().copy(), TableCraft.Taken.of(taken.get()), grid, now + drawIn.ticks(), levels));
+            result, TableCraft.Taken.of(taken.get()), grid, now + drawIn.ticks(), levels));
         player.closeContainer();
         for (ServerPlayer watcher : player.serverLevel().players()) {
             if (watcher.blockPosition().closerThan(table.getBlockPos(), DRAW_IN_RANGE)) {

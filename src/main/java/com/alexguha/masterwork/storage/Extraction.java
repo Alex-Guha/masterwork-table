@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -41,9 +40,8 @@ public final class Extraction {
         }
         List<Taken> journal = new ArrayList<>();
         for (int i = 0; i < allocation.ingredients().size(); i++) {
-            Ingredient ingredient = allocation.ingredients().get(i).ingredient();
             for (Allocation.Draw draw : allocation.draws(i)) {
-                if (!take(draw, ingredient, i, journal)) {
+                if (!take(draw, allocation, i, journal)) {
                     putBack(journal, player, table);
                     return Optional.empty();
                 }
@@ -53,7 +51,7 @@ public final class Extraction {
     }
 
     /** Takes one draw, a stack at a time (a storage returns at most a stack per call); false if it fell short */
-    private static boolean take(Allocation.Draw draw, Ingredient ingredient, int index, List<Taken> journal) {
+    private static boolean take(Allocation.Draw draw, Allocation allocation, int index, List<Taken> journal) {
         int left = draw.amount();
         while (left > 0) {
             ItemStack got = draw.source().take(draw.slot(), left);
@@ -62,7 +60,7 @@ public final class Extraction {
             }
             journal.add(new Taken(draw.source(), draw.slot(), got, index));
             // a storage can hand back something else than what it showed, or more than asked
-            if (!Allocation.usable(got, ingredient) || got.getCount() > left) {
+            if (!allocation.accepts(got, index) || got.getCount() > left) {
                 return false;
             }
             left -= got.getCount();

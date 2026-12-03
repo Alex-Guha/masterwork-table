@@ -38,6 +38,12 @@
 			"type": "non_negative_int",
 			"function_names": ["xpCost"],
 			"optional": 0
+		},
+		{
+			"name": "copy_components_from",
+			"type": "non_negative_int",
+			"function_names": ["copyComponentsFrom"],
+			"default_optional": true
 		}
 	],
 	"unique": ["result"]

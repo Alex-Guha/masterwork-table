@@ -90,6 +90,10 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
             if (index >= 0) {
                 CountedIngredient ingredient = ingredients.get(index);
                 slot.addIngredients(ingredient.ingredient());
+                if (index == recipe.value().copyIngredient()) {
+                    slot.addRichTooltipCallback((view, tooltip) -> tooltip.add(
+                        Component.translatable("masterwork.menu.carries_over").withStyle(ChatFormatting.GRAY)));
+                }
                 if (ingredient.count() > 1) {
                     long count = ingredient.count();
                     slot.setOverlay(new Count(count), 0, 0);

@@ -292,7 +292,7 @@ public class MasterworkTableBlockEntity extends BlockEntity {
             return 0;
         }
         MasterworkRecipe recipe = selected.get().value();
-        Allocation allocation = Allocation.of(recipe.ingredients(), SourceScanner.scan(player, worldPosition, radius()));
+        Allocation allocation = recipe.allocate(Allocation.Stock.of(SourceScanner.scan(player, worldPosition, radius())));
         int[] cells = GridMatch.cells(grid.getItems(), recipe.ingredients());
         int ready = 0;
         for (int i = 0; i < cells.length; i++) {

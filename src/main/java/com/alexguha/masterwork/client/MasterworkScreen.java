@@ -471,6 +471,9 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
                 lines.add(Component.translatable("masterwork.menu.have_need",
                     String.format(Locale.ROOT, "%,d", have), String.format(Locale.ROOT, "%,d", need))
                     .withStyle(have >= need ? ChatFormatting.GREEN : ChatFormatting.RED));
+                if (selected().map(recipe -> recipe.copyIngredient() == ingredientIndexOf(hoveredSlot.index)).orElse(false)) {
+                    lines.add(Component.translatable("masterwork.menu.carries_over").withStyle(ChatFormatting.GRAY));
+                }
             }
             graphics.renderComponentTooltip(font, lines, x, y);
             return;

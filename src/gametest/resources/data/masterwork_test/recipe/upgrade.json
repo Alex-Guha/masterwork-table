@@ -1,0 +1,1 @@
+{"type": "masterwork:crafting", "ingredients": [{}, {"ingredient": {"item": "minecraft:diamond_sword"}}, {}, {}, {"ingredient": {"item": "minecraft:netherite_ingot"}}], "result": {"id": "minecraft:netherite_sword"}, "copy_components_from": 1}

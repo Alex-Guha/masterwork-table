@@ -17,9 +17,12 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -30,6 +33,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -268,6 +272,34 @@ public final class MenuTests {
         menu.craft(player);
         helper.assertTrue(table.busy() && player.experienceLevel == 0, "in creative, as at the anvil: no levels needed or spent");
         helper.succeedWhen(() -> helper.assertTrue(player.getInventory().countItem(Items.EXPERIENCE_BOTTLE) == 1, "the result given"));
+    }
+
+    @GameTest(template = ROOM, batch = "craft_upgrade")
+    public static void componentsCarryOver(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        ItemStack old = new ItemStack(Items.DIAMOND_SWORD);
+        old.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 3);
+        old.setDamageValue(100);
+        old.set(DataComponents.CUSTOM_NAME, Component.literal("Old Faithful"));
+        player.getInventory().setItem(2, old);
+        chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.NETHERITE_INGOT));
+        ResourceLocation id = recipe(helper, "upgrade").id();
+        helper.assertTrue(menu.state(player).craftable().contains(id),
+            "the enchanted, damaged, named sword counts for the cell that carries its components over");
+        menu.select(player, Optional.of(id));
+        menu.craft(player);
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 0, "the sword taken");
+        helper.succeedWhen(() -> {
+            // by item alone: the sword's components are the old one's, which findSlotMatchingItem would compare
+            ItemStack made = player.getInventory().items.stream().filter(stack -> stack.is(Items.NETHERITE_SWORD))
+                .findFirst().orElse(ItemStack.EMPTY);
+            helper.assertTrue(made.is(Items.NETHERITE_SWORD), "a netherite sword given");
+            helper.assertTrue(made.getDamageValue() == 100 && "Old Faithful".equals(made.getHoverName().getString())
+                    && made.getEnchantments().size() == 1,
+                "keeping the old sword's damage, name and enchantment, as smithing would: " + made.getComponentsPatch());
+        });
     }
 
     @GameTest(template = ROOM, batch = "craft_busy")
