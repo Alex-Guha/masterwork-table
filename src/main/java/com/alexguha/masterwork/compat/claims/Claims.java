@@ -6,7 +6,9 @@ package com.alexguha.masterwork.compat.claims;
 import com.alexguha.masterwork.MasterworkTable;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -25,21 +27,31 @@ public final class Claims {
     private Claims() {
     }
 
+    /** Each mod's check, by its mod id: made only when that mod is loaded */
+    private static final Map<String, Supplier<ClaimCheck>> KNOWN = new LinkedHashMap<>();
+
+    static {
+        KNOWN.put("openpartiesandclaims", () -> new OpenPartiesAndClaims());
+        KNOWN.put("ftbchunks", () -> new FtbChunks());
+    }
+
+    /** Adds a protection mod's check, from a loader's own code (for mods on that loader only), before any table counts */
+    public static void register(String modId, Supplier<ClaimCheck> check) {
+        KNOWN.put(modId, check);
+    }
+
     private static List<ClaimCheck> checks() {
         if (checks == null) {
             List<ClaimCheck> found = new ArrayList<>();
-            add(found, "openpartiesandclaims", () -> new OpenPartiesAndClaims());
-            add(found, "ftbchunks", () -> new FtbChunks());
+            KNOWN.forEach((modId, check) -> {
+                if (MasterworkTable.platform().isModLoaded(modId)) {
+                    found.add(new Guarded(modId, check.get()));
+                    LOGGER.info("Storage {} protects is used only by those it lets in", modId);
+                }
+            });
             checks = List.copyOf(found);
         }
         return checks;
-    }
-
-    private static void add(List<ClaimCheck> checks, String modId, Supplier<ClaimCheck> check) {
-        if (MasterworkTable.platform().isModLoaded(modId)) {
-            checks.add(new Guarded(modId, check.get()));
-            LOGGER.info("Storage in {} claims is used only by those the claim lets in", modId);
-        }
     }
 
     public static boolean mayUse(ServerPlayer player, ServerLevel level, BlockPos pos) {

@@ -8,6 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /** One claim mod's answer to whether a player may use the block at a position, asked quietly: nothing sent, nothing logged */
-interface ClaimCheck {
+public interface ClaimCheck {
     boolean mayUse(ServerPlayer player, ServerLevel level, BlockPos pos);
 }
