@@ -23,6 +23,8 @@ public final class MasterworkNetwork {
             payload -> MasterworkTable.clientHooks().tableStateReceived(payload));
         platform.registerClientbound(GridState.TYPE, GridState.STREAM_CODEC,
             payload -> MasterworkTable.clientHooks().gridStateReceived(payload));
+        platform.registerClientbound(LockedRecipes.TYPE, LockedRecipes.STREAM_CODEC,
+            payload -> MasterworkTable.clientHooks().lockedReceived(payload));
         platform.registerClientbound(DrawIn.TYPE, DrawIn.STREAM_CODEC,
             payload -> MasterworkTable.clientHooks().drawInReceived(payload));
         platform.registerServerbound(SelectRecipe.TYPE, SelectRecipe.STREAM_CODEC, (payload, player) -> {
@@ -31,13 +33,23 @@ public final class MasterworkNetwork {
                 menu.select(player, payload.recipe());
             }
         });
+        platform.registerServerbound(PlaceGhost.TYPE, PlaceGhost.STREAM_CODEC, (payload, player) -> {
+            MasterworkMenu menu = openTable(player, payload.containerId());
+            if (menu != null) {
+                menu.placeGhost(payload.cell(), payload.item());
+            }
+        });
         platform.registerServerbound(CraftRecipe.TYPE, CraftRecipe.STREAM_CODEC, (payload, player) -> {
             MasterworkMenu menu = openTable(player, payload.containerId());
             if (menu != null) {
                 menu.craft(player);
             }
         });
-        platform.onDataSentToPlayers(MasterworkNetwork::sendRecipes);
+        platform.onDataSentToPlayers(player -> {
+            sendRecipes(player);
+            LockedRecipes.send(player);
+        });
+        platform.onServerTick(LockedRecipes::tick);
     }
 
     /** The table menu the player has open, if it is the one the payload names and still in reach */

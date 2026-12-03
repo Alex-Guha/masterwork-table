@@ -155,6 +155,13 @@ public class MasterworkMenu extends AbstractContainerMenu {
         return !(slot instanceof GhostSlot);
     }
 
+    /** A ghost of {@code stack} in {@code cell}, for an item the player doesn't hold (from a recipe viewer) */
+    public void placeGhost(int cell, ItemStack stack) {
+        if (cell >= 0 && cell < CELLS && !stack.isEmpty()) {
+            setGhost(cell, stack);
+        }
+    }
+
     private void setGhost(int cell, ItemStack stack) {
         grid.setItem(cell, stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
         if (table != null) {

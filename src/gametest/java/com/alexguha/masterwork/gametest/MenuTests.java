@@ -7,6 +7,7 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
 import com.alexguha.masterwork.menu.MasterworkMenu;
+import com.alexguha.masterwork.network.LockedRecipes;
 import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
@@ -117,6 +118,11 @@ public final class MenuTests {
             "shift click on an inventory item sets its ghost in the first empty cell and keeps the item");
         menu.clicked(FIRST_INVENTORY_SLOT, 0, ClickType.QUICK_MOVE, player);
         helper.assertTrue(ghost(table, 3, Items.GOLD_INGOT), "shift clicking it again places a second ghost of it: a recipe can call for it twice");
+
+        menu.placeGhost(4, new ItemStack(Items.EMERALD, 7));
+        menu.placeGhost(9, new ItemStack(Items.EMERALD));
+        helper.assertTrue(ghost(table, 4, Items.EMERALD) && player.getInventory().countItem(Items.EMERALD) == 0,
+            "a ghost dragged from a recipe viewer: one emerald's ghost, though the player has none; a cell past the grid ignored");
 
         menu.clicked(0, 0, ClickType.CLONE, player);
         menu.clicked(1, 0, ClickType.QUICK_CRAFT, player);
@@ -362,6 +368,7 @@ public final class MenuTests {
         chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
         TableState state = menu.state(player);
         helper.assertTrue(state.locked().equals(List.of(recipe(helper, "locked").id())), "only the level 30 recipe locked");
+        helper.assertTrue(LockedRecipes.of(player).equals(state.locked()), "and the same for recipe viewers, table closed");
         helper.assertTrue(Set.copyOf(state.craftable()).equals(Set.of(recipe(helper, "sword").id(), recipe(helper, "twin_a").id())),
             "the sword from the chest and twin_a from the inventory craftable; twin_b, 9 of each, not; the locked recipe not"
                 + " although its dirt is there");

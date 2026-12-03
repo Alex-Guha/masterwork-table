@@ -10,6 +10,7 @@ import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.alexguha.masterwork.menu.MasterworkMenus;
 import com.alexguha.masterwork.network.DrawIn;
 import com.alexguha.masterwork.network.GridState;
+import com.alexguha.masterwork.network.LockedRecipes;
 import com.alexguha.masterwork.network.RecipeList;
 import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.platform.ClientHooks;
@@ -28,6 +29,11 @@ public final class MasterworkClient {
             @Override
             public void recipesReceived(RecipeList recipes) {
                 ClientRecipes.set(recipes.recipes());
+            }
+
+            @Override
+            public void lockedReceived(LockedRecipes locked) {
+                ClientRecipes.setLocked(locked.locked());
             }
 
             @Override

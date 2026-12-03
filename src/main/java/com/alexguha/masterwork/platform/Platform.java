@@ -18,6 +18,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
@@ -80,6 +81,9 @@ public interface Platform {
 
     /** {@code listener} is called for each player who gets the server's data: at login, and for everyone after /reload */
     void onDataSentToPlayers(Consumer<ServerPlayer> listener);
+
+    /** Calls {@code listener} at the end of each server tick */
+    void onServerTick(Consumer<MinecraftServer> listener);
 
     /** The mod's settings */
     MasterworkConfig config();
