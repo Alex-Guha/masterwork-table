@@ -85,7 +85,8 @@ public class MasterworkEmiPlugin implements EmiPlugin {
     private static final class Select implements EmiRecipeHandler<MasterworkMenu> {
         @Override
         public EmiPlayerInventory getInventory(AbstractContainerScreen<MasterworkMenu> screen) {
-            return EmiPlayerInventory.of(Minecraft.getInstance().player);
+            // not EmiPlayerInventory.of: with a handler on the open screen it asks the handler, this method, again
+            return new EmiPlayerInventory(Minecraft.getInstance().player);
         }
 
         @Override
