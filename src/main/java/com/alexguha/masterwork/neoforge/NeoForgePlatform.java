@@ -8,12 +8,14 @@ import com.alexguha.masterwork.config.MasterworkConfig;
 import com.alexguha.masterwork.platform.Platform;
 import com.alexguha.masterwork.storage.ItemSource;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -27,11 +29,11 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.ReloadableServerResources;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ReloadableServerResources;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +61,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 /** {@link Platform} on NeoForge: deferred registers, the mod bus's events and the game bus's. */
 final class NeoForgePlatform implements Platform {
@@ -66,6 +69,9 @@ final class NeoForgePlatform implements Platform {
     private final Map<ResourceKey<?>, DeferredRegister<?>> registers = new HashMap<>();
     /** The blocks with an item handler provider, every mod's: known once every mod has registered its providers */
     private Set<Block> blocksWithItems = Set.of();
+    private static final Logger LOGGER = LogUtils.getLogger();
+    /** Blocks whose item storage provider threw, each named in the log once */
+    private final Set<Block> failedProviders = ConcurrentHashMap.newKeySet();
     /** Payloads registered during init, handed to NeoForge when it asks for them */
     private final List<Consumer<PayloadRegistrar>> payloads = new ArrayList<>();
 
@@ -152,7 +158,17 @@ final class NeoForgePlatform implements Platform {
 
     @Override
     public @Nullable ItemSource itemSource(ServerLevel level, BlockPos pos) {
-        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        IItemHandler handler;
+        try {
+            handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        } catch (RuntimeException e) {
+            // another mod's provider: that block holds nothing for the table, rather than breaking its menu
+            if (failedProviders.add(level.getBlockState(pos).getBlock())) {
+                LOGGER.error("The item storage of {} failed; the table leaves those blocks out",
+                    level.getBlockState(pos).getBlock(), e);
+            }
+            return null;
+        }
         return handler == null ? null : new ItemHandlerSource(handler, pos.immutable());
     }
 
