@@ -70,6 +70,9 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private static final int TILES_PER_PAGE = 20;
 
     private static final int PANEL_X = MasterworkMenu.PANEL_X;
+    /** The anvil's colours for a cost the player can pay, and one they can't */
+    private static final int XP_GREEN = 0x80FF20;
+    private static final int XP_RED = 0xFF6060;
     /** The table's own panel, the size of vanilla's crafting table screen */
     private static final int PANEL_WIDTH = 176;
     private static final int PANEL_HEIGHT = 166;
@@ -240,6 +243,30 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     }
 
     /** Whether the player has every ingredient of the selected recipe, as the server last counted */
+    /** Whether the player has the levels the recipe spends (any, in creative), as the anvil asks */
+    private boolean canPay(RecipeView recipe) {
+        return minecraft.player.getAbilities().instabuild || minecraft.player.experienceLevel >= recipe.xpCost();
+    }
+
+    /** The levels a recipe spends, in the anvil's green, or its red when the player is short; null for none */
+    private @Nullable Component costLine(RecipeView recipe) {
+        if (recipe.xpCost() <= 0) {
+            return null;
+        }
+        return Component.translatable(recipe.xpCost() == 1 ? "masterwork.menu.xp_cost.one" : "masterwork.menu.xp_cost",
+            recipe.xpCost()).withColor(canPay(recipe) ? XP_GREEN : XP_RED);
+    }
+
+    /** The title and the inventory's label, and the selected recipe's cost at the right of the inventory's */
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        super.renderLabels(graphics, mouseX, mouseY);
+        Component cost = selected().map(this::costLine).orElse(null);
+        if (cost != null) {
+            graphics.drawString(font, cost, PANEL_X + PANEL_WIDTH - 8 - font.width(cost), inventoryLabelY, 0xFFFFFF, true);
+        }
+    }
+
     private boolean enough(RecipeView recipe) {
         List<Long> available = state().available();
         if (available.size() != recipe.ingredients().size()) {
@@ -304,7 +331,8 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
      */
     private void updateTable() {
         Optional<RecipeView> selected = selected();
-        craftButton.active = selected.isPresent() && !locked(selected.get()) && enough(selected.get());
+        craftButton.active = selected.isPresent() && !locked(selected.get()) && enough(selected.get())
+            && canPay(selected.get());
         clearButton.active = selected.isPresent() || !ghosts().isEmpty();
     }
 
@@ -420,6 +448,10 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         Optional<RecipeView> tile = tileAt(x, y);
         if (tile.isPresent()) {
             lines.add(tile.get().result().getHoverName());
+            Component cost = costLine(tile.get());
+            if (cost != null) {
+                lines.add(cost);
+            }
             requirementLines(tile.get(), lines);
             return lines;
         }

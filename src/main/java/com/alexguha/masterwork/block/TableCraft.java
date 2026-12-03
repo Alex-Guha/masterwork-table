@@ -34,9 +34,10 @@ import net.minecraft.world.item.ItemStack;
  * @param session the server run it started in: a craft the game stopped in the middle of is cancelled, not finished
  * @param taken   what was taken from where, in stacks a save can hold
  * @param grid    the table's ghosts at the craft, for the loader's crafted event
+ * @param levels  the experience levels the craft spent, given back if it is cancelled
  */
 public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, ItemStack result, List<Taken> taken,
-                         List<ItemStack> grid, long finishAt) {
+                         List<ItemStack> grid, long finishAt, int levels) {
     /**
      * Items taken from one slot: of the block at {@code from}, or of the crafter's inventory when it is empty. A save
      * holds stacks of at most 99, so a bigger take is split into several.
@@ -68,7 +69,8 @@ public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, It
         ItemStack.CODEC.fieldOf("result").forGetter(TableCraft::result),
         Taken.CODEC.listOf().fieldOf("taken").forGetter(TableCraft::taken),
         ItemStack.OPTIONAL_CODEC.listOf().fieldOf("grid").forGetter(TableCraft::grid),
-        Codec.LONG.fieldOf("finish_at").forGetter(TableCraft::finishAt)
+        Codec.LONG.fieldOf("finish_at").forGetter(TableCraft::finishAt),
+        Codec.INT.optionalFieldOf("levels", 0).forGetter(TableCraft::levels)
     ).apply(instance, TableCraft::new));
 
     private static final Map<MinecraftServer, UUID> SESSIONS = new WeakHashMap<>();

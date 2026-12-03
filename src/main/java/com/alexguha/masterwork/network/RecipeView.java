@@ -18,16 +18,18 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 
 /** What a player is told of a recipe: never its requirements themselves, only the lines describing them */
 public record RecipeView(ResourceLocation id, List<CountedIngredient> ingredients, ItemStack result,
-                         List<Component> requirements) {
+                         List<Component> requirements, int xpCost) {
     public static final StreamCodec<RegistryFriendlyByteBuf, RecipeView> STREAM_CODEC = StreamCodec.composite(
         ResourceLocation.STREAM_CODEC, RecipeView::id,
         CountedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), RecipeView::ingredients,
         ItemStack.STREAM_CODEC, RecipeView::result,
         ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), RecipeView::requirements,
+        ByteBufCodecs.VAR_INT, RecipeView::xpCost,
         RecipeView::new);
 
     public static RecipeView of(RecipeHolder<MasterworkRecipe> holder, MinecraftServer server) {
         MasterworkRecipe recipe = holder.value();
-        return new RecipeView(holder.id(), recipe.ingredients(), recipe.result(), recipe.describeRequirements(server));
+        return new RecipeView(holder.id(), recipe.ingredients(), recipe.result(), recipe.describeRequirements(server),
+            recipe.xpCost());
     }
 }

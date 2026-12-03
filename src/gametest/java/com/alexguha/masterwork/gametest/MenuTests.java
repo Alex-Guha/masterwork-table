@@ -31,6 +31,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -229,6 +230,44 @@ public final class MenuTests {
             "the mace conversion keeps vanilla's shape: the heavy core top middle, the breeze rod below it");
         helper.assertTrue(table.selectedRecipe().isPresent(), "and stays selected: its ghosts are its ingredients");
         helper.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "craft_xp")
+    public static void levelsSpentAndGivenBack(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);   // mock players start in creative, which spends no levels
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.AMETHYST_SHARD, 2));
+        ResourceLocation id = recipe(helper, "xp_cost").id();
+        player.setExperienceLevels(4);
+        helper.assertTrue(!menu.state(player).craftable().contains(id) && !menu.state(player).locked().contains(id),
+            "4 levels for a 5-level recipe: not craftable, and not locked either (a cost, not a requirement)");
+        menu.select(player, Optional.of(id));
+        menu.craft(player);
+        helper.assertTrue(!table.busy() && chest.countItem(Items.AMETHYST_SHARD) == 2 && player.experienceLevel == 4,
+            "crafting anyway does nothing");
+        player.setExperienceLevels(7);
+        helper.assertTrue(menu.state(player).craftable().contains(id), "7 levels: craftable");
+        menu.craft(player);
+        helper.assertTrue(table.busy() && chest.isEmpty() && player.experienceLevel == 2, "the craft spends 5 levels");
+        helper.destroyBlock(TABLE);
+        helper.assertTrue(player.experienceLevel == 7 && chest.countItem(Items.AMETHYST_SHARD) == 2,
+            "breaking the table cancels it: the levels come back with the shards");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "craft_xp_creative")
+    public static void creativePaysNoLevels(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.CREATIVE);
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.AMETHYST_SHARD, 2));
+        menu.select(player, Optional.of(recipe(helper, "xp_cost").id()));
+        menu.craft(player);
+        helper.assertTrue(table.busy() && player.experienceLevel == 0, "in creative, as at the anvil: no levels needed or spent");
+        helper.succeedWhen(() -> helper.assertTrue(player.getInventory().countItem(Items.EXPERIENCE_BOTTLE) == 1, "the result given"));
     }
 
     @GameTest(template = ROOM, batch = "craft_busy")

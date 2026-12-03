@@ -25,12 +25,19 @@
 		{
 			"name": "requirements_description",
 			"type": "string",
+			"function_names": ["requirementsDescription"],
 			"default_optional": true
 		},
 		{
 			"name": "exclusive",
 			"type": "boolean",
 			"optional": true
+		},
+		{
+			"name": "xp_cost",
+			"type": "non_negative_int",
+			"function_names": ["xpCost"],
+			"optional": 0
 		}
 	],
 	"unique": ["result"]

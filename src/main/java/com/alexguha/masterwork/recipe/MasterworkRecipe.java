@@ -21,6 +21,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -37,18 +39,20 @@ import net.minecraft.world.level.Level;
  *  "result": {"id": "minecraft:beacon"},
  *  "requirements": [{"type": "advancement", "advancement": "minecraft:end/kill_dragon"}],
  *  "requirements_description": "Free the End first",
- *  "exclusive": true}
+ *  "exclusive": true,
+ *  "xp_cost": 5}
  * </pre>
  * The ingredients are the grid's cells in reading order, left to right and top to bottom, as the table's book and
  * recipe viewers lay the recipe out: {@code {}} is a cell left empty, so a recipe can keep vanilla's shape. Matching
  * ignores the layout (ghosts may stand anywhere). {@code requirements} ({@link Requirement}) is optional; {@code requirements_description}, also optional, replaces
  * the lines the requirements would describe themselves with; {@code exclusive}, true unless set false, removes every
- * other recipe for the result ({@link Exclusivity}). The table does its own counting and matching, so vanilla's
+ * other recipe for the result ({@link Exclusivity}); {@code xp_cost}, 0 unless set, is levels spent when the craft
+ * starts, as the anvil spends them (not in creative). The table does its own counting and matching, so vanilla's
  * crafting methods ({@link #matches}) never match.
  */
 public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer> cells, ItemStack result,
                                List<Requirement> requirements, Optional<Component> requirementsDescription,
-                               boolean exclusive)
+                               boolean exclusive, int xpCost)
         implements Recipe<RecipeInput> {
     /** One ingredient per cell of the table's 3×3 grid */
     public static final int MAX_INGREDIENTS = 9;
@@ -102,9 +106,10 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         Requirement.CODEC.listOf().optionalFieldOf("requirements", List.of()).forGetter(MasterworkRecipe::requirements),
         ComponentSerialization.CODEC.optionalFieldOf("requirements_description")
             .forGetter(MasterworkRecipe::requirementsDescription),
-        Codec.BOOL.optionalFieldOf("exclusive", true).forGetter(MasterworkRecipe::exclusive)
-    ).apply(instance, (layout, result, requirements, description, exclusive) -> new MasterworkRecipe(layout.ingredients(),
-        layout.cells(), result, requirements, description, exclusive)));
+        Codec.BOOL.optionalFieldOf("exclusive", true).forGetter(MasterworkRecipe::exclusive),
+        ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("xp_cost", 0).forGetter(MasterworkRecipe::xpCost)
+    ).apply(instance, (layout, result, requirements, description, exclusive, xpCost) -> new MasterworkRecipe(
+        layout.ingredients(), layout.cells(), result, requirements, description, exclusive, xpCost)));
 
     /**
      * What every player is sent at login and after /reload. Only the ingredients, their cells and the result:
@@ -115,7 +120,9 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         CountedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), MasterworkRecipe::ingredients,
         ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), MasterworkRecipe::cells,
         ItemStack.STREAM_CODEC, MasterworkRecipe::result,
-        (ingredients, cells, result) -> new MasterworkRecipe(ingredients, cells, result, List.of(), Optional.empty(), true));
+        ByteBufCodecs.VAR_INT, MasterworkRecipe::xpCost,
+        (ingredients, cells, result, xpCost) -> new MasterworkRecipe(ingredients, cells, result, List.of(), Optional.empty(),
+            true, xpCost));
 
     /**
      * The load errors a pack maker sees in the log, naming what to change. When an entry fails to load, the list
@@ -130,6 +137,11 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
                 + " entries, one per cell of the table's grid (empty cells included); this one lists " + cells.size());
         }
         return DataResult.success(cells);
+    }
+
+    /** Whether {@code player} has the levels the craft spends (any, in creative) */
+    public boolean canPay(Player player) {
+        return player.getAbilities().instabuild || player.experienceLevel >= xpCost;
     }
 
     /** Whether {@code player} meets every requirement; a recipe without any is open to everyone */

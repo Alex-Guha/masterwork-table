@@ -203,7 +203,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
         for (RecipeHolder<MasterworkRecipe> recipe : player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())) {
             if (!recipe.value().requirementsMet(player)) {
                 locked.add(recipe.id());
-            } else if (Allocation.of(recipe.value().ingredients(), stock).enough()) {
+            } else if (recipe.value().canPay(player) && Allocation.of(recipe.value().ingredients(), stock).enough()) {
                 craftable.add(recipe.id());
             }
         }
@@ -237,11 +237,11 @@ public class MasterworkMenu extends AbstractContainerMenu {
         if (now < nextCraft || table.busy()) {
             return;
         }
-        nextCraft = now + CRAFT_COOLDOWN_TICKS;
         Optional<RecipeHolder<MasterworkRecipe>> selected = table.selectedRecipe();
-        if (selected.isEmpty() || !selected.get().value().requirementsMet(player)) {
+        if (selected.isEmpty() || !selected.get().value().requirementsMet(player) || !selected.get().value().canPay(player)) {
             return;   // the button is greyed then: only a menu a moment behind the server gets here
         }
+        nextCraft = now + CRAFT_COOLDOWN_TICKS;   // a refused click doesn't hold up the next one
         MasterworkRecipe recipe = selected.get().value();
         Optional<List<Extraction.Taken>> taken =
             Extraction.extract(Allocation.of(recipe.ingredients(), stock(player)), player, table.getBlockPos());
@@ -250,11 +250,16 @@ public class MasterworkMenu extends AbstractContainerMenu {
             changesSent = -1;   // the right counts at once
             return;
         }
+        // the levels, as the anvil takes them: none from a creative player
+        int levels = player.getAbilities().instabuild ? 0 : recipe.xpCost();
+        if (levels > 0) {
+            player.giveExperienceLevels(-levels);
+        }
         List<ItemStack> grid = table.grid().getItems().stream().map(ItemStack::copy).toList();
         DrawIn drawIn = DrawIn.of(table.getBlockPos(), player, recipe.result(), taken.get(),
             GridMatch.cells(grid, recipe.ingredients()));
         table.startCraft(new TableCraft(player.getUUID(), TableCraft.session(player.server), selected.get().id(),
-            recipe.result().copy(), TableCraft.Taken.of(taken.get()), grid, now + drawIn.ticks()));
+            recipe.result().copy(), TableCraft.Taken.of(taken.get()), grid, now + drawIn.ticks(), levels));
         player.closeContainer();
         for (ServerPlayer watcher : player.serverLevel().players()) {
             if (watcher.blockPosition().closerThan(table.getBlockPos(), DRAW_IN_RANGE)) {

@@ -38,12 +38,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -78,13 +80,18 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     private @Nullable TableCraft crafting;
     /** Crafts finished while their crafter was away, kept for them */
     private final List<TableCraft> waiting = new ArrayList<>();
-    /** Items given back to a crafter who was away (a craft cancelled by a restart, what fit nowhere), kept for them */
+    /**
+     * What was given back to a crafter who was away (a craft cancelled by a restart: items that fit nowhere, the levels
+     * it spent), kept for them
+     */
     private final List<Owed> owed = new ArrayList<>();
 
-    public record Owed(UUID player, ItemStack stack) {
+    /** Items, or experience levels (the stack then empty), kept for a player */
+    public record Owed(UUID player, ItemStack stack, int levels) {
         public static final Codec<Owed> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("player").forGetter(Owed::player),
-            ItemStack.CODEC.fieldOf("stack").forGetter(Owed::stack)
+            ItemStack.OPTIONAL_CODEC.optionalFieldOf("stack", ItemStack.EMPTY).forGetter(Owed::stack),
+            Codec.INT.optionalFieldOf("levels", 0).forGetter(Owed::levels)
         ).apply(instance, Owed::new));
     }
     /** Counts every change, so that each open menu can tell when to send its player the new state */
@@ -328,7 +335,33 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         for (TableCraft.Taken taken : craft.taken()) {
             giveBack(craft, taken, taken.stack(), crafter, removed);
         }
+        if (craft.levels() > 0) {
+            if (crafter != null) {
+                crafter.giveExperienceLevels(craft.levels());
+            } else if (removed) {
+                dropLevels(craft.levels());
+            } else {
+                owed.add(new Owed(craft.crafter(), ItemStack.EMPTY, craft.levels()));
+            }
+        }
         changed();
+    }
+
+    /**
+     * Levels given back to no one (the table is going and its crafter is away), as experience orbs on the table: as
+     * many points as those levels take from none, as nothing says what the crafter had
+     */
+    private void dropLevels(int levels) {
+        int points = 0;
+        for (int level = 0; level < levels; level++) {
+            points += experienceForLevel(level);
+        }
+        ExperienceOrb.award((ServerLevel) level, Vec3.atCenterOf(worldPosition), points);
+    }
+
+    /** Vanilla's points from {@code level} to the next ({@code Player.getXpNeededForNextLevel}) */
+    private static int experienceForLevel(int level) {
+        return level >= 30 ? 112 + (level - 30) * 9 : level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2;
     }
 
     private @Nullable ServerPlayer crafter(TableCraft craft) {
@@ -363,7 +396,7 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         } else if (crafter != null) {
             crafter.drop(rest, false);
         } else {
-            owed.add(new Owed(craft.crafter(), rest));
+            owed.add(new Owed(craft.crafter(), rest, 0));
         }
     }
 
@@ -378,6 +411,9 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         owed.removeAll(theirItems);
         theirs.forEach(craft -> craft.deliver(player, worldPosition));
         for (Owed one : theirItems) {
+            if (one.levels() > 0) {
+                player.giveExperienceLevels(one.levels());
+            }
             ItemStack rest = Extraction.giveBack(null, 0, one.stack(), player);
             if (!rest.isEmpty()) {
                 player.drop(rest, false);
@@ -392,7 +428,12 @@ public class MasterworkTableBlockEntity extends BlockEntity {
             cancelCraft(true);
         }
         waiting.forEach(craft -> Extraction.drop((ServerLevel) level, worldPosition, craft.result()));
-        owed.forEach(one -> Extraction.drop((ServerLevel) level, worldPosition, one.stack()));
+        owed.forEach(one -> {
+            Extraction.drop((ServerLevel) level, worldPosition, one.stack());
+            if (one.levels() > 0) {
+                dropLevels(one.levels());
+            }
+        });
         waiting.clear();
         owed.clear();
     }

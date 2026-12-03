@@ -46,7 +46,8 @@ Masterwork recipes are datapack recipes of type `masterwork:crafting`, in `data/
   "result": {"id": "minecraft:beacon"},
   "requirements": [{"type": "advancement", "advancement": "minecraft:end/kill_dragon"}],
   "requirements_description": "Free the End first",
-  "exclusive": true
+  "exclusive": true,
+  "xp_cost": 5
 }
 ```
 
@@ -60,6 +61,7 @@ Masterwork recipes are datapack recipes of type `masterwork:crafting`, in `data/
   - `{"type": "predicate", "predicate": {...}, "description": "Stand in the rain"}`: any entity predicate, as in advancements.
 - `requirements_description` (optional): a text component shown instead of the requirements' own lines.
 - `exclusive` (optional, default `true`): every other recipe that makes the result (crafting, smelting, other mods' machines) is removed when recipes load, so the table is the only way to make it. Set `false` to add the table as one more way. When the result has components, only recipes for exactly that item are removed. `/masterwork exclusive` lists what was removed.
+- `xp_cost` (optional, default 0): experience levels spent when the craft starts, as at the anvil (nothing in creative), and given back if the craft is cancelled.
 
 Load conditions work as for any recipe (`neoforge:conditions`). `{"type": "masterwork:config", "conversion": "beacon"}` follows one of the config's conversion switches.
 
@@ -105,6 +107,7 @@ ServerEvents.recipes(event => {
   event.recipes.masterwork.crafting('minecraft:beacon', [{}, 'minecraft:nether_star', {}, '10000x #c:ingots/iron'])
     .requirements([{type: 'advancement', advancement: 'minecraft:end/kill_dragon'}])
     .exclusive(true)
+    .xpCost(5)
 })
 ```
 

@@ -36,6 +36,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  * and the result. A count over one is drawn on its cell as the table's menu draws it ("10k"), the exact count in the
  * tooltip; the slots hold single items, as an item stack can't say 10,000. A recipe with requirements says under the
  * grid whether the player meets them, as the server last told ({@link ClientRecipes#locked}), and lists them on hover.
+ * A recipe that spends experience says how many levels at the right of that line.
  */
 public class MasterworkCategory implements IRecipeCategory<RecipeHolder<MasterworkRecipe>> {
     public static final RecipeType<RecipeHolder<MasterworkRecipe>> TYPE =
@@ -109,6 +110,13 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
     @Override
     public void draw(RecipeHolder<MasterworkRecipe> recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX,
                      double mouseY) {
+        Font font = Minecraft.getInstance().font;
+        int cost = recipe.value().xpCost();
+        if (cost > 0) {
+            // the levels the craft spends, at the right under the result, in the anvil's green
+            Component text = Component.translatable(cost == 1 ? "masterwork.menu.xp_cost.one" : "masterwork.menu.xp_cost", cost);
+            graphics.drawString(font, text, WIDTH - font.width(text), STATUS_Y, 0x80FF20, true);
+        }
         RecipeView view = ClientRecipes.byId(recipe.id()).orElse(null);
         if (view == null || view.requirements().isEmpty()) {
             return;
@@ -116,7 +124,7 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
         boolean locked = ClientRecipes.locked(recipe.id());
         Component status = Component.translatable(locked ? "masterwork.jei.locked" : "masterwork.jei.unlocked")
             .withStyle(locked ? ChatFormatting.RED : ChatFormatting.DARK_GREEN);
-        graphics.drawString(Minecraft.getInstance().font, status, 0, STATUS_Y, 0xFFFFFF, false);
+        graphics.drawString(font, status, 0, STATUS_Y, 0xFFFFFF, false);
     }
 
     @Override

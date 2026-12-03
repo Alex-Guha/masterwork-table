@@ -80,7 +80,8 @@ public final class MasterworkCommand {
             String result = recipe.result().getCount() + " × " + BuiltInRegistries.ITEM.getKey(recipe.result().getItem());
             // the layout, when it leaves cells empty
             boolean packed = recipe.cells().equals(IntStream.range(0, recipe.cells().size()).boxed().toList());
-            String layout = packed ? "" : " in cells " + recipe.cells();
+            String layout = (packed ? "" : " in cells " + recipe.cells())
+                + (recipe.xpCost() > 0 ? ", costs " + recipe.xpCost() + " levels" : "");
             source.sendSuccess(() -> Component.literal(holder.id() + ": " + result + " from " + ingredients + layout), false);
             for (Component line : recipe.describeRequirements(source.getServer())) {
                 source.sendSuccess(() -> Component.literal("  requires ").append(line), false);
