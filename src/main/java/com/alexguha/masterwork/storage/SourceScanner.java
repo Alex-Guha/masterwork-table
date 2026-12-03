@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
@@ -118,7 +119,17 @@ public final class SourceScanner {
     }
 
     private static boolean mayOpenHalf(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        return level.mayInteract(player, pos) && !locked(level, pos) && Claims.mayUse(player, level, pos);
+        return level.mayInteract(player, pos) && !locked(level, pos) && !unopenedLoot(level, pos)
+            && Claims.mayUse(player, level, pos);
+    }
+
+    /**
+     * A container whose loot hasn't been rolled yet (a dungeon's or a structure's chest no one has opened): reading it
+     * would roll the loot then, without the player's luck and the advancements opening it gives. It counts once
+     * someone opens it.
+     */
+    private static boolean unopenedLoot(ServerLevel level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof RandomizableContainer container && container.getLootTable() != null;
     }
 
     /**

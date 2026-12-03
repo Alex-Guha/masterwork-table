@@ -24,8 +24,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -143,6 +145,21 @@ public final class StorageTests {
         key.set(DataComponents.CUSTOM_NAME, Component.literal("key"));
         player.setItemInHand(InteractionHand.MAIN_HAND, key);
         expectAvailable(helper, count(helper, player, RADIUS, of(Items.DIAMOND, 1)), 0, 0, "a locked chest");
+        helper.succeed();
+    }
+
+    /** A chest whose loot no one has rolled yet isn't read (reading would roll it); opened, it counts */
+    @GameTest(template = ROOM)
+    public static void unopenedLootSkipped(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        BlockPos pos = new BlockPos(2, 1, 2);
+        place(helper, pos, Blocks.CHEST, new ItemStack(Items.DIAMOND, 10));
+        ChestBlockEntity chest = (ChestBlockEntity) helper.getBlockEntity(pos);
+        chest.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
+        expectAvailable(helper, count(helper, player, RADIUS, of(Items.DIAMOND, 1)), 0, 0, "a chest with loot to roll");
+        helper.assertTrue(chest.getLootTable() != null, "its loot not rolled by the count");
+        chest.unpackLootTable(player);
+        helper.assertTrue(count(helper, player, RADIUS, of(Items.DIAMOND, 1)).available(0) >= 10, "opened, it counts");
         helper.succeed();
     }
 
