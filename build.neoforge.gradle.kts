@@ -118,6 +118,12 @@ dependencies {
     compileOnly("maven.modrinth:open-parties-and-claims:ZekDWLzZ")   // Open Parties and Claims 0.34.1
     compileOnly("dev.ftb.mods:ftb-chunks-neoforge:2101.1.24") { isTransitive = false }
     compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.39") { isTransitive = false }   // FTB Chunks' ChunkDimPos
+    // Protection mods that guard storage only on a right-click, asked the same way (neoforge.compat.claims)
+    compileOnly("maven.modrinth:mffs:MlUrp3xC")   // Modular Force Field System 5.4.44
+    compileOnly("maven.modrinth:flan:LBSl6w7X")   // Flan 1.21.1-1.12.9
+    compileOnly("maven.modrinth:yawp:HngBli00")   // YAWP 1.21.1-0.6.3-beta4
+    compileOnly("maven.modrinth:structures-tweaker:swSpw8OQ")   // Structures Tweaker 2.1.7
+    // Twilight Forest 4.8.3345 is on neither Modrinth nor a Maven repository: its jar in deps/ (below)
     // Recipe viewers (compat.jei): JEI's loader-independent API, the oldest JEI we support
     compileOnly("mezz.jei:jei-1.21.1-common-api:19.19.0.219")
     compileOnly("dev.emi:emi-neoforge:1.1.24+1.21.1:api")   // EMI 1.1.24 (compat.emi)
@@ -130,6 +136,16 @@ dependencies {
     "gametestCompileOnly"("maven.modrinth:open-parties-and-claims:ZekDWLzZ")
     if (providers.gradleProperty("claimMods").isPresent) {
         "gametestRuntimeOnly"("maven.modrinth:open-parties-and-claims:ZekDWLzZ")
+    }
+    // -PprotectionMods: the protection mods in the run (neoforge.compat.claims), to check their calls link
+    if (providers.gradleProperty("protectionMods").isPresent) {
+        "gametestRuntimeOnly"("maven.modrinth:mffs:MlUrp3xC")
+        "gametestRuntimeOnly"("maven.modrinth:flan:LBSl6w7X")
+        "gametestRuntimeOnly"("maven.modrinth:yawp:HngBli00")
+        "gametestRuntimeOnly"("maven.modrinth:structures-tweaker:swSpw8OQ")
+        "gametestRuntimeOnly"("maven.modrinth:forge-config-api-port:tWlsPKJI")   // YAWP's: Forge Config API Port 21.1.6
+        "gametestRuntimeOnly"("maven.modrinth:baguettelib:5RiJQA1Z")   // Structures Tweaker's: BaguetteLib 2.0.7
+        // not Twilight Forest: it sends mock players a payload NeoForge refuses, failing every test that makes one
     }
 
     // Unit tests (./gradlew test, part of build): plain JUnit on classes that need no running game

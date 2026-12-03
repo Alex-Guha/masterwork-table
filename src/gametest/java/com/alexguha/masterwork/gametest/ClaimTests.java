@@ -64,4 +64,23 @@ public final class ClaimTests {
         helper.assertTrue(counts(player, helper, chest), "unclaimed again, it does");
         helper.succeed();
     }
+
+    /**
+     * The protection mods asked through their APIs ({@code -PprotectionMods} puts them in the run): an unprotected chest
+     * counts with every one of them present. A call that no longer links fails closed, and the chest wouldn't count.
+     */
+    @GameTest(template = "room", batch = "claims_protection")
+    public static void protectionModsLetUnprotectedStorageCount(GameTestHelper helper) {
+        List<String> mods = List.of("mffs", "twilightforest", "flan", "yawp", "structures_tweaker").stream()
+            .filter(ModList.get()::isLoaded).toList();
+        if (mods.isEmpty()) {
+            helper.succeed();
+            return;
+        }
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        BlockPos chest = new BlockPos(2, 1, 2);
+        helper.setBlock(chest, Blocks.CHEST);
+        helper.assertTrue(counts(player, helper, chest), "an unprotected chest counts with " + mods + " present");
+        helper.succeed();
+    }
 }
