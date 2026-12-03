@@ -53,6 +53,16 @@ public final class ExclusivityTests {
         helper.succeed();
     }
 
+    /** Mods that read recipes in their own reload listener, or when tags are bound, see them already removed */
+    @GameTest(template = "empty")
+    public static void removedBeforeOtherModsLook(GameTestHelper helper) {
+        helper.assertTrue(Boolean.FALSE.equals(RecipeWatchers.swordSeenByReloadListener),
+            "another mod's reload listener saw no diamond sword recipe");
+        helper.assertTrue(Boolean.FALSE.equals(RecipeWatchers.swordSeenWhenTagsUpdated),
+            "the first tags-updated listener saw no diamond sword recipe");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void modes(GameTestHelper helper) {
         RecipeManager recipes = helper.getLevel().getRecipeManager();

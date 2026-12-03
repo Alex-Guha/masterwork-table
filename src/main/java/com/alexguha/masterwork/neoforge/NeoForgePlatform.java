@@ -28,6 +28,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.ReloadableServerResources;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,7 +51,6 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -66,8 +66,6 @@ final class NeoForgePlatform implements Platform {
     private final Map<ResourceKey<?>, DeferredRegister<?>> registers = new HashMap<>();
     /** The blocks with an item handler provider, every mod's: known once every mod has registered its providers */
     private Set<Block> blocksWithItems = Set.of();
-    /** The server's resources from the last reload, for {@link #onRecipesLoaded} */
-    private @Nullable ReloadableServerResources serverResources;
     /** Payloads registered during init, handed to NeoForge when it asks for them */
     private final List<Consumer<PayloadRegistrar>> payloads = new ArrayList<>();
 
@@ -134,11 +132,11 @@ final class NeoForgePlatform implements Platform {
      */
     @Override
     public void onRecipesLoaded(BiConsumer<RecipeManager, RegistryAccess> listener) {
-        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, event -> serverResources = event.getServerResources());
-        NeoForge.EVENT_BUS.addListener(TagsUpdatedEvent.class, event -> {
-            if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD && serverResources != null) {
-                listener.accept(serverResources.getRecipeManager(), event.getRegistryAccess());
-            }
+        // the highest priority: the first of the mods' listeners, which run in order after vanilla's (recipes included)
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, AddReloadListenerEvent.class, event -> {
+            ReloadableServerResources resources = event.getServerResources();
+            event.addListener((ResourceManagerReloadListener) manager ->
+                listener.accept(resources.getRecipeManager(), event.getRegistryAccess()));
         });
     }
 

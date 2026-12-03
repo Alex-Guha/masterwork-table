@@ -11,7 +11,8 @@
     "defaultRequire": 1
   },
   "mixins": [
-    "BaseContainerBlockEntityAccessor"
+    "BaseContainerBlockEntityAccessor",
+    "ReloadableServerResourcesMixin"
   ],
   "client": [
   ],

@@ -14,7 +14,15 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.BlastingRecipe;
+import net.minecraft.world.item.crafting.CampfireCookingRecipe;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
+import net.minecraft.world.item.crafting.SmokingRecipe;
+import net.minecraft.world.item.crafting.StonecutterRecipe;
 import org.slf4j.Logger;
 
 /**
@@ -27,28 +35,62 @@ import org.slf4j.Logger;
 public final class Exclusivity {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** What the last load removed, for {@code /masterwork exclusive} */
-    private static List<ResourceLocation> removed = List.of();
+    private static List<RecipeHolder<?>> removed = List.of();
+    /** Whether {@link #removed} holds this load's early pass, for the late one to add to */
+    private static boolean early;
 
     private Exclusivity() {
     }
 
     public static List<ResourceLocation> removed() {
-        return removed;
+        return removed.stream().map(RecipeHolder::id).sorted().toList();
     }
 
-    public static void apply(RecipeManager manager, HolderLookup.Provider registries, ExclusiveMode mode) {
-        List<RecipeHolder<?>> remove = toRemove(manager.getRecipes(), registries, mode);
-        removed = remove.stream().map(RecipeHolder::id).sorted().toList();
-        if (remove.isEmpty()) {
-            return;
-        }
-        Set<ResourceLocation> ids = Set.copyOf(removed);
-        manager.replaceRecipes(manager.getRecipes().stream().filter(recipe -> !ids.contains(recipe.id())).toList());
-        LOGGER.info("Masterwork recipes are the only way to make {}: removed {} other recipe(s) ({} to list them)",
-            remove.stream().map(recipe -> result(recipe, registries).getItem().toString()).distinct().sorted()
-                .collect(Collectors.joining(", ")),
-            remove.size(), "/masterwork exclusive");
+    /**
+     * The early pass, right after the recipes load and before other mods' reload listeners read them (some value or
+     * cache recipes there): only vanilla's own recipe classes, whose results are plain stacks. Other mods' recipes may
+     * read item tags for their result, and tags aren't bound yet: asked now, some would remember an empty result.
+     */
+    public static void applyEarly(RecipeManager manager, HolderLookup.Provider registries, ExclusiveMode mode) {
+        removed = remove(manager, registries, mode, true);
+        early = true;
     }
+
+    /**
+     * The main pass, once item tags are bound (every reload listener has run), before anything is told the data
+     * changed: every recipe of another type
+     */
+    public static void apply(RecipeManager manager, HolderLookup.Provider registries, ExclusiveMode mode) {
+        List<RecipeHolder<?>> now = remove(manager, registries, mode, false);
+        List<RecipeHolder<?>> all = new ArrayList<>(early ? removed : List.of());
+        all.addAll(now);
+        removed = List.copyOf(all);
+        early = false;
+        if (!removed.isEmpty()) {
+            LOGGER.info("Masterwork recipes are the only way to make {}: removed {} other recipe(s) ({} to list them)",
+                removed.stream().map(recipe -> result(recipe, registries).getItem().toString()).distinct().sorted()
+                    .collect(Collectors.joining(", ")),
+                removed.size(), "/masterwork exclusive");
+        }
+    }
+
+    private static List<RecipeHolder<?>> remove(RecipeManager manager, HolderLookup.Provider registries,
+                                                ExclusiveMode mode, boolean vanillaOnly) {
+        Collection<RecipeHolder<?>> recipes = manager.getRecipes();
+        List<RecipeHolder<?>> remove = toRemove(vanillaOnly
+            ? recipes.stream().filter(holder -> holder.value() instanceof MasterworkRecipe || VANILLA.contains(holder.value().getClass())).toList()
+            : recipes, registries, mode);
+        if (!remove.isEmpty()) {
+            Set<RecipeHolder<?>> gone = Set.copyOf(remove);
+            manager.replaceRecipes(recipes.stream().filter(recipe -> !gone.contains(recipe)).toList());
+        }
+        return remove;
+    }
+
+    /** Vanilla's recipe classes with a fixed result: exactly these, not other mods' subclasses */
+    private static final Set<Class<?>> VANILLA = Set.of(ShapedRecipe.class, ShapelessRecipe.class, SmeltingRecipe.class,
+        BlastingRecipe.class, SmokingRecipe.class, CampfireCookingRecipe.class, StonecutterRecipe.class,
+        SmithingTransformRecipe.class);
 
     /** The recipes exclusivity would remove from {@code recipes} in {@code mode} */
     public static List<RecipeHolder<?>> toRemove(Collection<RecipeHolder<?>> recipes, HolderLookup.Provider registries,

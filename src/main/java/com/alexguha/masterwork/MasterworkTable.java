@@ -55,7 +55,7 @@ public final class MasterworkTable {
         MasterworkBlocks.register(platform);
         MasterworkRecipes.register(platform);
         MasterworkTriggers.register(platform);
-        platform.onRecipesLoaded((recipes, registries) -> Exclusivity.apply(recipes, registries, platform.config().exclusiveMode()));
+        platform.onRecipesLoaded((recipes, registries) -> Exclusivity.applyEarly(recipes, registries, platform.config().exclusiveMode()));
         MasterworkMenus.register(platform);
         MasterworkNetwork.register(platform);
         platform.registerCommands(MasterworkCommand::register);

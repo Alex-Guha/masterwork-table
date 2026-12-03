@@ -95,8 +95,8 @@ public interface Platform {
     MasterworkConfig config();
 
     /**
-     * {@code listener} gets the server's recipes after every load (startup and /reload), once every other mod, pack and
-     * script has had its say, and before players are sent them
+     * {@code listener} gets the server's recipes right after every load (startup and /reload), before other mods'
+     * reload listeners run; item tags aren't bound yet
      */
     void onRecipesLoaded(BiConsumer<RecipeManager, RegistryAccess> listener);
 
