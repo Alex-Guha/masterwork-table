@@ -130,6 +130,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
             rebuildWidgets();
         }));
         bookShown = bookOpen && bookButton.visible && children().contains(bookButton);
+        titleLabelX = MasterworkMenu.GRID_X + GRID_SIZE / 2 - font.width(title) / 2;   // centred over the grid
         leftPos = bookShown ? (width - imageWidth) / 2 : (width - PANEL_WIDTH) / 2 - PANEL_X;
         bookButton.setPosition(leftPos + BOOK_BUTTON_X, topPos + MasterworkMenu.GRID_Y + 17);
         craftButton = addRenderableWidget(new ImageButton(leftPos + ACTIONS_X, topPos + MasterworkMenu.GRID_Y + 6, 20, 18,
