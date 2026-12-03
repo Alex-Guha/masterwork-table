@@ -25,7 +25,8 @@ public final class Extraction {
      * What one call took from one slot, for the recipe's ingredient {@code ingredient}.
      *
      * @param remaining what the slot held after the take, to undo it exactly
-     * @param endless   whether the slot held as much after the take (a creative storage): nothing goes back to it
+     * @param endless   whether the storage held as much of the item after the take (a creative storage): nothing
+     *                  goes back to it
      */
     public record Taken(ItemSource source, int slot, ItemStack stack, int ingredient, ItemStack remaining,
                         boolean endless) {
@@ -60,13 +61,16 @@ public final class Extraction {
     private static boolean take(Allocation.Draw draw, Allocation allocation, int index, List<Taken> journal) {
         int left = draw.amount();
         while (left > 0) {
-            ItemStack before = draw.source().peek(draw.slot()).copy();
+            ItemStack shown = draw.source().peek(draw.slot()).copy();
+            long before = total(draw.source(), shown);
             ItemStack got = draw.source().take(draw.slot(), left);
             if (got.isEmpty()) {
                 return false;
             }
             ItemStack after = draw.source().peek(draw.slot()).copy();
-            journal.add(new Taken(draw.source(), draw.slot(), got, index, after, ItemStack.matches(before, after)));
+            // endless only if the storage as a whole holds as much: some repack or reorder their slots on a take
+            boolean endless = ItemStack.isSameItemSameComponents(shown, got) && total(draw.source(), got) >= before;
+            journal.add(new Taken(draw.source(), draw.slot(), got, index, after, endless));
             // a storage can hand back something else than what it showed, or more than asked
             if (!allocation.accepts(got, index) || got.getCount() > left) {
                 return false;
@@ -74,6 +78,18 @@ public final class Extraction {
             left -= got.getCount();
         }
         return true;
+    }
+
+    /** How many of {@code stack}'s item, with its components, the whole source holds */
+    private static long total(ItemSource source, ItemStack stack) {
+        long total = 0;
+        for (int slot = 0; slot < source.slots(); slot++) {
+            ItemStack there = source.peek(slot);
+            if (ItemStack.isSameItemSameComponents(there, stack)) {
+                total += there.getCount();
+            }
+        }
+        return total;
     }
 
     /**

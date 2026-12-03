@@ -115,6 +115,46 @@ public final class StorageTests {
         public BlockPos pos() { return null; }
     }
 
+    /** A storage that keeps its slots packed, full stacks first, as Create's toolbox does after every take */
+    private static final class Repacking implements ItemSource {
+        private final ItemStack item;
+        private int total;
+
+        Repacking(ItemStack item, int total) {
+            this.item = item;
+            this.total = total;
+        }
+
+        public int slots() { return 4; }
+        public ItemStack peek(int slot) { return item.copyWithCount(Math.max(0, Math.min(64, total - slot * 64))); }
+        public ItemStack take(int slot, int amount) {
+            int got = Math.min(amount, peek(slot).getCount());
+            total -= got;
+            return item.copyWithCount(got);
+        }
+        public ItemStack putBack(int slot, ItemStack stack) {
+            total += stack.getCount();
+            return ItemStack.EMPTY;
+        }
+        public Object identity() { return this; }
+        public BlockPos pos() { return null; }
+    }
+
+    /** Takes from a storage that repacks its slots are real takes: a failed craft gives every item back */
+    @GameTest(template = ROOM)
+    public static void repackingStorageGetsEverythingBack(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Repacking toolbox = new Repacking(new ItemStack(Items.DIAMOND), 200);
+        Allocation allocation = Allocation.of(List.of(of(Items.DIAMOND, 70),
+                new CountedIngredient(Ingredient.of(Items.EMERALD, Items.LAPIS_LAZULI), 1)),
+            List.of(toolbox, new Vanishing(new ItemStack(Items.EMERALD))));
+        helper.assertTrue(Extraction.extract(allocation, player, helper.absolutePos(TABLE)).isEmpty(), "the emerald never came");
+        helper.assertTrue(toolbox.total == 200, "all 200 diamonds back in the toolbox, not " + toolbox.total);
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0 && helper.getLevel().getEntitiesOfClass(
+            ItemEntity.class, new AABB(helper.absolutePos(TABLE)).inflate(3)).isEmpty(), "none given or dropped instead");
+        helper.succeed();
+    }
+
     /** A furnace's output taken back: into that slot as it was, or to the player; never into its input, to be smelted */
     @GameTest(template = ROOM)
     public static void machineOutputNeverReturnsToItsInput(GameTestHelper helper) {
