@@ -109,7 +109,9 @@ public class MasterworkEmiPlugin implements EmiPlugin {
 
         @Override
         public boolean canCraft(EmiRecipe recipe, EmiCraftContext<MasterworkMenu> context) {
-            return true;
+            // "+" selects any recipe; EMI's craftables list shows only what the server counted craftable
+            return context.getType() != EmiCraftContext.Type.CRAFTABLE
+                || context.getScreenHandler().state().craftable().contains(recipe.getId());
         }
 
         @Override
