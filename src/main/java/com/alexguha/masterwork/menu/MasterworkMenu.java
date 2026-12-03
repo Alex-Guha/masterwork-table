@@ -127,13 +127,15 @@ public class MasterworkMenu extends AbstractContainerMenu {
         super.clicked(slotId, button, clickType, player);
     }
 
-    /** Shift click on an inventory item: its ghost goes in the first empty cell, unless the grid already shows it */
+    /**
+     * Shift click on an inventory item: its ghost goes in the first empty cell, even when the grid shows it already, as
+     * a recipe can call for an item in several cells
+     */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack stack = slots.get(index).getItem();
         if (index >= CELLS && !stack.isEmpty()) {
-            boolean shown = grid.hasAnyMatching(ghost -> ItemStack.isSameItemSameComponents(ghost, stack));
-            for (int cell = 0; cell < CELLS && !shown; cell++) {
+            for (int cell = 0; cell < CELLS; cell++) {
                 if (grid.getItem(cell).isEmpty()) {
                     setGhost(cell, stack);
                     break;

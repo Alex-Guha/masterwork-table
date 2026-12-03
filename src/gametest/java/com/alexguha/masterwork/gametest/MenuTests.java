@@ -116,7 +116,7 @@ public final class MenuTests {
         helper.assertTrue(ghost(table, 2, Items.GOLD_INGOT) && player.getInventory().getItem(9).getCount() == 7,
             "shift click on an inventory item sets its ghost in the first empty cell and keeps the item");
         menu.clicked(FIRST_INVENTORY_SLOT, 0, ClickType.QUICK_MOVE, player);
-        helper.assertTrue(ghost(table, 3, null), "shift clicking it again doesn't place a second ghost of it");
+        helper.assertTrue(ghost(table, 3, Items.GOLD_INGOT), "shift clicking it again places a second ghost of it: a recipe can call for it twice");
 
         menu.clicked(0, 0, ClickType.CLONE, player);
         menu.clicked(1, 0, ClickType.QUICK_CRAFT, player);

@@ -3,15 +3,12 @@
  */
 package com.alexguha.masterwork.recipe;
 
-import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -79,13 +76,6 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, ItemStack re
         if (ingredients.size() > MAX_INGREDIENTS) {
             return DataResult.error(() -> "A Masterwork recipe takes at most " + MAX_INGREDIENTS
                 + " ingredients, one per cell of the table's grid; this one lists " + ingredients.size());
-        }
-        Set<JsonElement> seen = new HashSet<>();
-        for (CountedIngredient ingredient : ingredients) {
-            JsonElement json = ingredient.ingredientJson();
-            if (!seen.add(json)) {
-                return DataResult.error(() -> "Ingredient " + json + " is listed twice: combine the counts into one entry");
-            }
         }
         return DataResult.success(ingredients);
     }
