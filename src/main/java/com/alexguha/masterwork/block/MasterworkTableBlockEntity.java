@@ -54,10 +54,10 @@ import org.slf4j.Logger;
  */
 public class MasterworkTableBlockEntity extends BlockEntity {
     private static final Logger LOGGER = LogUtils.getLogger();
-    /** How far around the table storage counts: a cube of 33 blocks a side */
+    /** The furthest the config may set the table's reach: a cube of 33 blocks a side */
     public static final int RADIUS = 16;
 
-    /** The table's reach, as the config caps it */
+    /** How far around the table storage counts, as the config sets it (8 by default) */
     public static int radius() {
         return Math.min(RADIUS, MasterworkTable.platform().config().maxRadius());
     }

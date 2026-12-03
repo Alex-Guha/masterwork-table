@@ -56,8 +56,8 @@ public final class NeoForgeConfig implements MasterworkConfig {
                 "Applies at the next /reload or world load.")
             .defineEnum("exclusive_mode", Exclusive.PER_RECIPE);
         maxRadius = builder
-            .comment("How far around the table storage counts, at most, in blocks (a cube; the table reaches 16)")
-            .defineInRange("max_radius", 16, 1, 16);
+            .comment("How far around the table storage counts, in blocks (a cube): 8 by default, up to 16")
+            .defineInRange("max_radius", 8, 1, 16);
         builder.comment("Vanilla recipes the table takes over: the vanilla recipe is removed and the same recipe added to",
             "the table. Applies at the next /reload or world load.").push("conversions");
         for (String name : CONVERSIONS) {

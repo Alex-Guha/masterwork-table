@@ -38,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The table's menu on the server: ghost cells that never take or give a real item, selecting by placing ghosts, and
- * crafting. Each test that crafts runs in a batch of its own: the table draws from 16 blocks around it, further than
+ * crafting. Each test that crafts runs in a batch of its own: the table draws from 8 blocks around it (16 at most), further than
  * the room, and must not find another test's storage. The recipes are in src/gametest/resources.
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests

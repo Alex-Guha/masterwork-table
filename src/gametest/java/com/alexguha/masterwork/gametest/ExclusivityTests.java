@@ -42,8 +42,9 @@ public final class ExclusivityTests {
         helper.assertTrue(Exclusivity.removed().contains(ResourceLocation.parse("minecraft:diamond_sword")),
             "listed for /masterwork exclusive");
         helper.assertTrue(!loaded(recipes, "minecraft:beacon") && loaded(recipes, "masterwork:beacon")
-                && !loaded(recipes, "minecraft:conduit") && loaded(recipes, "masterwork:conduit"),
-            "the conversions on by default, and exclusive: our beacon and conduit, not vanilla's");
+                && !loaded(recipes, "minecraft:conduit") && loaded(recipes, "masterwork:conduit")
+                && !loaded(recipes, "minecraft:mace") && loaded(recipes, "masterwork:mace"),
+            "the conversions on by default, and exclusive: our beacon, conduit and mace, not vanilla's");
         helper.succeed();
     }
 

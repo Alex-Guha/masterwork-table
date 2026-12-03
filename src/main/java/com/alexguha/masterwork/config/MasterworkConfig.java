@@ -8,7 +8,7 @@ import java.util.List;
 /** The mod's settings (each loader keeps them in its own config file; on NeoForge, {@code masterwork-common.toml}) */
 public interface MasterworkConfig {
     /** The vanilla recipes the table takes over (the same recipe, made at the table), each a switch of its own */
-    List<String> CONVERSIONS = List.of("beacon", "conduit");
+    List<String> CONVERSIONS = List.of("beacon", "conduit", "mace");
 
     /** Whether a Masterwork recipe removes the other recipes for its item */
     enum ExclusiveMode {
@@ -25,6 +25,6 @@ public interface MasterworkConfig {
     /** Whether the conversion {@code name} (one of {@link #CONVERSIONS}) is on */
     boolean conversion(String name);
 
-    /** How far around the table storage counts, at most; the table's own reach is 16 */
+    /** How far around the table storage counts: 8 by default, 16 at most */
     int maxRadius();
 }
