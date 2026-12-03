@@ -85,6 +85,9 @@ public final class MenuTests {
     @GameTest(template = ROOM, batch = "ghosts")   // its own batch: it checks that nothing lies on the ground around
     public static void ghostCellsMoveNothing(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        // mock players all stand near the world's origin, where other tests drop items at their feet: this one checks
+        // the ground around itself, so it stands in its own room
+        player.moveTo(helper.absoluteVec(TABLE.east(2).getCenter()));
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(0, new ItemStack(Items.STONE, 10));          // hotbar
