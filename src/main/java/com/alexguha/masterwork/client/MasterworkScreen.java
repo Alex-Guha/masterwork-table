@@ -18,7 +18,6 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.StateSwitchingButton;
@@ -28,6 +27,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -66,8 +66,18 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private static final int TILES_PER_PAGE = 20;
 
     private static final int PANEL_X = MasterworkMenu.PANEL_X;
-    private static final int PANEL_WIDTH = 226;
-    private static final int DETAILS_X = PANEL_X + 92;
+    private static final int PANEL_WIDTH = 248;
+    private static final int DETAILS_X = PANEL_X + 114;
+    /** The Craft and Clear buttons, stacked right of the grid, the size of vanilla's book button */
+    private static final int ACTIONS_X = MasterworkMenu.GRID_X + 3 * 18 + 3;
+    private static final WidgetSprites CRAFT_SPRITES = new WidgetSprites(
+        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/craft"),
+        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/craft_disabled"),
+        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/craft_highlighted"));
+    private static final WidgetSprites CLEAR_SPRITES = new WidgetSprites(
+        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/clear"),
+        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/clear_disabled"),
+        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/clear_highlighted"));
     private static final int DETAILS_Y = 18;
     private static final int DETAILS_WIDTH = 126;
     private static final int INGREDIENT_WIDTH = 63;
@@ -78,8 +88,8 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     /** Whether the book is open: closed at first, as vanilla's, then as the player left it while the game runs */
     private static boolean bookOpen;
 
-    private Button craftButton;
-    private Button clearButton;
+    private ImageButton craftButton;
+    private ImageButton clearButton;
     private ImageButton bookButton;
     /** Whether the book shows in this screen: open, and its button not taken away by a mod that removes recipe books */
     private boolean bookShown;
@@ -116,12 +126,12 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         bookShown = bookOpen && bookButton.visible && children().contains(bookButton);
         leftPos = bookShown ? (width - imageWidth) / 2 : (width - PANEL_WIDTH) / 2 - PANEL_X;
         bookButton.setPosition(leftPos + PANEL_X + 5, topPos + 35);
-        craftButton = addRenderableWidget(Button.builder(Component.translatable("masterwork.menu.craft"),
-                button -> MasterworkTable.platform().sendToServer(new CraftRecipe(menu.containerId)))
-            .bounds(leftPos + MasterworkMenu.GRID_X - 1, topPos + 78, 56, 20).build());
-        clearButton = addRenderableWidget(Button.builder(Component.translatable("masterwork.menu.clear"),
-                button -> select(Optional.empty()))
-            .bounds(leftPos + MasterworkMenu.GRID_X - 1, topPos + 101, 56, 16).build());
+        craftButton = addRenderableWidget(new ImageButton(leftPos + ACTIONS_X, topPos + MasterworkMenu.GRID_Y + 7, 20, 18,
+            CRAFT_SPRITES, button -> MasterworkTable.platform().sendToServer(new CraftRecipe(menu.containerId)),
+            Component.translatable("masterwork.menu.craft")));
+        clearButton = addRenderableWidget(new ImageButton(leftPos + ACTIONS_X, topPos + MasterworkMenu.GRID_Y + 29, 20, 18,
+            CLEAR_SPRITES, button -> select(Optional.empty()), Component.translatable("masterwork.menu.clear")));
+        clearButton.setTooltip(Tooltip.create(Component.translatable("masterwork.menu.clear")));
 
         if (bookShown) {
             initBook(search);
@@ -164,6 +174,15 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
             }
         });
         backButton.initTextureValues(PAGE_BACKWARD_SPRITES);
+        updatePages();
+    }
+
+    /** Keeps the page within the book and shows the arrows that lead somewhere: at once when the book opens, then each tick */
+    private void updatePages() {
+        int pages = pages(listed());
+        page = Math.max(0, Math.min(page, pages - 1));
+        forwardButton.visible = pages > 1 && page < pages - 1;
+        backButton.visible = pages > 1 && page > 0;
     }
 
     private void updateFilterTooltip() {
@@ -253,13 +272,14 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
             why = Component.translatable("masterwork.menu.not_enough");
         }
         craftButton.active = why == null;
-        craftButton.setTooltip(why == null || why.getString().isEmpty() ? null : Tooltip.create(why));
+        MutableComponent craftTooltip = Component.translatable("masterwork.menu.craft");
+        if (why != null && !why.getString().isEmpty()) {
+            craftTooltip.append("\n").append(why.copy().withStyle(ChatFormatting.GRAY));
+        }
+        craftButton.setTooltip(Tooltip.create(craftTooltip));
         clearButton.active = selected.isPresent() || !ghosts().isEmpty();
         if (bookShown) {
-            int pages = pages(listed());
-            page = Math.max(0, Math.min(page, pages - 1));
-            forwardButton.visible = pages > 1 && page < pages - 1;
-            backButton.visible = pages > 1 && page > 0;
+            updatePages();
         }
     }
 
