@@ -39,36 +39,44 @@ public final class Allocation {
         this.draws = draws;
     }
 
-    /** One slot with items in it, and how many of them no ingredient has claimed yet */
-    private static final class Slot {
-        final ItemSource source;
-        final int index;
-        final ItemStack stack;
-        int unclaimed;
+    /**
+     * Every slot with items in the sources, read once: a menu counts all its recipes from one stock. The sources in the
+     * order they are drawn from: the player's inventory first, as {@link SourceScanner} lists them.
+     */
+    public static final class Stock {
+        private final List<ItemSource> sources = new ArrayList<>();
+        private final List<Integer> slots = new ArrayList<>();
+        private final List<ItemStack> stacks = new ArrayList<>();
 
-        Slot(ItemSource source, int index, ItemStack stack) {
-            this.source = source;
-            this.index = index;
-            this.stack = stack;
-            this.unclaimed = stack.getCount();
+        public static Stock of(List<ItemSource> sources) {
+            Stock stock = new Stock();
+            // two sources can show the same stack (both halves of a double chest, a storage controller and its
+            // drawers): a stack already seen is counted once
+            Set<ItemStack> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (ItemSource source : sources) {
+                for (int index = 0; index < source.slots(); index++) {
+                    ItemStack stack = source.peek(index);
+                    if (!stack.isEmpty() && seen.add(stack)) {
+                        stock.sources.add(source);
+                        stock.slots.add(index);
+                        stock.stacks.add(stack);
+                    }
+                }
+            }
+            return stock;
         }
     }
 
-    /** The sources in the order they are drawn from: the player's inventory first, as {@link SourceScanner} lists them */
     public static Allocation of(List<CountedIngredient> ingredients, List<ItemSource> sources) {
-        List<Slot> slots = new ArrayList<>();
-        // two sources can show the same stack (both halves of a double chest, a storage controller and its drawers):
-        // a stack already seen is counted once
-        Set<ItemStack> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (ItemSource source : sources) {
-            for (int index = 0; index < source.slots(); index++) {
-                ItemStack stack = source.peek(index);
-                if (!stack.isEmpty() && seen.add(stack)) {
-                    slots.add(new Slot(source, index, stack));
-                }
-            }
-        }
+        return of(ingredients, Stock.of(sources));
+    }
 
+    public static Allocation of(List<CountedIngredient> ingredients, Stock stock) {
+        // how many items of each slot no ingredient has claimed yet
+        int[] unclaimed = new int[stock.stacks.size()];
+        for (int slot = 0; slot < unclaimed.length; slot++) {
+            unclaimed[slot] = stock.stacks.get(slot).getCount();
+        }
         long[] available = new long[ingredients.size()];
         List<List<Draw>> draws = new ArrayList<>();
         for (int i = 0; i < ingredients.size(); i++) {
@@ -80,15 +88,15 @@ public final class Allocation {
         for (int i : mostSpecificFirst) {
             Ingredient ingredient = ingredients.get(i).ingredient();
             long needed = ingredients.get(i).count();
-            for (Slot slot : slots) {
-                if (slot.unclaimed == 0 || !usable(slot.stack, ingredient)) {
+            for (int slot = 0; slot < unclaimed.length; slot++) {
+                if (unclaimed[slot] == 0 || !usable(stock.stacks.get(slot), ingredient)) {
                     continue;
                 }
-                available[i] += slot.unclaimed;
-                int claimed = (int) Math.min(slot.unclaimed, needed);
+                available[i] += unclaimed[slot];
+                int claimed = (int) Math.min(unclaimed[slot], needed);
                 if (claimed > 0) {
-                    draws.get(i).add(new Draw(slot.source, slot.index, claimed));
-                    slot.unclaimed -= claimed;
+                    draws.get(i).add(new Draw(stock.sources.get(slot), stock.slots.get(slot), claimed));
+                    unclaimed[slot] -= claimed;
                     needed -= claimed;
                 }
             }
