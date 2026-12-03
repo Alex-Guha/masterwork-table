@@ -1,0 +1,157 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.compat.jei;
+
+import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.block.MasterworkBlocks;
+import com.alexguha.masterwork.client.ClientRecipes;
+import com.alexguha.masterwork.client.MasterworkScreen;
+import com.alexguha.masterwork.network.RecipeView;
+import com.alexguha.masterwork.recipe.CountedIngredient;
+import com.alexguha.masterwork.recipe.MasterworkRecipe;
+import java.util.List;
+import java.util.Locale;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+
+/**
+ * The table's recipes in JEI: the ingredients in a 3×3 grid, cell by cell as the table's book lays them out, an arrow
+ * and the result. A count over one is drawn on its cell as the table's menu draws it ("10k"), the exact count in the
+ * tooltip; the slots hold single items, as an item stack can't say 10,000. A recipe with requirements says under the
+ * grid whether the player meets them, as the server last told ({@link ClientRecipes#locked}), and lists them on hover.
+ */
+public class MasterworkCategory implements IRecipeCategory<RecipeHolder<MasterworkRecipe>> {
+    public static final RecipeType<RecipeHolder<MasterworkRecipe>> TYPE =
+        RecipeType.createRecipeHolderType(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "crafting"));
+
+    private static final int GRID = 3 * 18;
+    private static final int RESULT_X = 95;
+    private static final int RESULT_Y = 19;
+    private static final int STATUS_Y = GRID + 4;
+    private static final int WIDTH = 118;
+    private static final int HEIGHT = STATUS_Y + 9;
+
+    private final IDrawable icon;
+
+    public MasterworkCategory(IGuiHelper guiHelper) {
+        icon = guiHelper.createDrawableItemStack(new ItemStack(MasterworkBlocks.TABLE_ITEM.get()));
+    }
+
+    @Override
+    public RecipeType<RecipeHolder<MasterworkRecipe>> getRecipeType() {
+        return TYPE;
+    }
+
+    @Override
+    public Component getTitle() {
+        return Component.translatable("block.masterwork.masterwork_table");
+    }
+
+    @Override
+    public int getWidth() {
+        return WIDTH;
+    }
+
+    @Override
+    public int getHeight() {
+        return HEIGHT;
+    }
+
+    @Override
+    public IDrawable getIcon() {
+        return icon;
+    }
+
+    @Override
+    public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<MasterworkRecipe> recipe, IFocusGroup focuses) {
+        List<CountedIngredient> ingredients = recipe.value().ingredients();
+        for (int cell = 0; cell < 9; cell++) {
+            IRecipeSlotBuilder slot = builder.addInputSlot(cell % 3 * 18 + 1, cell / 3 * 18 + 1).setStandardSlotBackground();
+            if (cell < ingredients.size()) {
+                CountedIngredient ingredient = ingredients.get(cell);
+                slot.addIngredients(ingredient.ingredient());
+                if (ingredient.count() > 1) {
+                    long count = ingredient.count();
+                    slot.setOverlay(new Count(count), 0, 0);
+                    slot.addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("masterwork.jei.needs",
+                        String.format(Locale.ROOT, "%,d", count)).withStyle(ChatFormatting.GRAY)));
+                }
+            }
+        }
+        builder.addOutputSlot(RESULT_X, RESULT_Y).setOutputSlotBackground().addItemStack(recipe.value().result());
+        builder.setShapeless();
+    }
+
+    @Override
+    public void createRecipeExtras(IRecipeExtrasBuilder builder, RecipeHolder<MasterworkRecipe> recipe, IFocusGroup focuses) {
+        builder.addRecipeArrow().setPosition(GRID + 7, RESULT_Y);
+    }
+
+    @Override
+    public void draw(RecipeHolder<MasterworkRecipe> recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX,
+                     double mouseY) {
+        RecipeView view = ClientRecipes.byId(recipe.id()).orElse(null);
+        if (view == null || view.requirements().isEmpty()) {
+            return;
+        }
+        boolean locked = ClientRecipes.locked(recipe.id());
+        Component status = Component.translatable(locked ? "masterwork.jei.locked" : "masterwork.jei.unlocked")
+            .withStyle(locked ? ChatFormatting.RED : ChatFormatting.DARK_GREEN);
+        graphics.drawString(Minecraft.getInstance().font, status, 0, STATUS_Y, 0xFFFFFF, false);
+    }
+
+    @Override
+    public void getTooltip(ITooltipBuilder tooltip, RecipeHolder<MasterworkRecipe> recipe, IRecipeSlotsView slots,
+                           double mouseX, double mouseY) {
+        RecipeView view = ClientRecipes.byId(recipe.id()).orElse(null);
+        if (view == null || view.requirements().isEmpty() || mouseY < STATUS_Y || mouseY >= HEIGHT) {
+            return;
+        }
+        boolean locked = ClientRecipes.locked(recipe.id());
+        tooltip.add(Component.translatable(locked ? "masterwork.menu.requires" : "masterwork.menu.requirements_met")
+            .withStyle(locked ? ChatFormatting.RED : ChatFormatting.GREEN));
+        for (Component requirement : view.requirements()) {
+            tooltip.add(Component.literal("  ").append(requirement).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** An ingredient's count on its slot, where a stack's would be, as the table's menu draws it */
+    private record Count(long count) implements IDrawable {
+        @Override
+        public int getWidth() {
+            return 16;
+        }
+
+        @Override
+        public int getHeight() {
+            return 16;
+        }
+
+        @Override
+        public void draw(GuiGraphics graphics, int x, int y) {
+            Font font = Minecraft.getInstance().font;
+            String text = MasterworkScreen.compact(count);
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 200);
+            graphics.drawString(font, text, x + 17 - font.width(text), y + 9, 0xFFFFFF, true);
+            graphics.pose().popPose();
+        }
+    }
+}

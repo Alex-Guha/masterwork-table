@@ -51,6 +51,11 @@ repositories {
         forRepository { maven("https://maven.ftb.dev/releases") { name = "FTB" } }
         filter { includeGroup("dev.ftb.mods") }
     }
+    // JEI's API
+    exclusiveContent {
+        forRepository { maven("https://maven.blamejared.com") { name = "BlameJared" } }
+        filter { includeGroup("mezz.jei") }
+    }
 }
 
 neoForge {
@@ -108,6 +113,8 @@ dependencies {
     compileOnly("maven.modrinth:open-parties-and-claims:ZekDWLzZ")   // Open Parties and Claims 0.34.1
     compileOnly("dev.ftb.mods:ftb-chunks-neoforge:2101.1.24") { isTransitive = false }
     compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.39") { isTransitive = false }   // FTB Chunks' ChunkDimPos
+    // Recipe viewers (compat.jei): JEI's loader-independent API, the oldest JEI we support
+    compileOnly("mezz.jei:jei-1.21.1-common-api:19.64.0.455")
     // ./gradlew runGameTestServer -PclaimMods: the claim mods in the run, for the claim GameTests (they pass trivially without)
     // FTB Chunks can't run there: it sends its data to the mock players as they join, and NeoForge refuses that (they have
     // no channel), failing every test that makes a player

@@ -27,6 +27,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -539,8 +540,21 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         return slot.getItem();
     }
 
+    /** Where the screen draws, on the screen: the panel, and the book left of it when it shows (for recipe viewers) */
+    public Rect2i shownArea() {
+        return bookShown
+            ? new Rect2i(leftPos, topPos, imageWidth, imageHeight)
+            : new Rect2i(leftPos + PANEL_X, topPos, PANEL_WIDTH, PANEL_HEIGHT);
+    }
+
+    /** Where a cell of the grid is, on the screen (for recipe viewers dropping a ghost in it) */
+    public Rect2i cellArea(int cell) {
+        Slot slot = menu.slots.get(cell);
+        return new Rect2i(leftPos + slot.x, topPos + slot.y, 16, 16);
+    }
+
     /** "999", "9.9k", "100k", "2.1M": what fits on a cell; the tooltip has the exact count */
-    static String compact(long count) {
+    public static String compact(long count) {
         if (count < 1_000) {
             return Long.toString(count);
         }
