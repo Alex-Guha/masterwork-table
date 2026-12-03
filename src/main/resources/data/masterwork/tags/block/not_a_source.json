@@ -909,6 +909,318 @@
     {
       "id": "advanced_ae:quantum_crafter",
       "required": false
+    },
+    {
+      "id": "lightmanscurrency:coin_chest",
+      "required": false
+    },
+    {
+      "id": "numismatics:vendor",
+      "required": false
+    },
+    {
+      "id": "numismatics:creative_vendor",
+      "required": false
+    },
+    {
+      "id": "toms_storage:open_crate",
+      "required": false
+    },
+    {
+      "id": "toms_storage:inventory_connector",
+      "required": false
+    },
+    {
+      "id": "toms_storage:inventory_interface",
+      "required": false
+    },
+    {
+      "id": "toms_storage:inventory_proxy",
+      "required": false
+    },
+    {
+      "id": "storagenetwork:exchange",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:storage_lectern",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:repository_controller",
+      "required": false
+    },
+    {
+      "id": "fxntstorage:storage_controller",
+      "required": false
+    },
+    {
+      "id": "fxntstorage:storage_interface",
+      "required": false
+    },
+    {
+      "id": "fxntstorage:storage_interface_filtered",
+      "required": false
+    },
+    {
+      "id": "create_connected:inventory_bridge",
+      "required": false
+    },
+    {
+      "id": "create_connected:inventory_access_port",
+      "required": false
+    },
+    {
+      "id": "cyclic:ender_controller",
+      "required": false
+    },
+    {
+      "id": "quark:blackstone_furnace",
+      "required": false
+    },
+    {
+      "id": "quark:deepslate_furnace",
+      "required": false
+    },
+    {
+      "id": "quark:feeding_trough",
+      "required": false
+    },
+    {
+      "id": "cyclic:battery",
+      "required": false
+    },
+    {
+      "id": "cyclic:breaker",
+      "required": false
+    },
+    {
+      "id": "cyclic:dropper",
+      "required": false
+    },
+    {
+      "id": "cyclic:fan",
+      "required": false
+    },
+    {
+      "id": "cyclic:fisher",
+      "required": false
+    },
+    {
+      "id": "cyclic:collector_fluid",
+      "required": false
+    },
+    {
+      "id": "cyclic:forester",
+      "required": false
+    },
+    {
+      "id": "cyclic:laser",
+      "required": false
+    },
+    {
+      "id": "cyclic:miner",
+      "required": false
+    },
+    {
+      "id": "cyclic:peat_farm",
+      "required": false
+    },
+    {
+      "id": "cyclic:placer",
+      "required": false
+    },
+    {
+      "id": "cyclic:melter",
+      "required": false
+    },
+    {
+      "id": "cyclic:beacon",
+      "required": false
+    },
+    {
+      "id": "cyclic:computer_shape",
+      "required": false
+    },
+    {
+      "id": "cyclic:sound_player",
+      "required": false
+    },
+    {
+      "id": "cyclic:structure",
+      "required": false
+    },
+    {
+      "id": "cyclic:teleport",
+      "required": false
+    },
+    {
+      "id": "cyclic:wireless_energy",
+      "required": false
+    },
+    {
+      "id": "cyclic:wireless_fluid",
+      "required": false
+    },
+    {
+      "id": "cyclic:wireless_item",
+      "required": false
+    },
+    {
+      "id": "cyclic:wireless_transmitter",
+      "required": false
+    },
+    {
+      "id": "cyclic:magnet_block",
+      "required": false
+    },
+    {
+      "id": "cyclic:hopper",
+      "required": false
+    },
+    {
+      "id": "cyclic:hopper_gold",
+      "required": false
+    },
+    {
+      "id": "cyclic:workbench",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:arcane_pedestal",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:arcane_platform",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:enchanting_apparatus",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:imbuement_chamber",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:scribes_table",
+      "required": false
+    },
+    {
+      "id": "integrateddynamics:squeezer",
+      "required": false
+    },
+    {
+      "id": "integrateddynamics:drying_basin",
+      "required": false
+    },
+    {
+      "id": "integrateddynamics:mechanical_squeezer",
+      "required": false
+    },
+    {
+      "id": "integrateddynamics:mechanical_drying_basin",
+      "required": false
+    },
+    {
+      "id": "integrateddynamics:coal_generator",
+      "required": false
+    },
+    {
+      "id": "supplementaries:cannon",
+      "required": false
+    },
+    {
+      "id": "utilitix:advanced_brewery",
+      "required": false
+    },
+    {
+      "id": "utilitix:crude_furnace",
+      "required": false
+    },
+    {
+      "id": "farmingforblockheads:feeding_trough",
+      "required": false
+    },
+    {
+      "id": "utilitarian:well_behaved_dropper",
+      "required": false
+    },
+    {
+      "id": "create_factory_logistics:jar_packager",
+      "required": false
+    },
+    {
+      "id": "create_connected:brass_chute",
+      "required": false
+    },
+    {
+      "id": "create_currency_shops:coin_drafter",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:white_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:orange_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:magenta_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:light_blue_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:yellow_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:lime_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:pink_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:gray_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:light_gray_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:cyan_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:purple_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:blue_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:brown_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:green_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:red_oven",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:black_oven",
+      "required": false
     }
   ]
 }
