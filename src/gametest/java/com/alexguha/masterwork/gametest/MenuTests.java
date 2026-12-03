@@ -191,6 +191,27 @@ public final class MenuTests {
         });
     }
 
+    @GameTest(template = ROOM, batch = "craft_cells")
+    public static void anItemInSeveralCells(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        ResourceLocation beacon = ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "beacon");
+        Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.GLASS, 4), new ItemStack(Items.OBSIDIAN, 3),
+            new ItemStack(Items.NETHER_STAR));
+        helper.assertTrue(!menu.state(player).craftable().contains(beacon),
+            "the beacon conversion, vanilla's recipe a cell an item: 4 glass are not the 5 it needs");
+        chest.setItem(3, new ItemStack(Items.GLASS));
+        helper.assertTrue(menu.state(player).craftable().contains(beacon), "a fifth glass, in another slot, makes it craftable");
+        menu.select(player, Optional.of(beacon));
+        helper.assertTrue(ghost(table, 0, Items.GLASS) && ghost(table, 3, Items.GLASS) && ghost(table, 4, Items.NETHER_STAR)
+                && ghost(table, 5, Items.GLASS) && ghost(table, 8, Items.OBSIDIAN),
+            "selecting it lays the grid out as vanilla's recipe: glass above and around the star, obsidian below");
+        menu.craft(player);
+        helper.assertTrue(chest.isEmpty(), "every cell took its item: the chest emptied");
+        helper.succeedWhen(() -> helper.assertTrue(player.getInventory().countItem(Items.BEACON) == 1, "the beacon given"));
+    }
+
     @GameTest(template = ROOM, batch = "craft_busy")
     public static void busyTableCraftsOnce(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();

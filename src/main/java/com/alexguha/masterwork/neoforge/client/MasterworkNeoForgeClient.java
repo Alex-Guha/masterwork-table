@@ -18,13 +18,16 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 /** The NeoForge client entry point: loaded on clients only, after the common one */
 @Mod(value = MasterworkTable.MODID, dist = Dist.CLIENT)
 public final class MasterworkNeoForgeClient {
-    public MasterworkNeoForgeClient(IEventBus modEventBus) {
+    public MasterworkNeoForgeClient(IEventBus modEventBus, ModContainer container) {
+        container.registerExtensionPoint(IConfigScreenFactory.class, MasterworkConfigScreen::create);
         MasterworkClient.init(new ClientPlatform() {
             @Override
             public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerScreen(

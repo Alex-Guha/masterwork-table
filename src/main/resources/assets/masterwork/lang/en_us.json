@@ -1,9 +1,7 @@
 {
   "block.masterwork.masterwork_table": "Masterwork Table",
   "container.masterwork.masterwork_table": "Masterwork Table",
-
   "masterwork.table.busy": "The table is still at work",
-
   "masterwork.menu.craft": "Craft",
   "masterwork.menu.craft_result": "Craft %s",
   "masterwork.menu.clear": "Clear",
@@ -14,7 +12,6 @@
   "masterwork.menu.requires": "Requires:",
   "masterwork.menu.requirements_met": "Requirements met:",
   "masterwork.craft.storage_changed": "The storage around the table changed: try again",
-
   "masterwork.requirement.advancement": "Advancement: %s",
   "masterwork.requirement.stat": "%s: %s or more",
   "masterwork.requirement.stat.of": "%s (%s)",
@@ -23,7 +20,25 @@
   "masterwork.requirement.dimension": "In %s",
   "masterwork.requirement.xp_level": "Experience level %s or more",
   "masterwork.requirement.predicate": "A special requirement",
-
+  "masterwork.configuration.title": "Masterwork Table",
+  "masterwork.configuration.section.masterwork.common.toml": "Masterwork Table Settings",
+  "masterwork.configuration.section.masterwork.common.toml.title": "Masterwork Table Settings",
+  "masterwork.configuration.exclusive_mode": "Exclusive Recipes §6*",
+  "masterwork.configuration.exclusive_mode.tooltip": "Whether a Masterwork recipe removes every other recipe for its item, so that the table is the only way to make it.\n\nPer Recipe: as each recipe says (most are exclusive).\nAlways: every Masterwork recipe is.\nNever: Masterwork recipes are extra ways to make their items.\n\n§6* Takes effect when the world is next loaded, or at /reload",
+  "masterwork.configuration.exclusive_mode.never": "Never",
+  "masterwork.configuration.exclusive_mode.per_recipe": "Per Recipe",
+  "masterwork.configuration.exclusive_mode.always": "Always",
+  "masterwork.configuration.max_radius": "Storage Reach",
+  "masterwork.configuration.max_radius.tooltip": "How far from the table, in blocks, chests and other storage count. The table reaches 8 at most.",
+  "masterwork.configuration.conversions": "Vanilla Recipes §6*",
+  "masterwork.configuration.conversions.tooltip": "Vanilla recipes the table takes over: the crafting table's recipe is removed and the same recipe is made at the Masterwork Table.\n\n§6* Takes effect when the world is next loaded, or at /reload",
+  "masterwork.configuration.beacon": "Beacon §6*",
+  "masterwork.configuration.beacon.tooltip": "The beacon is made at the Masterwork Table, not the crafting table.\n\n§6* Takes effect when the world is next loaded, or at /reload",
+  "masterwork.configuration.conduit": "Conduit §6*",
+  "masterwork.configuration.conduit.tooltip": "The conduit is made at the Masterwork Table, not the crafting table.\n\n§6* Takes effect when the world is next loaded, or at /reload",
+  "masterwork.configuration.on_reload": "* Takes effect when the world is next loaded, or at /reload",
+  "masterwork.configuration.on_reload.toast": "Recipe settings take effect when you rejoin the world, or at /reload.",
+  "masterwork.configuration.remote.toast": "These are your own game's settings: this server keeps its own.",
   "dimension.minecraft.overworld": "the Overworld",
   "dimension.minecraft.the_nether": "the Nether",
   "dimension.minecraft.the_end": "the End"

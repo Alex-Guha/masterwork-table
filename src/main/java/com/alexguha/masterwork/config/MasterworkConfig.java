@@ -7,7 +7,7 @@ import java.util.List;
 
 /** The mod's settings (each loader keeps them in its own config file; on NeoForge, {@code masterwork-common.toml}) */
 public interface MasterworkConfig {
-    /** The vanilla recipes the table can take over, each a switch of its own: off, the vanilla game is untouched */
+    /** The vanilla recipes the table takes over (the same recipe, made at the table), each a switch of its own */
     List<String> CONVERSIONS = List.of("beacon", "conduit");
 
     /** Whether a Masterwork recipe removes the other recipes for its item */
