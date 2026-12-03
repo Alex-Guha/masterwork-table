@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Server to the players around a table when a craft starts: what flies from where into which cell of the table's
@@ -46,14 +47,16 @@ public record DrawIn(BlockPos table, int crafter, ItemStack result, List<Flight>
     /**
      * One thing flying in: {@code item} (one item, or a stack, by its count) from a block at {@code from}, or from the
      * crafter ({@code entity} is then the crafter's id and {@code from} where they stood), onto the grid's cell
-     * {@code cell}, 0 to 8.
+     * {@code cell}, 0 to 8. {@code halfBlocks}: how far it comes, in half blocks, measured on the server (where a
+     * table on a ship and a crafter beside it are far apart by their positions, and near as players see them).
      */
-    public record Flight(BlockPos from, int entity, int cell, ItemStack item) {
+    public record Flight(BlockPos from, int entity, int cell, ItemStack item, int halfBlocks) {
         public static final StreamCodec<RegistryFriendlyByteBuf, Flight> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, Flight::from,
             ByteBufCodecs.VAR_INT, Flight::entity,
             ByteBufCodecs.VAR_INT, Flight::cell,
             ItemStack.OPTIONAL_STREAM_CODEC, Flight::item,
+            ByteBufCodecs.VAR_INT, Flight::halfBlocks,
             Flight::new);
     }
 
@@ -92,11 +95,14 @@ public record DrawIn(BlockPos table, int crafter, ItemStack result, List<Flight>
             int count = total < THREE_STACKS_FROM ? 1 : 3;
             for (int i = 0; i < count; i++) {
                 Source source = largestFirst.get(i % largestFirst.size());
+                double distance = source.entity() >= 0
+                    ? Math.sqrt(crafter.distanceToSqr(Vec3.atCenterOf(table)))
+                    : Math.sqrt(source.from().distSqr(table));
                 flights.add(new Flight(source.from(), source.entity(), cells[ingredient],
-                    items.get(source).copyWithCount(shown)));
+                    items.get(source).copyWithCount(shown), (int) (distance * 2)));
             }
         }
-        flights.sort(Comparator.comparingDouble(flight -> flight.from().distSqr(table)));
+        flights.sort(Comparator.comparingInt(Flight::halfBlocks));
         return new DrawIn(table, crafter.getId(), result.copy(), flights);
     }
 
@@ -108,7 +114,7 @@ public record DrawIn(BlockPos table, int crafter, ItemStack result, List<Flight>
 
     /** How long a flight takes to reach the table: about a second from close by, two from the edge of the reach */
     public int travel(Flight flight) {
-        return Mth.clamp(14 + (int) (Math.sqrt(flight.from().distSqr(table)) * 2), 18, 40);
+        return Mth.clamp(14 + flight.halfBlocks(), 18, 40);
     }
 
     /** When the last flight lands, in ticks from the craft */

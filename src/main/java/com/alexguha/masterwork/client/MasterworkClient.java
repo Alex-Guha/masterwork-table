@@ -19,10 +19,17 @@ import net.minecraft.client.Minecraft;
 
 /** The client's side of the mod, loader-independent: a loader's client entry point calls {@link #init} at startup */
 public final class MasterworkClient {
+    private static ClientPlatform platform;
+
     private MasterworkClient() {
     }
 
+    public static ClientPlatform platform() {
+        return platform;
+    }
+
     public static void init(ClientPlatform platform) {
+        MasterworkClient.platform = platform;
         platform.registerScreen(MasterworkMenus.TABLE, MasterworkScreen::new);
         platform.registerBlockEntityRenderer(MasterworkBlocks.TABLE_ENTITY, MasterworkTableRenderer::new);
         platform.destroyParticlesAsFullBlock(MasterworkBlocks.TABLE);

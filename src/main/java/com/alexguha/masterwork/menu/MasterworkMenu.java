@@ -32,6 +32,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -286,7 +287,8 @@ public class MasterworkMenu extends AbstractContainerMenu {
             Optional.of(GlobalPos.of(player.level().dimension(), table.getBlockPos()))));
         player.closeContainer();
         for (ServerPlayer watcher : player.serverLevel().players()) {
-            if (watcher.blockPosition().closerThan(table.getBlockPos(), DRAW_IN_RANGE)) {
+            // by the entity's distance, which Sable measures as players see it when the table is on a ship
+            if (watcher.distanceToSqr(Vec3.atCenterOf(table.getBlockPos())) < DRAW_IN_RANGE * DRAW_IN_RANGE) {
                 MasterworkTable.platform().sendToPlayer(watcher, drawIn);
             }
         }

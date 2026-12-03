@@ -56,6 +56,11 @@ repositories {
         forRepository { maven("https://maven.terraformersmc.com/releases") { name = "TerraformersMC" } }
         filter { includeGroup("dev.emi") }
     }
+    // Sable Companion: Sable's API for mods that only look at ships
+    exclusiveContent {
+        forRepository { maven("https://maven.ryanhcode.dev/releases") { name = "ryanhcode" } }
+        filter { includeGroup("dev.ryanhcode.sable-companion") }
+    }
     // JEI's API
     exclusiveContent {
         forRepository { maven("https://maven.blamejared.com") { name = "BlameJared" } }
@@ -127,6 +132,8 @@ dependencies {
     // Recipe viewers (compat.jei): JEI's loader-independent API, the oldest JEI we support
     compileOnly("mezz.jei:jei-1.21.1-common-api:19.19.0.219")
     compileOnly("dev.emi:emi-neoforge:1.1.24+1.21.1:api")   // EMI 1.1.24 (compat.emi)
+    // Sable's ships (neoforge.client.compat): the companion API Sable bundles, MIT; never in our jar
+    compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0")
     // Recipe scripting (neoforge.compat.kubejs): KubeJS's recipe components, for the grid's cell
     compileOnly("maven.modrinth:kubejs:GDXCpKlp")   // KubeJS 2101.7.2-build.381
     compileOnly("maven.modrinth:rhino:SqkDvOLG")   // Rhino 2101.2.8-build.91

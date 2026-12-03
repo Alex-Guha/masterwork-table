@@ -48,6 +48,12 @@ public class DrawInParticle extends Particle {
 
     private final DrawIn drawIn;
     private final List<Sprite> sprites = new ArrayList<>();
+    /**
+     * Just above the table's top, at the table's own position: on a ship (Sable) far from where it is seen, so every
+     * point drawn is mapped ({@link #seen}); and never this particle's x, y, z, which Sable moves to the ship's world
+     * position once, when it is added
+     */
+    private final Vec3 tableTop;
     private final Vec3 resultStart;
     private final RandomSource clusterRandom = RandomSource.create();
     private int lastLandingSound = -10;
@@ -58,7 +64,8 @@ public class DrawInParticle extends Particle {
         this.hasPhysics = false;
         this.gravity = 0;
         this.lifetime = drawIn.ticks();
-        this.resultStart = new Vec3(x, y + 0.15, z);
+        this.tableTop = Vec3.atCenterOf(drawIn.table()).add(0, 0.5, 0);
+        this.resultStart = tableTop.add(0, 0.15, 0);
         ParticleStatus setting = Minecraft.getInstance().options.particles().get();
         for (int i = 0; i < drawIn.flights().size(); i++) {
             boolean shown = switch (setting) {
@@ -90,7 +97,8 @@ public class DrawInParticle extends Particle {
         boolean landed = sprites.stream().anyMatch(sprite -> sprite.land() == age);
         if (landed && age - lastLandingSound >= 2) {
             lastLandingSound = age;
-            level.playLocalSound(x, y, z, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.15F,
+            Vec3 at = seen(tableTop, 1);
+            level.playLocalSound(at.x, at.y, at.z, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.15F,
                 1.4F + random.nextFloat() * 0.6F, false);
         }
         if (age == lifetime - 1) {
@@ -114,7 +122,8 @@ public class DrawInParticle extends Particle {
                 continue;
             }
             float progress = (time - sprite.launch()) / (sprite.land() - sprite.launch());
-            Vec3 pos = arc(from(sprite.flight(), partialTick), cell(sprite.flight().cell()), sprite, ease(progress));
+            Vec3 pos = arc(from(sprite.flight(), partialTick), seen(cell(sprite.flight().cell()), partialTick), sprite,
+                ease(progress));
             float scale = ITEM_SCALE * (1 - 0.3F * progress);
             draw(pose, buffers, camera0, pos, sprite.flight().item(), scale, time * 12 + sprite.seed() % 360, sprite.seed());
         }
@@ -129,7 +138,7 @@ public class DrawInParticle extends Particle {
             return;
         }
         float rise = Math.min(1, (time - rises) / DrawIn.RISE_TICKS);
-        Vec3 top = resultStart.add(0, 0.5 * ease(rise), 0);
+        Vec3 top = seen(resultStart, partialTick).add(0, 0.5 * ease(rise), 0);
         Vec3 pos = top;
         float flying = (time - rises - DrawIn.RISE_TICKS) / DrawIn.TO_CRAFTER_TICKS;
         Entity crafter = level.getEntity(drawIn.crafter());
@@ -160,7 +169,12 @@ public class DrawInParticle extends Particle {
                 return entity.getPosition(partialTick).add(0, entity.getBbHeight() * 0.5, 0);
             }
         }
-        return Vec3.atCenterOf(flight.from()).add(0, 0.25, 0);
+        return seen(Vec3.atCenterOf(flight.from()).add(0, 0.25, 0), partialTick);
+    }
+
+    /** Where a point of the level is seen this frame: itself, but on a ship where the ship carries it */
+    private static Vec3 seen(Vec3 pos, float partialTick) {
+        return MasterworkClient.platform().seenAt(pos, partialTick);
     }
 
     /** Just above the middle of a cell of the table's top, as the table faces */

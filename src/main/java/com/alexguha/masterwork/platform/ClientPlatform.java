@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.phys.Vec3;
 
 /** What the client's common code needs from the mod loader; the loader's client entry point implements it */
 public interface ClientPlatform {
@@ -27,4 +28,12 @@ public interface ClientPlatform {
 
     /** Breaking {@code block} spawns a full block's particles, whatever its shape ({@link BlockParticles}) */
     void destroyParticlesAsFullBlock(Supplier<? extends Block> block);
+
+    /**
+     * Where a point of the level is seen this frame: the point itself, except on a moving ship (Sable), whose blocks
+     * sit far from where players see them
+     */
+    default Vec3 seenAt(Vec3 pos, float partialTick) {
+        return pos;
+    }
 }
