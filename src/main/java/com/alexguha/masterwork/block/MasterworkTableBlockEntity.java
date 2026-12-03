@@ -7,20 +7,29 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.GridMatch;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.alexguha.masterwork.network.GridState;
+import com.alexguha.masterwork.storage.Allocation;
 import com.alexguha.masterwork.storage.Extraction;
 import com.alexguha.masterwork.storage.ItemSource;
 import com.alexguha.masterwork.storage.PlayerInventorySource;
+import com.alexguha.masterwork.storage.SourceScanner;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
@@ -32,6 +41,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -47,6 +57,8 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     /** How far around the table storage counts: a cube of 17 blocks a side, like a beacon's */
     public static final int RADIUS = 8;
     public static final int CELLS = 9;
+    private static final int GRID_STATE_TICKS = 40;
+    private static final int GRID_STATE_RANGE = 16;
 
     /** The ghosts, one item each. Not a Container of the block entity, so hoppers and pipes never see it. */
     private final SimpleContainer grid = new SimpleContainer(CELLS) {
@@ -72,6 +84,13 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     }
     /** Counts every change, so that each open menu can tell when to send its player the new state */
     private int changes;
+    /** On the server: the cells each nearby player was last told are ready, and when to count them again */
+    private final Map<UUID, Integer> readySent = new HashMap<>();
+    private int gridStateCooldown;
+    private boolean gridStateDue;
+    /** On the client: see {@link #readyCells()} and {@link #lift()} */
+    private int readyCells;
+    private final float[] lift = new float[CELLS];
 
     public MasterworkTableBlockEntity(BlockPos pos, BlockState state) {
         super(MasterworkBlocks.TABLE_ENTITY.get(), pos, state);
@@ -88,6 +107,45 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     private void changed() {
         changes++;
         setChanged();
+        if (level != null && !level.isClientSide) {
+            // the grid and recipe to the players around, for the table's top
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            gridStateDue = true;
+        }
+    }
+
+    /** What players around see of the table: its grid and recipe, never what a craft took or what waits for whom */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        ContainerHelper.saveAllItems(tag, grid.getItems(), registries);
+        if (selected != null) {
+            tag.putString("Recipe", selected.toString());
+        }
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** On the client: the cells whose ingredient the player has enough of, as the server last counted */
+    public int readyCells() {
+        return readyCells;
+    }
+
+    public void setReadyCells(int readyCells) {
+        this.readyCells = readyCells;
+    }
+
+    /** On the client: how far each cell's item has risen, 0 lying on the top to 1 floating, for the renderer to ease */
+    public float[] lift() {
+        return lift;
+    }
+
+    public @Nullable ResourceLocation selectedId() {
+        return selected;
     }
 
     /** The recipe selected, if it still exists (a /reload can remove it) */
@@ -163,6 +221,13 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     /** Every tick on the server: a craft from before the game last stopped is cancelled, one due finishes */
     public void serverTick() {
         if (crafting == null) {
+            // every 2 s, and soon after a change: which cells each player near the table has enough for
+            gridStateCooldown--;
+            if (gridStateCooldown <= 0 || gridStateDue && gridStateCooldown <= GRID_STATE_TICKS - 5) {
+                gridStateCooldown = GRID_STATE_TICKS;
+                gridStateDue = false;
+                sendGridStates();
+            }
             return;
         }
         if (!crafting.session().equals(TableCraft.session(level.getServer()))) {
@@ -170,6 +235,43 @@ public class MasterworkTableBlockEntity extends BlockEntity {
         } else if (level.getGameTime() >= crafting.finishAt()) {
             finishCraft();
         }
+    }
+
+    /** Tells each player within {@link #GRID_STATE_RANGE} which cells they have enough for, when that changed */
+    private void sendGridStates() {
+        List<ServerPlayer> near = ((ServerLevel) level).players().stream()
+            .filter(player -> player.distanceToSqr(worldPosition.getCenter()) < GRID_STATE_RANGE * GRID_STATE_RANGE)
+            .toList();
+        // a player who left is told again when they come back: their client may have dropped the table meanwhile
+        readySent.keySet().retainAll(near.stream().map(ServerPlayer::getUUID).toList());
+        for (ServerPlayer player : near) {
+            int ready = readyCellsFor(player);
+            Integer sent = readySent.put(player.getUUID(), ready);
+            if (sent == null || sent != ready) {
+                MasterworkTable.platform().sendToPlayer(player, new GridState(worldPosition, ready));
+            }
+        }
+    }
+
+    /**
+     * The cells whose ingredient of the selected recipe the player could draw all of (bit {@code n} for cell {@code n}):
+     * the craft's own count, from their point of view; none without a recipe
+     */
+    public int readyCellsFor(ServerPlayer player) {
+        Optional<RecipeHolder<MasterworkRecipe>> selected = selectedRecipe();
+        if (selected.isEmpty()) {
+            return 0;
+        }
+        MasterworkRecipe recipe = selected.get().value();
+        Allocation allocation = Allocation.of(recipe.ingredients(), SourceScanner.scan(player, worldPosition, RADIUS));
+        int[] cells = GridMatch.cells(grid.getItems(), recipe.ingredients());
+        int ready = 0;
+        for (int i = 0; i < cells.length; i++) {
+            if (allocation.available(i) >= recipe.ingredients().get(i).count() && !grid.getItem(cells[i]).isEmpty()) {
+                ready |= 1 << cells[i];
+            }
+        }
+        return ready;
     }
 
     /**
@@ -295,8 +397,9 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        grid.clearContent();
+        Collections.fill(grid.getItems(), ItemStack.EMPTY);   // not clearContent: loading is no change to send anyone
         ContainerHelper.loadAllItems(tag, grid.getItems(), registries);
+        readyCells = 0;   // on the client, a new grid: the server tells again which cells are ready
         selected = tag.contains("Recipe") ? ResourceLocation.tryParse(tag.getString("Recipe")) : null;
         RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
         crafting = tag.contains("Crafting")

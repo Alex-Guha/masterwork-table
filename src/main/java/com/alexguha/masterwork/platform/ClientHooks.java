@@ -4,6 +4,7 @@
 package com.alexguha.masterwork.platform;
 
 import com.alexguha.masterwork.network.DrawIn;
+import com.alexguha.masterwork.network.GridState;
 import com.alexguha.masterwork.network.RecipeList;
 import com.alexguha.masterwork.network.TableState;
 
@@ -23,5 +24,8 @@ public interface ClientHooks {
     }
 
     default void drawInReceived(DrawIn drawIn) {
+    }
+
+    default void gridStateReceived(GridState state) {
     }
 }

@@ -358,4 +358,25 @@ public final class MenuTests {
         helper.assertTrue(advancementDone(helper, player, "opened_table"), "masterwork:opened_table granted the advancement");
         helper.succeed();
     }
+
+    @GameTest(template = ROOM, batch = "ready_cells")
+    public static void readyCellsAndWhatPlayersSee(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MasterworkTableBlockEntity table = table(helper);
+        MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
+        helper.assertTrue(table.readyCellsFor(player) == 0, "no recipe: nothing ready");
+        menu.select(player, Optional.of(recipe(helper, "sword").id()));   // diamonds in cell 0, sticks in cell 1
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().setItem(1, new ItemStack(Items.STICK, 1));
+        helper.assertTrue(table.readyCellsFor(player) == 0b01, "3 of 3 diamonds: cell 0 ready; 1 of 2 sticks: cell 1 not");
+        chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.STICK, 1));
+        helper.assertTrue(table.readyCellsFor(player) == 0b11, "the chest's stick makes 2: both ready");
+        CompoundTag shown = table.getUpdateTag(helper.getLevel().registryAccess());
+        helper.assertTrue(shown.contains("Items") && shown.getString("Recipe").equals("masterwork_test:sword"),
+            "players around get the grid and the recipe");
+        menu.craft(player);
+        helper.assertTrue(table.busy() && !table.getUpdateTag(helper.getLevel().registryAccess()).contains("Crafting"),
+            "but never what a craft took");
+        helper.succeed();
+    }
 }
