@@ -5,12 +5,11 @@
   "masterwork.table.busy": "The table is still at work",
 
   "masterwork.menu.craft": "Craft",
+  "masterwork.menu.craft_result": "Craft %s",
   "masterwork.menu.clear": "Clear",
   "masterwork.menu.no_recipes": "No recipe uses these items",
   "masterwork.menu.locked": "Locked",
-  "masterwork.menu.missing": "Not enough items",
   "masterwork.menu.not_enough": "Not enough items in your inventory and the storage around the table",
-  "masterwork.menu.ready": "Ready",
   "masterwork.menu.have_need": "%s / %s",
   "masterwork.menu.requires": "Requires:",
   "masterwork.menu.requirements_met": "Requirements met:",
