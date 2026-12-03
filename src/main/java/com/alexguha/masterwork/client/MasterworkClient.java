@@ -6,6 +6,7 @@ package com.alexguha.masterwork.client;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.alexguha.masterwork.menu.MasterworkMenus;
+import com.alexguha.masterwork.network.DrawIn;
 import com.alexguha.masterwork.network.RecipeList;
 import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.platform.ClientHooks;
@@ -30,6 +31,14 @@ public final class MasterworkClient {
                 if (Minecraft.getInstance().player != null
                         && Minecraft.getInstance().player.containerMenu instanceof MasterworkMenu menu) {
                     menu.setState(state);
+                }
+            }
+
+            @Override
+            public void drawInReceived(DrawIn drawIn) {
+                Minecraft minecraft = Minecraft.getInstance();
+                if (minecraft.level != null) {
+                    minecraft.particleEngine.add(new DrawInParticle(minecraft.level, drawIn));
                 }
             }
         });
