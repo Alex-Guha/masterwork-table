@@ -13,6 +13,7 @@ import com.alexguha.masterwork.network.PlaceGhost;
 import com.alexguha.masterwork.network.SelectRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import dev.emi.emi.api.EmiDragDropHandler;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
@@ -21,6 +22,7 @@ import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.handler.EmiCraftContext;
 import dev.emi.emi.api.recipe.handler.EmiRecipeHandler;
+import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
 import java.util.ArrayList;
@@ -28,6 +30,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
@@ -56,21 +59,7 @@ public class MasterworkEmiPlugin implements EmiPlugin {
         recipes.forEach(holder -> registry.addRecipe(new MasterworkEmiRecipe(holder)));
 
         registry.addRecipeHandler(MasterworkMenus.TABLE.get(), new Select());
-        registry.addDragDropHandler(MasterworkScreen.class, (screen, ingredient, x, y) -> {
-            List<EmiStack> stacks = ingredient.getEmiStacks();
-            ItemStack item = stacks.isEmpty() ? ItemStack.EMPTY : stacks.get(0).getItemStack();
-            if (item.isEmpty()) {
-                return false;
-            }
-            for (int cell = 0; cell < MasterworkTableBlockEntity.CELLS; cell++) {
-                if (screen.cellArea(cell).contains(x, y)) {
-                    MasterworkTable.platform().sendToServer(
-                        new PlaceGhost(screen.getMenu().containerId, cell, item.copyWithCount(1)));
-                    return true;
-                }
-            }
-            return false;
-        });
+        registry.addDragDropHandler(MasterworkScreen.class, new CellDrop());
         try {
             addBounds(registry);
         } catch (LinkageError e) {
@@ -84,6 +73,46 @@ public class MasterworkEmiPlugin implements EmiPlugin {
             Rect2i area = screen.shownArea();
             return new Bounds(area.getX(), area.getY(), area.getWidth(), area.getHeight());
         });
+    }
+
+    /** An item dragged from EMI's list onto a cell of the grid sets its ghost there; the cells light up meanwhile */
+    private static final class CellDrop implements EmiDragDropHandler<MasterworkScreen> {
+        /** EMI's own colour for drop targets */
+        private static final int TARGET = 0x8822BB33;
+
+        @Override
+        public boolean dropStack(MasterworkScreen screen, EmiIngredient ingredient, int x, int y) {
+            ItemStack item = item(ingredient);
+            if (item.isEmpty()) {
+                return false;
+            }
+            for (int cell = 0; cell < MasterworkTableBlockEntity.CELLS; cell++) {
+                if (screen.cellArea(cell).contains(x, y)) {
+                    MasterworkTable.platform().sendToServer(
+                        new PlaceGhost(screen.getMenu().containerId, cell, item.copyWithCount(1)));
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public void render(MasterworkScreen screen, EmiIngredient dragged, GuiGraphics graphics, int mouseX, int mouseY,
+                           float delta) {
+            if (item(dragged).isEmpty()) {
+                return;
+            }
+            for (int cell = 0; cell < MasterworkTableBlockEntity.CELLS; cell++) {
+                Rect2i area = screen.cellArea(cell);
+                graphics.fill(area.getX(), area.getY(), area.getX() + area.getWidth(), area.getY() + area.getHeight(), TARGET);
+            }
+        }
+
+        /** The item an ingredient from EMI's list stands for, or nothing (a fluid, say) */
+        private static ItemStack item(EmiIngredient ingredient) {
+            List<EmiStack> stacks = ingredient.getEmiStacks();
+            return stacks.isEmpty() ? ItemStack.EMPTY : stacks.get(0).getItemStack();
+        }
     }
 
     /**
@@ -118,8 +147,7 @@ public class MasterworkEmiPlugin implements EmiPlugin {
         public boolean craft(EmiRecipe recipe, EmiCraftContext<MasterworkMenu> context) {
             MasterworkTable.platform().sendToServer(
                 new SelectRecipe(context.getScreenHandler().containerId, Optional.of(recipe.getId())));
-            Minecraft.getInstance().setScreen(context.getScreen());
-            return true;
+            return true;   // EMI goes back to the table's screen itself
         }
     }
 }
