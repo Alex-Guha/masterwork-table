@@ -4,7 +4,6 @@
 
   "masterwork.menu.craft": "Craft",
   "masterwork.menu.clear": "Clear",
-  "masterwork.menu.choose": "Choose a recipe from the list, or place its items in the grid",
   "masterwork.menu.no_recipes": "No recipe uses these items",
   "masterwork.menu.locked": "Locked",
   "masterwork.menu.missing": "Not enough items",

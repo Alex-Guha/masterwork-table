@@ -19,7 +19,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StateSwitchingButton;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
@@ -27,32 +30,62 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * The table's screen, plain for the prototype: the recipe list on the left, the grid of ghosts with the Craft button in
- * the middle, the selected recipe on the right ("have / need" for each ingredient), the player's inventory below.
+ * The table's screen. On the left a recipe book in vanilla's style: a search box, a toggle for craftable recipes only,
+ * and pages of tiles, green when the player can craft the recipe now and red when not. On the right the table's panel:
+ * the grid of ghosts with the Craft button, the selected recipe ("have / need" for each ingredient), and the player's
+ * inventory. The book's art is vanilla's own, read from the game's resources.
  */
 public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
-    private static final int LIST_X = 8;
-    private static final int LIST_Y = 18;
-    private static final int LIST_WIDTH = 92;
-    private static final int ROW_HEIGHT = 18;
-    private static final int ROWS = 6;
-    private static final int DETAILS_X = 168;
+    private static final ResourceLocation BOOK = ResourceLocation.withDefaultNamespace("textures/gui/recipe_book.png");
+    private static final int BOOK_WIDTH = 147;
+    private static final int BOOK_HEIGHT = 166;
+    private static final ResourceLocation TILE_CRAFTABLE = ResourceLocation.withDefaultNamespace("recipe_book/slot_craftable");
+    private static final ResourceLocation TILE_UNCRAFTABLE = ResourceLocation.withDefaultNamespace("recipe_book/slot_uncraftable");
+    private static final WidgetSprites FILTER_SPRITES = new WidgetSprites(
+        ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled"),
+        ResourceLocation.withDefaultNamespace("recipe_book/filter_disabled"),
+        ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled_highlighted"),
+        ResourceLocation.withDefaultNamespace("recipe_book/filter_disabled_highlighted"));
+    private static final WidgetSprites PAGE_FORWARD_SPRITES = new WidgetSprites(
+        ResourceLocation.withDefaultNamespace("recipe_book/page_forward"),
+        ResourceLocation.withDefaultNamespace("recipe_book/page_forward_highlighted"));
+    private static final WidgetSprites PAGE_BACKWARD_SPRITES = new WidgetSprites(
+        ResourceLocation.withDefaultNamespace("recipe_book/page_backward"),
+        ResourceLocation.withDefaultNamespace("recipe_book/page_backward_highlighted"));
+    /** The tiles, as vanilla's book lays them out: 5 across, 4 down, 25 pixels apart */
+    private static final int TILES_X = 11;
+    private static final int TILES_Y = 31;
+    private static final int TILE = 25;
+    private static final int COLUMNS = 5;
+    private static final int TILES_PER_PAGE = 20;
+
+    private static final int PANEL_X = MasterworkMenu.PANEL_X;
+    private static final int PANEL_WIDTH = 204;
+    private static final int DETAILS_X = PANEL_X + 70;
     private static final int DETAILS_Y = 18;
-    private static final int DETAILS_WIDTH = 128;
-    private static final int INGREDIENT_WIDTH = 64;
+    private static final int DETAILS_WIDTH = 126;
+    private static final int INGREDIENT_WIDTH = 63;
     private static final int TEXT = 0x404040;
+
+    /** Whether the book shows craftable recipes only: kept while the game runs, as vanilla's book keeps it */
+    private static boolean craftableOnly;
 
     private Button craftButton;
     private Button clearButton;
-    /** The first recipe shown in the list */
-    private int scroll;
+    private EditBox searchBox;
+    private StateSwitchingButton filterButton;
+    private StateSwitchingButton forwardButton;
+    private StateSwitchingButton backButton;
+    private int page;
 
     public MasterworkScreen(MasterworkMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = 304;
-        imageHeight = 224;
+        imageWidth = PANEL_X + PANEL_WIDTH;
+        imageHeight = 222;
+        titleLabelX = PANEL_X + 8;
         inventoryLabelX = MasterworkMenu.INVENTORY_X;
         inventoryLabelY = MasterworkMenu.INVENTORY_Y - 11;
     }
@@ -65,7 +98,49 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
             .bounds(leftPos + MasterworkMenu.GRID_X - 1, topPos + 78, 56, 20).build());
         clearButton = addRenderableWidget(Button.builder(Component.translatable("masterwork.menu.clear"),
                 button -> select(Optional.empty()))
-            .bounds(leftPos + MasterworkMenu.GRID_X - 1, topPos + 102, 56, 16).build());
+            .bounds(leftPos + MasterworkMenu.GRID_X - 1, topPos + 101, 56, 16).build());
+
+        String search = searchBox == null ? "" : searchBox.getValue();
+        searchBox = addRenderableWidget(new EditBox(font, leftPos + 25, topPos + 13, 81, font.lineHeight + 5,
+            Component.translatable("itemGroup.search")));
+        searchBox.setMaxLength(50);
+        searchBox.setTextColor(0xFFFFFF);
+        searchBox.setValue(search);
+        searchBox.setHint(Component.translatable("gui.recipebook.search_hint")
+            .withStyle(ChatFormatting.ITALIC).withStyle(ChatFormatting.GRAY));
+        searchBox.setResponder(text -> page = 0);
+
+        filterButton = addRenderableWidget(new StateSwitchingButton(leftPos + 110, topPos + 12, 26, 16, craftableOnly) {
+            @Override
+            public void onClick(double mouseX, double mouseY) {
+                craftableOnly = !craftableOnly;
+                setStateTriggered(craftableOnly);
+                page = 0;
+                updateFilterTooltip();
+            }
+        });
+        filterButton.initTextureValues(FILTER_SPRITES);
+        updateFilterTooltip();
+
+        forwardButton = addRenderableWidget(new StateSwitchingButton(leftPos + 93, topPos + 137, 12, 17, false) {
+            @Override
+            public void onClick(double mouseX, double mouseY) {
+                page++;
+            }
+        });
+        forwardButton.initTextureValues(PAGE_FORWARD_SPRITES);
+        backButton = addRenderableWidget(new StateSwitchingButton(leftPos + 38, topPos + 137, 12, 17, true) {
+            @Override
+            public void onClick(double mouseX, double mouseY) {
+                page--;
+            }
+        });
+        backButton.initTextureValues(PAGE_BACKWARD_SPRITES);
+    }
+
+    private void updateFilterTooltip() {
+        filterButton.setTooltip(Tooltip.create(Component.translatable(
+            craftableOnly ? "gui.recipebook.toggleRecipes.craftable" : "gui.recipebook.toggleRecipes.all")));
     }
 
     private void select(Optional<ResourceLocation> recipe) {
@@ -82,6 +157,10 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
 
     private boolean locked(RecipeView recipe) {
         return state().locked().contains(recipe.id());
+    }
+
+    private boolean craftable(RecipeView recipe) {
+        return state().craftable().contains(recipe.id());
     }
 
     /** Whether the player has every ingredient of the selected recipe, as the server last counted */
@@ -109,14 +188,24 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         return ghosts;
     }
 
-    /** The recipes the ghosts placed so far could be part of (all of them with an empty grid), and the selected one */
+    /**
+     * The book's recipes: those the ghosts placed so far could be part of (all of them with an empty grid) whose name
+     * has the search text, craftable ones only when the toggle is on; the selected recipe always
+     */
     private List<RecipeView> listed() {
         List<ItemStack> ghosts = ghosts();
         Optional<ResourceLocation> selected = state().selected();
+        String search = searchBox.getValue().trim().toLowerCase(Locale.ROOT);
         return ClientRecipes.all().stream()
-            .filter(recipe -> ghosts.isEmpty() || selected.equals(Optional.of(recipe.id()))
-                || GridMatch.usesAll(ghosts, recipe.ingredients()))
+            .filter(recipe -> selected.equals(Optional.of(recipe.id()))
+                || (ghosts.isEmpty() || GridMatch.usesAll(ghosts, recipe.ingredients()))
+                    && (search.isEmpty() || recipe.result().getHoverName().getString().toLowerCase(Locale.ROOT).contains(search))
+                    && (!craftableOnly || craftable(recipe)))
             .toList();
+    }
+
+    private int pages(List<RecipeView> recipes) {
+        return Math.max(1, (recipes.size() + TILES_PER_PAGE - 1) / TILES_PER_PAGE);
     }
 
     @Override
@@ -125,16 +214,19 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         Optional<RecipeView> selected = selected();
         Component why = null;
         if (selected.isEmpty()) {
-            why = Component.translatable("masterwork.menu.choose");
+            why = Component.empty();
         } else if (locked(selected.get())) {
             why = Component.translatable("masterwork.menu.locked");
         } else if (!enough(selected.get())) {
             why = Component.translatable("masterwork.menu.not_enough");
         }
         craftButton.active = why == null;
-        craftButton.setTooltip(why == null ? null : Tooltip.create(why));
+        craftButton.setTooltip(why == null || why.getString().isEmpty() ? null : Tooltip.create(why));
         clearButton.active = selected.isPresent() || !ghosts().isEmpty();
-        scroll = Math.max(0, Math.min(scroll, listed().size() - ROWS));
+        int pages = pages(listed());
+        page = Math.max(0, Math.min(page, pages - 1));
+        forwardButton.visible = pages > 1 && page < pages - 1;
+        backButton.visible = pages > 1 && page > 0;
     }
 
     @Override
@@ -151,48 +243,52 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.pose().pushPose();
         graphics.pose().translate(leftPos, topPos, 0);
-        panel(graphics, 0, 0, imageWidth, imageHeight);
+        graphics.blit(BOOK, 0, 0, 1, 1, BOOK_WIDTH, BOOK_HEIGHT);
+        panel(graphics, PANEL_X, 0, PANEL_WIDTH, imageHeight);
         for (Slot slot : menu.slots) {
             sunken(graphics, slot.x - 1, slot.y - 1, 18, 18);
         }
-        renderList(graphics, mouseX - leftPos, mouseY - topPos);
+        renderBook(graphics, mouseX - leftPos, mouseY - topPos);
         renderDetails(graphics);
         graphics.pose().popPose();
     }
 
-    private void renderList(GuiGraphics graphics, int mouseX, int mouseY) {
-        sunken(graphics, LIST_X - 1, LIST_Y - 1, LIST_WIDTH + 2, ROWS * ROW_HEIGHT + 2);
+    private void renderBook(GuiGraphics graphics, int mouseX, int mouseY) {
         List<RecipeView> recipes = listed();
         if (recipes.isEmpty()) {
-            graphics.drawWordWrap(font, Component.translatable("masterwork.menu.no_recipes"), LIST_X + 3, LIST_Y + 3,
-                LIST_WIDTH - 6, 0xE0E0E0);
+            if (!ghosts().isEmpty()) {
+                graphics.drawWordWrap(font, Component.translatable("masterwork.menu.no_recipes"), TILES_X + 2,
+                    TILES_Y + 4, COLUMNS * TILE - 4, 0xE0E0E0);
+            }
             return;
         }
         Optional<ResourceLocation> selected = state().selected();
-        for (int row = 0; row < ROWS && scroll + row < recipes.size(); row++) {
-            RecipeView recipe = recipes.get(scroll + row);
-            int y = LIST_Y + row * ROW_HEIGHT;
-            boolean hovered = mouseX >= LIST_X && mouseX < LIST_X + LIST_WIDTH && mouseY >= y && mouseY < y + ROW_HEIGHT;
-            if (selected.equals(Optional.of(recipe.id()))) {
-                graphics.fill(LIST_X, y, LIST_X + LIST_WIDTH, y + ROW_HEIGHT, 0xFF5A6E9C);
-            } else if (hovered) {
-                graphics.fill(LIST_X, y, LIST_X + LIST_WIDTH, y + ROW_HEIGHT, 0xFFA0A0A0);
-            }
-            graphics.renderItem(recipe.result(), LIST_X + 1, y + 1);
-            String name = font.plainSubstrByWidth(recipe.result().getHoverName().getString(), LIST_WIDTH - 22);
-            graphics.drawString(font, name, LIST_X + 20, y + 5, locked(recipe) ? 0xFF9E9E9E : 0xFFFFFFFF);
+        for (int i = 0; i < TILES_PER_PAGE && page * TILES_PER_PAGE + i < recipes.size(); i++) {
+            RecipeView recipe = recipes.get(page * TILES_PER_PAGE + i);
+            int x = TILES_X + i % COLUMNS * TILE;
+            int y = TILES_Y + i / COLUMNS * TILE;
+            graphics.blitSprite(craftable(recipe) ? TILE_CRAFTABLE : TILE_UNCRAFTABLE, x, y, TILE, TILE);
+            graphics.renderItem(recipe.result(), x + 4, y + 4);
             if (locked(recipe)) {
-                // greyed: what the player works towards, shown but not yet craftable
-                graphics.fill(LIST_X, y, LIST_X + 18, y + ROW_HEIGHT, 0x80303030);
+                // greyed: what the player works towards, shown but not yet theirs to craft
+                graphics.fill(RenderType.guiOverlay(), x + 1, y + 1, x + TILE - 1, y + TILE - 1, 0xA0303030);
             }
+            if (selected.equals(Optional.of(recipe.id()))) {
+                graphics.renderOutline(x, y, TILE, TILE, 0xFFFFFFFF);
+            } else if (mouseX >= x && mouseX < x + TILE && mouseY >= y && mouseY < y + TILE) {
+                graphics.fill(RenderType.guiOverlay(), x + 1, y + 1, x + TILE - 1, y + TILE - 1, 0x40FFFFFF);
+            }
+        }
+        int pages = pages(recipes);
+        if (pages > 1) {
+            String text = (page + 1) + "/" + pages;
+            graphics.drawString(font, text, 73 - font.width(text) / 2, 141, 0xFFFFFFFF, false);
         }
     }
 
     private void renderDetails(GuiGraphics graphics) {
         Optional<RecipeView> selected = selected();
         if (selected.isEmpty()) {
-            graphics.drawWordWrap(font, Component.translatable("masterwork.menu.choose"), DETAILS_X, DETAILS_Y + 4,
-                DETAILS_WIDTH, TEXT);
             return;
         }
         RecipeView recipe = selected.get();
@@ -232,17 +328,23 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         return items[(int) (Util.getMillis() / 1000 % items.length)];
     }
 
-    /** The tooltip for the list, the status line or an ingredient under the mouse (relative to the panel) */
+    /** The book's tile under the mouse (relative to the screen's corner), if any */
+    private Optional<RecipeView> tileAt(int x, int y) {
+        if (x < TILES_X || x >= TILES_X + COLUMNS * TILE || y < TILES_Y || y >= TILES_Y + TILES_PER_PAGE / COLUMNS * TILE) {
+            return Optional.empty();
+        }
+        int index = page * TILES_PER_PAGE + (y - TILES_Y) / TILE * COLUMNS + (x - TILES_X) / TILE;
+        List<RecipeView> recipes = listed();
+        return index < recipes.size() ? Optional.of(recipes.get(index)) : Optional.empty();
+    }
+
+    /** The tooltip for the book, the selected recipe or an ingredient under the mouse (relative to the screen's corner) */
     private List<Component> tooltipAt(int x, int y) {
         List<Component> lines = new ArrayList<>();
-        if (x >= LIST_X && x < LIST_X + LIST_WIDTH && y >= LIST_Y && y < LIST_Y + ROWS * ROW_HEIGHT) {
-            int index = scroll + (y - LIST_Y) / ROW_HEIGHT;
-            List<RecipeView> recipes = listed();
-            if (index < recipes.size()) {
-                RecipeView recipe = recipes.get(index);
-                lines.add(recipe.result().getHoverName());
-                requirementLines(recipe, lines);
-            }
+        Optional<RecipeView> tile = tileAt(x, y);
+        if (tile.isPresent()) {
+            lines.add(tile.get().result().getHoverName());
+            requirementLines(tile.get(), lines);
             return lines;
         }
         Optional<RecipeView> selected = selected();
@@ -286,17 +388,15 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int x = (int) mouseX - leftPos;
-        int y = (int) mouseY - topPos;
-        if (button == 0 && x >= LIST_X && x < LIST_X + LIST_WIDTH && y >= LIST_Y && y < LIST_Y + ROWS * ROW_HEIGHT) {
-            int index = scroll + (y - LIST_Y) / ROW_HEIGHT;
-            List<RecipeView> recipes = listed();
-            if (index < recipes.size()) {
-                ResourceLocation id = recipes.get(index).id();
-                // clicking the selected recipe again deselects it and empties the grid
-                select(state().selected().equals(Optional.of(id)) ? Optional.empty() : Optional.of(id));
-                return true;
-            }
+        if (!searchBox.isMouseOver(mouseX, mouseY)) {
+            searchBox.setFocused(false);
+        }
+        Optional<RecipeView> tile = tileAt((int) mouseX - leftPos, (int) mouseY - topPos);
+        if (button == 0 && tile.isPresent()) {
+            ResourceLocation id = tile.get().id();
+            // clicking the selected recipe again deselects it and empties the grid
+            select(state().selected().equals(Optional.of(id)) ? Optional.empty() : Optional.of(id));
+            return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
@@ -305,11 +405,21 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int x = (int) mouseX - leftPos;
         int y = (int) mouseY - topPos;
-        if (x >= LIST_X && x < LIST_X + LIST_WIDTH && y >= LIST_Y && y < LIST_Y + ROWS * ROW_HEIGHT) {
-            scroll = Math.max(0, Math.min(scroll - (int) Math.signum(scrollY), listed().size() - ROWS));
+        if (x >= 0 && x < BOOK_WIDTH && y >= 0 && y < BOOK_HEIGHT) {
+            page -= (int) Math.signum(scrollY);   // containerTick keeps it within the pages
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    /** While the search box has the focus, every key but Escape is the box's: E types an e rather than closing */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (searchBox.isFocused() && keyCode != GLFW.GLFW_KEY_ESCAPE) {
+            searchBox.keyPressed(keyCode, scanCode, modifiers);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     /** A ghost is drawn faded, like the recipe book's: an item the table will draw, not one in it */
