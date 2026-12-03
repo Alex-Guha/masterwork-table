@@ -4,16 +4,19 @@
 package com.alexguha.masterwork.gametest;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.block.MasterworkTableBlock;
 import com.alexguha.masterwork.network.DrawIn;
 import com.alexguha.masterwork.storage.Extraction;
 import com.alexguha.masterwork.storage.ItemSource;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
@@ -98,6 +101,22 @@ public final class DrawInTests {
         helper.assertTrue(drawIn.flights().get(0).from().equals(TABLE.east(2)) || drawIn.flights().get(0).entity() >= 0,
             "nearest first");
         helper.assertTrue(drawIn.ticks() < 100, "a short show: " + drawIn.ticks() + " ticks");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void gridReadsFromTheFront(GameTestHelper helper) {
+        double near = 2.5 / 16;
+        double far = 13.5 / 16;
+        helper.assertTrue(MasterworkTableBlock.cellCentre(Direction.SOUTH, 0).equals(new Vec3(near, 1, near)),
+            "facing south (seen from the south): cell 0 is the north-west corner, far and left");
+        helper.assertTrue(MasterworkTableBlock.cellCentre(Direction.NORTH, 0).equals(new Vec3(far, 1, far)),
+            "facing north: the south-east corner");
+        helper.assertTrue(MasterworkTableBlock.cellCentre(Direction.WEST, 0).equals(new Vec3(far, 1, near)),
+            "facing west (seen from the west, looking east): the north-east corner");
+        helper.assertTrue(MasterworkTableBlock.cellCentre(Direction.EAST, 2).equals(new Vec3(near, 1, near)),
+            "facing east (seen from the east, looking west, north on the right), cell 2 (far right): the north-west corner");
+        helper.assertTrue(MasterworkTableBlock.cellCentre(Direction.SOUTH, 4).equals(new Vec3(0.5, 1, 0.5)), "cell 4 the middle");
         helper.succeed();
     }
 }

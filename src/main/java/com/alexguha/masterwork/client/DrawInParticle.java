@@ -4,6 +4,7 @@
 package com.alexguha.masterwork.client;
 
 import com.alexguha.masterwork.block.MasterworkBlocks;
+import com.alexguha.masterwork.block.MasterworkTableBlock;
 import com.alexguha.masterwork.network.DrawIn;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -20,6 +21,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -37,8 +39,6 @@ import net.minecraft.world.phys.Vec3;
  * server's own. The show stops if the table goes: breaking it cancels the craft.
  */
 public class DrawInParticle extends Particle {
-    /** The centres of the top's three rows and columns, in sixteenths: between the gold lines of its texture */
-    private static final float[] CELL_CENTRES = {2.5F, 8F, 13.5F};
     private static final float ITEM_SCALE = 0.6F;
     private static final float RESULT_SCALE = 0.9F;
 
@@ -163,10 +163,10 @@ public class DrawInParticle extends Particle {
         return Vec3.atCenterOf(flight.from()).add(0, 0.25, 0);
     }
 
-    /** Just above the middle of a cell of the table's top: cell 0 is the north-west corner, 8 the south-east */
+    /** Just above the middle of a cell of the table's top, as the table faces */
     private Vec3 cell(int cell) {
-        BlockPos table = drawIn.table();
-        return new Vec3(table.getX() + CELL_CENTRES[cell % 3] / 16, table.getY() + 1.1, table.getZ() + CELL_CENTRES[cell / 3] / 16);
+        Direction facing = MasterworkTableBlock.facing(level.getBlockState(drawIn.table()));
+        return Vec3.atLowerCornerOf(drawIn.table()).add(MasterworkTableBlock.cellCentre(facing, cell)).add(0, 0.1, 0);
     }
 
     /** A curve from {@code from} to {@code to}, bowed upwards (more the further it goes) and a little aside */

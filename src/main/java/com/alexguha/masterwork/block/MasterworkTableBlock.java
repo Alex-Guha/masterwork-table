@@ -7,6 +7,7 @@ import com.alexguha.masterwork.advancement.MasterworkTriggers;
 import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -14,13 +15,20 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -43,8 +51,55 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
         box(1, 12, 1, 15, 13, 15),   // under the slab
         box(0, 13, 0, 16, 16, 16));  // slab
 
+    /** Where the table's front faces: towards the player who placed it. The grid on its top reads from the front. */
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** The top's cells are 5.5 pixels apart, centred between the gold lines of its texture */
+    private static final double CELL_STEP = 5.5 / 16;
+
     public MasterworkTableBlock(Properties properties) {
         super(properties);
+        // south: what tables placed before they had a facing keep, their grid as it was
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    /** The front of a table's state; south for anything else */
+    public static Direction facing(BlockState state) {
+        return state.hasProperty(FACING) ? state.getValue(FACING) : Direction.SOUTH;
+    }
+
+    /**
+     * The centre of the grid's cell {@code cell} on the top of a table facing {@code facing}, within the block (0 to 1):
+     * as the menu shows the grid to a player standing at the front, row 0 on the far side and column 0 on the left
+     */
+    public static Vec3 cellCentre(Direction facing, int cell) {
+        Direction away = facing.getOpposite();
+        Direction right = away.getClockWise();
+        int row = cell / 3;
+        int column = cell % 3;
+        return new Vec3(
+            0.5 + (away.getStepX() * (1 - row) + right.getStepX() * (column - 1)) * CELL_STEP,
+            1,
+            0.5 + (away.getStepZ() * (1 - row) + right.getStepZ() * (column - 1)) * CELL_STEP);
     }
 
     @Override

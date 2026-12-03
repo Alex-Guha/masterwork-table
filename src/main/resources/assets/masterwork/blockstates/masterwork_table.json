@@ -1,5 +1,8 @@
 {
   "variants": {
-    "": {"model": "masterwork:block/masterwork_table"}
+    "facing=south": {"model": "masterwork:block/masterwork_table"},
+    "facing=west": {"model": "masterwork:block/masterwork_table", "y": 90},
+    "facing=north": {"model": "masterwork:block/masterwork_table", "y": 180},
+    "facing=east": {"model": "masterwork:block/masterwork_table", "y": 270}
   }
 }
