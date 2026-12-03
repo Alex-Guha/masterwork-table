@@ -78,6 +78,9 @@ public interface Platform {
     /** {@code listener} is called for each player who gets the server's data: at login, and for everyone after /reload */
     void onDataSentToPlayers(Consumer<ServerPlayer> listener);
 
+    /** Whether the mod with this id is loaded: optional integrations load only with their mod */
+    boolean isModLoaded(String modId);
+
     /** Tells other mods that {@code player} crafted {@code result} (NeoForge's ItemCraftedEvent), as a crafting grid does */
     void fireItemCrafted(ServerPlayer player, ItemStack result, Container ingredients);
 }

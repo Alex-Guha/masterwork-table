@@ -4,6 +4,7 @@
 package com.alexguha.masterwork.storage;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.compat.claims.Claims;
 import com.alexguha.masterwork.mixin.BaseContainerBlockEntityAccessor;
 import com.alexguha.masterwork.platform.Platform;
 import java.util.ArrayList;
@@ -101,16 +102,23 @@ public final class SourceScanner {
         return found;
     }
 
-    /** Whether the player could open the block: not under spawn protection, and not locked (a double chest: neither half) */
+    /**
+     * Whether the player could open the block: not under spawn protection, not locked, and not in a claim that keeps
+     * them out. A double chest: both halves, since its storage is one.
+     */
     private static boolean mayOpen(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        if (!level.mayInteract(player, pos) || locked(level, pos)) {
+        if (!mayOpenHalf(player, level, pos)) {
             return false;
         }
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-            return !locked(level, pos.relative(ChestBlock.getConnectedDirection(state)));
+            return mayOpenHalf(player, level, pos.relative(ChestBlock.getConnectedDirection(state)));
         }
         return true;
+    }
+
+    private static boolean mayOpenHalf(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        return level.mayInteract(player, pos) && !locked(level, pos) && Claims.mayUse(player, level, pos);
     }
 
     /**

@@ -1,0 +1,67 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.gametest;
+
+import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.storage.ItemSource;
+import com.alexguha.masterwork.storage.SourceScanner;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import xaero.pac.common.server.api.OpenPACServerAPI;
+import xaero.pac.common.server.claims.api.IServerClaimsManagerAPI;
+
+/**
+ * Storage in someone else's claim doesn't count. These need the claim mod in the run ({@code ./gradlew
+ * runGameTestServer -PclaimMods}); without it they pass at once. Open Parties and Claims only: FTB Chunks can't run in
+ * GameTests (it sends its data to mock players as they join, and NeoForge refuses that).
+ */
+// makeMockServerPlayerInLevel is marked for removal only to say it is for tests
+@SuppressWarnings("removal")
+@GameTestHolder(MasterworkTable.MODID)
+@PrefixGameTestTemplate(false)
+public final class ClaimTests {
+    private static final BlockPos TABLE = new BlockPos(4, 1, 4);
+
+    private ClaimTests() {
+    }
+
+    private static boolean counts(ServerPlayer player, GameTestHelper helper, BlockPos chest) {
+        List<ItemSource> sources = SourceScanner.scan(player, helper.absolutePos(TABLE), 8);
+        return sources.stream().anyMatch(source -> helper.absolutePos(chest).equals(source.pos()));
+    }
+
+    @GameTest(template = "room", batch = "claims_opac")
+    public static void openPartiesAndClaims(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("openpartiesandclaims")) {
+            helper.succeed();
+            return;
+        }
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        BlockPos chest = new BlockPos(2, 1, 2);
+        helper.setBlock(chest, Blocks.CHEST);
+        helper.assertTrue(counts(player, helper, chest), "an unclaimed chest counts");
+
+        IServerClaimsManagerAPI claims = OpenPACServerAPI.get(helper.getLevel().getServer()).getServerClaimsManager();
+        ResourceLocation dimension = helper.getLevel().dimension().location();
+        ChunkPos chunk = new ChunkPos(helper.absolutePos(chest));
+        UUID owner = UUID.randomUUID();
+        claims.claim(dimension, owner, 0, chunk.x, chunk.z, false);
+        helper.assertFalse(counts(player, helper, chest), "in someone else's claim, it doesn't");
+        claims.claim(dimension, player.getUUID(), 0, chunk.x, chunk.z, false);
+        helper.assertTrue(counts(player, helper, chest), "in the player's own claim, it does");
+        claims.unclaim(dimension, chunk.x, chunk.z);
+        helper.assertTrue(counts(player, helper, chest), "unclaimed again, it does");
+        helper.succeed();
+    }
+}

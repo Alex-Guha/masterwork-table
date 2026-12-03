@@ -46,6 +46,11 @@ repositories {
         forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
         filter { includeGroup("maven.modrinth") }
     }
+    // FTB's mods, which are not on Modrinth
+    exclusiveContent {
+        forRepository { maven("https://maven.ftb.dev/releases") { name = "FTB" } }
+        filter { includeGroup("dev.ftb.mods") }
+    }
 }
 
 neoForge {
@@ -99,6 +104,17 @@ dependencies {
     // Other mods: compileOnly for optional compat (mixins into them go through compat.OptionalModMixinPlugin),
     // implementation for a required dependency (also declare it in neoforge.mods.toml). Pin Modrinth version ids:
     // compileOnly("maven.modrinth:<slug>:<version id>")   // <mod> <version>
+    // Claim mods, asked whether a player may use the storage around a table (compat.claims)
+    compileOnly("maven.modrinth:open-parties-and-claims:ZekDWLzZ")   // Open Parties and Claims 0.34.1
+    compileOnly("dev.ftb.mods:ftb-chunks-neoforge:2101.1.24") { isTransitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.39") { isTransitive = false }   // FTB Chunks' ChunkDimPos
+    // ./gradlew runGameTestServer -PclaimMods: the claim mods in the run, for the claim GameTests (they pass trivially without)
+    // FTB Chunks can't run there: it sends its data to the mock players as they join, and NeoForge refuses that (they have
+    // no channel), failing every test that makes a player
+    "gametestCompileOnly"("maven.modrinth:open-parties-and-claims:ZekDWLzZ")
+    if (providers.gradleProperty("claimMods").isPresent) {
+        "gametestRuntimeOnly"("maven.modrinth:open-parties-and-claims:ZekDWLzZ")
+    }
 
     // Unit tests (./gradlew test, part of build): plain JUnit on classes that need no running game
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
