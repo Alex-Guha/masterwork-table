@@ -30,6 +30,95 @@ Not compatible:
 
 <!-- A few paragraphs for players and newcomers: what the mod changes and how, in game terms. -->
 
+## For pack makers
+
+### Recipes
+
+Masterwork recipes are datapack recipes of type `masterwork:crafting`, in `data/<namespace>/recipe/`:
+
+```json
+{
+  "type": "masterwork:crafting",
+  "ingredients": [
+    {}, {"ingredient": {"item": "minecraft:nether_star"}}, {},
+    {"ingredient": {"tag": "c:ingots/iron"}, "count": 10000}
+  ],
+  "result": {"id": "minecraft:beacon"},
+  "requirements": [{"type": "advancement", "advancement": "minecraft:end/kill_dragon"}],
+  "requirements_description": "Free the End first",
+  "exclusive": true
+}
+```
+
+- `ingredients`: the grid's cells in reading order, at most 9. Each is an ingredient with a `count` (1 if left out, up to 2,147,483,647), or `{}` for an empty cell. The cells only lay the recipe out in the table's book and in JEI: players may place the ingredients in any cell. List an item once per cell it should fill, as vanilla's recipes do.
+- `result`: an item stack, components included.
+- `requirements` (optional): all must be met to craft. Recipes that a player doesn't meet yet still show, locked, with the requirements listed.
+  - `{"type": "advancement", "advancement": "minecraft:story/enter_the_end"}`
+  - `{"type": "stat", "stat_type": "minecraft:custom", "stat": "minecraft:play_time", "min": 72000}`
+  - `{"type": "dimension", "dimension": "minecraft:the_nether"}`
+  - `{"type": "xp_level", "min": 30}`
+  - `{"type": "predicate", "predicate": {...}, "description": "Stand in the rain"}`: any entity predicate, as in advancements.
+- `requirements_description` (optional): a text component shown instead of the requirements' own lines.
+- `exclusive` (optional, default `true`): every other recipe that makes the result (crafting, smelting, other mods' machines) is removed when recipes load, so the table is the only way to make it. Set `false` to add the table as one more way. When the result has components, only recipes for exactly that item are removed. `/masterwork exclusive` lists what was removed.
+
+Load conditions work as for any recipe (`neoforge:conditions`). `{"type": "masterwork:config", "conversion": "beacon"}` follows one of the config's conversion switches.
+
+### Config
+
+`config/masterwork-common.toml`, also under the Config button in the Mods list:
+- `exclusive_mode`: `PER_RECIPE` (the default, as each recipe's `exclusive` says), `ALWAYS` or `NEVER`.
+- `max_radius`: how far around the table storage counts, 8 blocks by default, up to 16.
+- `[conversions]`: `beacon`, `conduit` and `mace`, on by default. Each moves that vanilla recipe, unchanged, from the crafting table to the Masterwork Table.
+
+The recipe settings take effect at the next world load or `/reload`.
+
+### Storage
+
+The table draws from the crafting player's inventory first, then from any block around it that holds items and that the player could open themselves (claims from Open Parties and Claims and FTB Chunks included). The block tag `masterwork:not_a_source` lists blocks never drawn from, such as furnaces, storage mods' controllers and machines; add to it in a datapack.
+
+### Advancements
+
+Two triggers:
+- `masterwork:opened_table`, with an optional `player` predicate.
+- `masterwork:crafted_at_table`, with optional `player`, `recipe` (a recipe id) and `item` (an item predicate for the result).
+
+```json
+{
+  "display": {"icon": {"id": "masterwork:masterwork_table"}, "title": "Masterwork", "description": "Open a Masterwork Table"},
+  "criteria": {"opened": {"trigger": "masterwork:opened_table"}}
+}
+```
+
+```json
+{
+  "display": {"icon": {"id": "minecraft:beacon"}, "title": "Earned", "description": "Craft a beacon at the Masterwork Table"},
+  "criteria": {"crafted": {"trigger": "masterwork:crafted_at_table", "conditions": {"item": {"items": "minecraft:beacon"}}}}
+}
+```
+
+### KubeJS and CraftTweaker
+
+KubeJS:
+
+```js
+ServerEvents.recipes(event => {
+  event.recipes.masterwork.crafting('minecraft:beacon', [{}, 'minecraft:nether_star', {}, '10000x #c:ingots/iron'])
+    .requirements([{type: 'advancement', advancement: 'minecraft:end/kill_dragon'}])
+    .exclusive(true)
+})
+```
+
+An empty cell is `{}`, `null` or `''`. KubeJS's filters (`event.remove`, `event.replaceInput`) work on the table's recipes, and exclusivity also removes recipes that scripts add. A `predicate` requirement goes through `.merge({...})` or `event.custom({...})`.
+
+CraftTweaker, with the same JSON as a datapack recipe:
+
+```zenscript
+<recipetype:masterwork:crafting>.addJsonRecipe("beacon", {
+  ingredients: [{ingredient: {item: "minecraft:nether_star"}}, {ingredient: {tag: "c:ingots/iron"}, count: 10000}],
+  result: {id: "minecraft:beacon"}
+});
+```
+
 ## Building from source
 
 You need JDK 21 (Minecraft 1.21.1 and the mod) and JDK 25 (Gradle itself runs on it, for Stonecutter: `gradle/gradle-daemon-jvm.properties`; Gradle finds an installed one, or downloads it), and Python 3.
