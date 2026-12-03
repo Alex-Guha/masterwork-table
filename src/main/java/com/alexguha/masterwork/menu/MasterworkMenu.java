@@ -203,7 +203,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
 
     /** What the player may draw from: their inventory and the storage around the table */
     private Allocation.Stock stock(ServerPlayer player) {
-        return Allocation.Stock.of(SourceScanner.scan(player, table.getBlockPos(), MasterworkTableBlockEntity.RADIUS));
+        return Allocation.Stock.of(SourceScanner.scan(player, table.getBlockPos(), MasterworkTableBlockEntity.radius()));
     }
 
     /** From the recipe list: select a recipe, or none to empty the grid */

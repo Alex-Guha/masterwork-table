@@ -4,49 +4,58 @@
 package com.alexguha.masterwork.neoforge;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.config.MasterworkConfig;
 import com.alexguha.masterwork.platform.Platform;
 import com.alexguha.masterwork.storage.ItemSource;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.EventPriority;
-import net.neoforged.fml.ModList;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 /** {@link Platform} on NeoForge: deferred registers, the mod bus's events and the game bus's. */
@@ -55,11 +64,17 @@ final class NeoForgePlatform implements Platform {
     private final Map<ResourceKey<?>, DeferredRegister<?>> registers = new HashMap<>();
     /** The blocks with an item handler provider, every mod's: known once every mod has registered its providers */
     private Set<Block> blocksWithItems = Set.of();
+    /** The server's resources from the last reload, for {@link #onRecipesLoaded} */
+    private @Nullable ReloadableServerResources serverResources;
     /** Payloads registered during init, handed to NeoForge when it asks for them */
     private final List<Consumer<PayloadRegistrar>> payloads = new ArrayList<>();
 
     NeoForgePlatform(IEventBus modEventBus) {
         this.modEventBus = modEventBus;
+        DeferredRegister<MapCodec<? extends ICondition>> conditions =
+            DeferredRegister.create(NeoForgeRegistries.Keys.CONDITION_CODECS, MasterworkTable.MODID);
+        conditions.register("config", () -> ConfigCondition.CODEC);
+        conditions.register(modEventBus);
         // the lowest priority, so that it runs after every mod has registered its providers
         modEventBus.addListener(EventPriority.LOWEST, RegisterCapabilitiesEvent.class, event ->
             blocksWithItems = BuiltInRegistries.BLOCK.stream()
@@ -104,6 +119,25 @@ final class NeoForgePlatform implements Platform {
     public void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> commands) {
         // the game bus, not the mod bus: the server builds its commands at every start and every /reload
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> commands.accept(event.getDispatcher()));
+    }
+
+    @Override
+    public MasterworkConfig config() {
+        return NeoForgeConfig.INSTANCE;
+    }
+
+    /**
+     * After the server's tags are bound, which follows every reload listener (other mods' and scripts' recipe changes
+     * included) and precedes sending players the recipes; the recipe manager from the reload that led to it
+     */
+    @Override
+    public void onRecipesLoaded(BiConsumer<RecipeManager, RegistryAccess> listener) {
+        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, event -> serverResources = event.getServerResources());
+        NeoForge.EVENT_BUS.addListener(TagsUpdatedEvent.class, event -> {
+            if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD && serverResources != null) {
+                listener.accept(serverResources.getRecipeManager(), event.getRegistryAccess());
+            }
+        });
     }
 
     @Override

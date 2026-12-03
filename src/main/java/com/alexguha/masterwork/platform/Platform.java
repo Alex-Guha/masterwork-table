@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.platform;
 
+import com.alexguha.masterwork.config.MasterworkConfig;
 import com.alexguha.masterwork.storage.ItemSource;
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.function.BiConsumer;
@@ -11,6 +12,7 @@ import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -21,6 +23,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
@@ -77,6 +80,15 @@ public interface Platform {
 
     /** {@code listener} is called for each player who gets the server's data: at login, and for everyone after /reload */
     void onDataSentToPlayers(Consumer<ServerPlayer> listener);
+
+    /** The mod's settings */
+    MasterworkConfig config();
+
+    /**
+     * {@code listener} gets the server's recipes after every load (startup and /reload), once every other mod, pack and
+     * script has had its say, and before players are sent them
+     */
+    void onRecipesLoaded(BiConsumer<RecipeManager, RegistryAccess> listener);
 
     /** Whether the mod with this id is loaded: optional integrations load only with their mod */
     boolean isModLoaded(String modId);

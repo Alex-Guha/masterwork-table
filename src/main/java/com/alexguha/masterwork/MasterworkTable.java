@@ -10,6 +10,7 @@ import com.alexguha.masterwork.menu.MasterworkMenus;
 import com.alexguha.masterwork.network.MasterworkNetwork;
 import com.alexguha.masterwork.platform.ClientHooks;
 import com.alexguha.masterwork.platform.Platform;
+import com.alexguha.masterwork.recipe.Exclusivity;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
@@ -54,6 +55,7 @@ public final class MasterworkTable {
         MasterworkBlocks.register(platform);
         MasterworkRecipes.register(platform);
         MasterworkTriggers.register(platform);
+        platform.onRecipesLoaded((recipes, registries) -> Exclusivity.apply(recipes, registries, platform.config().exclusiveMode()));
         MasterworkMenus.register(platform);
         MasterworkNetwork.register(platform);
         platform.registerCommands(MasterworkCommand::register);

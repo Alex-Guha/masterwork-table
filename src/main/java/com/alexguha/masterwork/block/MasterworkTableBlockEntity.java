@@ -56,6 +56,11 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** How far around the table storage counts: a cube of 17 blocks a side, like a beacon's */
     public static final int RADIUS = 8;
+
+    /** The table's reach, as the config caps it */
+    public static int radius() {
+        return Math.min(RADIUS, MasterworkTable.platform().config().maxRadius());
+    }
     public static final int CELLS = 9;
     private static final int GRID_STATE_TICKS = 40;
     private static final int GRID_STATE_RANGE = 16;
@@ -279,7 +284,7 @@ public class MasterworkTableBlockEntity extends BlockEntity {
             return 0;
         }
         MasterworkRecipe recipe = selected.get().value();
-        Allocation allocation = Allocation.of(recipe.ingredients(), SourceScanner.scan(player, worldPosition, RADIUS));
+        Allocation allocation = Allocation.of(recipe.ingredients(), SourceScanner.scan(player, worldPosition, radius()));
         int[] cells = GridMatch.cells(grid.getItems(), recipe.ingredients());
         int ready = 0;
         for (int i = 0; i < cells.length; i++) {

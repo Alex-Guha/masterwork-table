@@ -4,6 +4,7 @@
 package com.alexguha.masterwork.recipe;
 
 import com.google.gson.JsonElement;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -13,9 +14,9 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,14 +35,17 @@ import net.minecraft.world.level.Level;
  *  "ingredients": [{"ingredient": {"item": "minecraft:diamond"}, "count": 100000}],
  *  "result": {"id": "minecraft:beacon"},
  *  "requirements": [{"type": "advancement", "advancement": "minecraft:end/kill_dragon"}],
- *  "requirements_description": "Free the End first"}
+ *  "requirements_description": "Free the End first",
+ *  "exclusive": true}
  * </pre>
  * {@code requirements} ({@link Requirement}) is optional; {@code requirements_description}, also optional, replaces
- * the lines the requirements would describe themselves with. The table does its own counting and matching, so vanilla's
+ * the lines the requirements would describe themselves with; {@code exclusive}, true unless set false, removes every
+ * other recipe for the result ({@link Exclusivity}). The table does its own counting and matching, so vanilla's
  * crafting methods ({@link #matches}) never match.
  */
 public record MasterworkRecipe(List<CountedIngredient> ingredients, ItemStack result, List<Requirement> requirements,
-                               Optional<Component> requirementsDescription) implements Recipe<RecipeInput> {
+                               Optional<Component> requirementsDescription, boolean exclusive)
+        implements Recipe<RecipeInput> {
     /** One ingredient per cell of the table's 3×3 grid */
     public static final int MAX_INGREDIENTS = 9;
 
@@ -51,7 +55,8 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, ItemStack re
         ItemStack.STRICT_CODEC.fieldOf("result").forGetter(MasterworkRecipe::result),
         Requirement.CODEC.listOf().optionalFieldOf("requirements", List.of()).forGetter(MasterworkRecipe::requirements),
         ComponentSerialization.CODEC.optionalFieldOf("requirements_description")
-            .forGetter(MasterworkRecipe::requirementsDescription)
+            .forGetter(MasterworkRecipe::requirementsDescription),
+        Codec.BOOL.optionalFieldOf("exclusive", true).forGetter(MasterworkRecipe::exclusive)
     ).apply(instance, MasterworkRecipe::new));
 
     /**
@@ -61,7 +66,7 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, ItemStack re
     public static final StreamCodec<RegistryFriendlyByteBuf, MasterworkRecipe> STREAM_CODEC = StreamCodec.composite(
         CountedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), MasterworkRecipe::ingredients,
         ItemStack.STREAM_CODEC, MasterworkRecipe::result,
-        (ingredients, result) -> new MasterworkRecipe(ingredients, result, List.of(), Optional.empty()));
+        (ingredients, result) -> new MasterworkRecipe(ingredients, result, List.of(), Optional.empty(), true));
 
     /**
      * The load errors a pack maker sees in the log, naming what to change. When an entry fails to load, the list

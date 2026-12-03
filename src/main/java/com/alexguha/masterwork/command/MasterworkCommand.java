@@ -3,7 +3,9 @@
  */
 package com.alexguha.masterwork.command;
 
+import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.CountedIngredient;
+import com.alexguha.masterwork.recipe.Exclusivity;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.alexguha.masterwork.recipe.Requirement;
@@ -12,6 +14,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -46,6 +49,7 @@ public final class MasterworkCommand {
         dispatcher.register(Commands.literal("masterwork")
             .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
             .then(Commands.literal("recipes").executes(context -> listRecipes(context.getSource())))
+            .then(Commands.literal("exclusive").executes(context -> listExclusive(context.getSource())))
             .then(Commands.literal("requirements")
                 .then(Commands.argument("recipe", ResourceLocationArgument.id())
                     .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
@@ -79,6 +83,18 @@ public final class MasterworkCommand {
             }
         }
         return recipes.size();
+    }
+
+    /** The recipes the last load removed because a Masterwork recipe makes their item */
+    private static int listExclusive(CommandSourceStack source) {
+        List<ResourceLocation> removed = Exclusivity.removed();
+        String mode = MasterworkTable.platform().config().exclusiveMode().name().toLowerCase(Locale.ROOT);
+        source.sendSuccess(() -> Component.literal(removed.size()
+            + " recipes removed: Masterwork recipes make their items (exclusive_mode " + mode + ")"), false);
+        for (ResourceLocation id : removed) {
+            source.sendSuccess(() -> Component.literal("  " + id), false);
+        }
+        return removed.size();
     }
 
     private static String describe(CountedIngredient ingredient) {

@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [{"type": "masterwork:config", "conversion": "beacon"}],
+  "type": "masterwork:crafting",
+  "ingredients": [
+    {"ingredient": {"item": "minecraft:nether_star"}, "count": 1},
+    {"ingredient": {"item": "minecraft:obsidian"}, "count": 64},
+    {"ingredient": {"item": "minecraft:glass"}, "count": 320}
+  ],
+  "result": {"id": "minecraft:beacon"}
+}
