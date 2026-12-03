@@ -56,11 +56,6 @@ public class MasterworkEmiPlugin implements EmiPlugin {
         recipes.forEach(holder -> registry.addRecipe(new MasterworkEmiRecipe(holder)));
 
         registry.addRecipeHandler(MasterworkMenus.TABLE.get(), new Select());
-        // the screen is as wide as book and panel, and draws only the panel with the book closed
-        registry.addScreenBoundsProvider(MasterworkScreen.class, screen -> {
-            Rect2i area = screen.shownArea();
-            return new Bounds(area.getX(), area.getY(), area.getWidth(), area.getHeight());
-        });
         registry.addDragDropHandler(MasterworkScreen.class, (screen, ingredient, x, y) -> {
             List<EmiStack> stacks = ingredient.getEmiStacks();
             ItemStack item = stacks.isEmpty() ? ItemStack.EMPTY : stacks.get(0).getItemStack();
@@ -75,6 +70,19 @@ public class MasterworkEmiPlugin implements EmiPlugin {
                 }
             }
             return false;
+        });
+        try {
+            addBounds(registry);
+        } catch (LinkageError e) {
+            // EMI before 1.1.23 has no screen bounds providers: it takes the screen's whole width, book space included
+        }
+    }
+
+    /** The screen is as wide as book and panel, and draws only the panel with the book closed */
+    private static void addBounds(EmiRegistry registry) {
+        registry.addScreenBoundsProvider(MasterworkScreen.class, screen -> {
+            Rect2i area = screen.shownArea();
+            return new Bounds(area.getX(), area.getY(), area.getWidth(), area.getHeight());
         });
     }
 
