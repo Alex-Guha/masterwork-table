@@ -9,6 +9,7 @@ import com.alexguha.masterwork.network.CraftRecipe;
 import com.alexguha.masterwork.network.RecipeView;
 import com.alexguha.masterwork.network.SelectRecipe;
 import com.alexguha.masterwork.network.TableState;
+import com.alexguha.masterwork.recipe.CountedIngredient;
 import com.alexguha.masterwork.recipe.GridMatch;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -102,8 +103,14 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private int page;
     /** The selection the book last turned to: a new one turns the book to its page */
     private Optional<ResourceLocation> shownSelection = Optional.empty();
-    /** For each cell of the grid, the selected recipe's ingredient its ghost stands for, or -1 */
-    private int[] ingredientOfCell = new int[9];
+    /**
+     * For each cell of the grid, the ingredient of {@link #cellsRecipe} its ghost stands for, or -1; worked out again
+     * whenever the selection or the grid differs from {@link #cellsRecipe} and {@link #cellsGrid}, which can change
+     * between ticks (the table's state and its grid reach the client separately)
+     */
+    private final int[] ingredientOfCell = new int[9];
+    private @Nullable RecipeView cellsRecipe;
+    private List<ItemStack> cellsGrid = List.of();
     /** The cells this drag has set a ghost in */
     private final Set<Integer> draggedCells = new HashSet<>();
 
@@ -299,20 +306,38 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         Optional<RecipeView> selected = selected();
         craftButton.active = selected.isPresent() && !locked(selected.get()) && enough(selected.get());
         clearButton.active = selected.isPresent() || !ghosts().isEmpty();
+    }
 
-        Arrays.fill(ingredientOfCell, -1);
-        if (selected.isPresent()) {
-            List<ItemStack> grid = new ArrayList<>();
-            for (int cell = 0; cell < 9; cell++) {
-                grid.add(menu.getSlot(cell).getItem());
-            }
-            int[] cells = GridMatch.cells(grid, selected.get().ingredients());
-            for (int i = 0; i < cells.length; i++) {
-                if (!grid.get(cells[i]).isEmpty()) {
-                    ingredientOfCell[cells[i]] = i;
+    /**
+     * The selected recipe's ingredient a cell's ghost stands for, as of now: with {@link #cellsRecipe}, the recipe it
+     * belongs to, or none
+     */
+    private Optional<CountedIngredient> ingredientOf(int cell) {
+        RecipeView selected = selected().orElse(null);
+        List<ItemStack> grid = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            grid.add(menu.getSlot(i).getItem());
+        }
+        if (selected != cellsRecipe || !ItemStack.listMatches(grid, cellsGrid)) {
+            cellsRecipe = selected;
+            cellsGrid = grid.stream().map(ItemStack::copy).toList();
+            Arrays.fill(ingredientOfCell, -1);
+            if (selected != null) {
+                int[] cells = GridMatch.cells(grid, selected.ingredients());
+                for (int i = 0; i < cells.length; i++) {
+                    if (!grid.get(cells[i]).isEmpty()) {
+                        ingredientOfCell[cells[i]] = i;
+                    }
                 }
             }
         }
+        int ingredient = ingredientOfCell[cell];
+        return ingredient < 0 ? Optional.empty() : Optional.of(cellsRecipe.ingredients().get(ingredient));
+    }
+
+    /** The index of a cell's ingredient in the selected recipe, or -1 ({@link #ingredientOf} first) */
+    private int ingredientIndexOf(int cell) {
+        return ingredientOf(cell).isPresent() ? ingredientOfCell[cell] : -1;
     }
 
     /** How many of a cell's ingredient the player can draw, as the server last counted */
@@ -407,11 +432,10 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         if (menu.getCarried().isEmpty() && hoveredSlot instanceof MasterworkMenu.GhostSlot && hoveredSlot.hasItem()) {
             List<Component> lines = new ArrayList<>();
             lines.add(shownGhost(hoveredSlot).getHoverName());
-            int ingredient = ingredientOfCell[hoveredSlot.index];
-            Optional<RecipeView> selected = selected();
-            if (ingredient >= 0 && selected.isPresent()) {
-                long need = selected.get().ingredients().get(ingredient).count();
-                long have = available(ingredient);
+            Optional<CountedIngredient> ingredient = ingredientOf(hoveredSlot.index);
+            if (ingredient.isPresent()) {
+                long need = ingredient.get().count();
+                long have = available(ingredientIndexOf(hoveredSlot.index));
                 lines.add(Component.translatable("masterwork.menu.have_need",
                     String.format(Locale.ROOT, "%,d", have), String.format(Locale.ROOT, "%,d", need))
                     .withStyle(have >= need ? ChatFormatting.GREEN : ChatFormatting.RED));
@@ -496,9 +520,8 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     @Override
     protected void renderSlot(GuiGraphics graphics, Slot slot) {
         if (slot instanceof MasterworkMenu.GhostSlot && slot.hasItem()) {
-            int ingredient = ingredientOfCell[slot.index];
-            Optional<RecipeView> selected = selected();
-            long need = ingredient >= 0 && selected.isPresent() ? selected.get().ingredients().get(ingredient).count() : 0;
+            int ingredient = ingredientIndexOf(slot.index);
+            long need = ingredientOf(slot.index).map(counted -> (long) counted.count()).orElse(0L);
             if (need == 1 && available(ingredient) < 1) {
                 // a single item has no count to turn red: its cell is, under the item, as the recipe book's
                 graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x30FF0000);
@@ -525,10 +548,9 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
      * fit (a tag such as {@code #planks}), each of them in turn, a second each, as the recipe book shows them
      */
     private ItemStack shownGhost(Slot slot) {
-        int ingredient = ingredientOfCell[slot.index];
-        Optional<RecipeView> selected = selected();
-        if (ingredient >= 0 && selected.isPresent()) {
-            ItemStack[] items = selected.get().ingredients().get(ingredient).ingredient().getItems();
+        Optional<CountedIngredient> ingredient = ingredientOf(slot.index);
+        if (ingredient.isPresent()) {
+            ItemStack[] items = ingredient.get().ingredient().getItems();
             if (items.length > 1) {
                 return items[(int) (Util.getMillis() / 1000 % items.length)];
             }
