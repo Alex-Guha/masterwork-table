@@ -499,13 +499,18 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     @Override
     protected void renderSlot(GuiGraphics graphics, Slot slot) {
         if (slot instanceof MasterworkMenu.GhostSlot && slot.hasItem()) {
-            graphics.renderFakeItem(shownGhost(slot), slot.x, slot.y);
-            graphics.fill(RenderType.guiGhostRecipeOverlay(), slot.x, slot.y, slot.x + 16, slot.y + 16, 0x60FFFFFF);
             int ingredient = ingredientOfCell[slot.index];
             Optional<RecipeView> selected = selected();
-            if (ingredient >= 0 && selected.isPresent()) {
+            long need = ingredient >= 0 && selected.isPresent() ? selected.get().ingredients().get(ingredient).count() : 0;
+            if (need == 1 && available(ingredient) < 1) {
+                // a single item has no count to turn red: its cell is, under the item, as the recipe book's
+                graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x30FF0000);
+            }
+            graphics.renderFakeItem(shownGhost(slot), slot.x, slot.y);
+            graphics.fill(RenderType.guiGhostRecipeOverlay(), slot.x, slot.y, slot.x + 16, slot.y + 16, 0x60FFFFFF);
+            if (need > 1) {
                 // what the recipe takes, where a stack shows its count: white when the player has enough, red when not
-                long need = selected.get().ingredients().get(ingredient).count();
+                // (a single item shows none, as a stack of one doesn't)
                 String text = compact(need);
                 graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 200);
