@@ -51,6 +51,11 @@ repositories {
         forRepository { maven("https://maven.ftb.dev/releases") { name = "FTB" } }
         filter { includeGroup("dev.ftb.mods") }
     }
+    // EMI's API
+    exclusiveContent {
+        forRepository { maven("https://maven.terraformersmc.com/releases") { name = "TerraformersMC" } }
+        filter { includeGroup("dev.emi") }
+    }
     // JEI's API
     exclusiveContent {
         forRepository { maven("https://maven.blamejared.com") { name = "BlameJared" } }
@@ -115,6 +120,7 @@ dependencies {
     compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.39") { isTransitive = false }   // FTB Chunks' ChunkDimPos
     // Recipe viewers (compat.jei): JEI's loader-independent API, the oldest JEI we support
     compileOnly("mezz.jei:jei-1.21.1-common-api:19.64.0.455")
+    compileOnly("dev.emi:emi-neoforge:1.1.24+1.21.1:api")   // EMI 1.1.24 (compat.emi)
     // Recipe scripting (neoforge.compat.kubejs): KubeJS's recipe components, for the grid's cell
     compileOnly("maven.modrinth:kubejs:GDXCpKlp")   // KubeJS 2101.7.2-build.381
     compileOnly("maven.modrinth:rhino:SqkDvOLG")   // Rhino 2101.2.8-build.91
