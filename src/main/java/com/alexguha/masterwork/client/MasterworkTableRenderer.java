@@ -3,40 +3,40 @@
  */
 package com.alexguha.masterwork.client;
 
-import com.alexguha.masterwork.MasterworkTable;
+// import com.alexguha.masterwork.MasterworkTable;   // the orbiting lights
 import com.alexguha.masterwork.block.MasterworkTableBlock;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
 import com.alexguha.masterwork.network.RecipeView;
 import com.alexguha.masterwork.recipe.GridMatch;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+// import com.mojang.blaze3d.vertex.VertexConsumer;   // the orbiting lights
 import com.mojang.math.Axis;
 import java.util.Arrays;
 import java.util.Optional;
-import net.minecraft.client.Minecraft;
+// import net.minecraft.client.Minecraft;   // the orbiting lights
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
+// import net.minecraft.client.renderer.LightTexture;   // the orbiting lights
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+// import net.minecraft.client.renderer.RenderType;   // the orbiting lights
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+// import net.minecraft.resources.ResourceLocation;   // the orbiting lights
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
+// import org.joml.Quaternionf;   // the orbiting lights
 
 /**
  * The table's top shows its grid: each ghost lies flat on its cell of the gold grid, and rises to float, turning
  * slowly, while the player looking has enough of its ingredient (as the server counted for them). A cell eases between
- * the two over half a second. During a craft each cell empties as its items land on it. Three small lights orbit
- * the table, each on a helix that winds up and down the table's height as it circles.
+ * the two over half a second. During a craft each cell empties as its items land on it. (Three lights orbiting the
+ * table are written but set aside: the commented code below.)
  */
 public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTableBlockEntity> {
     /** An item a cell wide: a cell is 5 pixels of 16 */
@@ -49,20 +49,23 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
     /** How fast a floating item turns, in degrees a tick */
     private static final float SPIN_PER_TICK = 2;
 
-    private static final ResourceLocation LIGHT =
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "textures/misc/orbit_light.png");
-    private static final int LIGHTS = 3;
-    /** How far from the table's middle the lights circle, and the height they wind through */
-    private static final float ORBIT_RADIUS = 0.8F;
-    private static final float ORBIT_LOW = 0.15F;
-    private static final float ORBIT_HIGH = 1.05F;
-    /** One turn around the table every 4 seconds; up and down once every 2.5 turns */
-    private static final float TURN_PER_TICK = Mth.TWO_PI / 80;
-    private static final float TURNS_PER_WIND = 2.5F;
-    /** The light's size (half its width, in blocks), and its fading trail: points, and ticks between them */
-    private static final float LIGHT_SIZE = 0.07F;
-    private static final int TRAIL = 10;
-    private static final float TRAIL_STEP = 0.8F;
+    // The orbiting lights, set aside for now (the user, 2026-12-03: "maybe later"): three small lights circling the
+    // table, each on a helix winding up and down its height. To bring them back, uncomment these constants, the call
+    // in render, renderLights with quad and vertex, the culling box and the imports.
+    // private static final ResourceLocation LIGHT =
+    //     ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "textures/misc/orbit_light.png");
+    // private static final int LIGHTS = 3;
+    // /** How far from the table's middle the lights circle, and the height they wind through */
+    // private static final float ORBIT_RADIUS = 0.8F;
+    // private static final float ORBIT_LOW = 0.15F;
+    // private static final float ORBIT_HIGH = 1.05F;
+    // /** One turn around the table every 4 seconds; up and down once every 2.5 turns */
+    // private static final float TURN_PER_TICK = Mth.TWO_PI / 80;
+    // private static final float TURNS_PER_WIND = 2.5F;
+    // /** The light's size (half its width, in blocks), and its fading trail: points, and ticks between them */
+    // private static final float LIGHT_SIZE = 0.07F;
+    // private static final int TRAIL = 10;
+    // private static final float TRAIL_STEP = 0.8F;
 
     private final ItemRenderer itemRenderer;
 
@@ -78,7 +81,7 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
             return;
         }
         float time = level.getGameTime() + partialTick;
-        renderLights(table, time, pose, buffers);
+        // renderLights(table, time, pose, buffers);   // the orbiting lights, set aside
         if (table.grid().isEmpty()) {
             return;
         }
@@ -127,42 +130,42 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
         }
     }
 
-    /** The lights, each followed by a trail of fading, shrinking copies of itself along its path */
-    private static void renderLights(MasterworkTableBlockEntity table, float time, PoseStack pose, MultiBufferSource buffers) {
-        VertexConsumer consumer = buffers.getBuffer(RenderType.eyes(LIGHT));
-        Quaternionf facingCamera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
-        long seed = table.getBlockPos().asLong();
-        float start = (seed & 0xFF) / 255F * Mth.TWO_PI;   // tables side by side don't move in step
-        for (int light = 0; light < LIGHTS; light++) {
-            for (int point = TRAIL - 1; point >= 0; point--) {
-                float fade = 1 - point / (float) TRAIL;
-                float angle = start + (time - point * TRAIL_STEP) * TURN_PER_TICK + light * Mth.TWO_PI / LIGHTS;
-                float wind = angle / TURNS_PER_WIND + light * Mth.TWO_PI / LIGHTS;
-                float height = Mth.lerp(0.5F + 0.5F * Mth.sin(wind), ORBIT_LOW, ORBIT_HIGH);
-                pose.pushPose();
-                pose.translate(0.5 + ORBIT_RADIUS * Mth.cos(angle), height, 0.5 + ORBIT_RADIUS * Mth.sin(angle));
-                pose.mulPose(facingCamera);
-                float size = LIGHT_SIZE * (point == 0 ? 1 : 0.35F + 0.45F * fade);
-                // additive: the colour is the brightness, fading along the trail
-                float bright = point == 0 ? 1 : 0.55F * fade * fade;
-                quad(pose.last(), consumer, size, 1.0F * bright, 0.85F * bright, 0.55F * bright);
-                pose.popPose();
-            }
-        }
-    }
-
-    private static void quad(PoseStack.Pose pose, VertexConsumer consumer, float size, float red, float green, float blue) {
-        vertex(pose, consumer, -size, -size, 0, 1, red, green, blue);
-        vertex(pose, consumer, size, -size, 1, 1, red, green, blue);
-        vertex(pose, consumer, size, size, 1, 0, red, green, blue);
-        vertex(pose, consumer, -size, size, 0, 0, red, green, blue);
-    }
-
-    private static void vertex(PoseStack.Pose pose, VertexConsumer consumer, float x, float y, float u, float v,
-                               float red, float green, float blue) {
-        consumer.addVertex(pose, x, y, 0).setColor(red, green, blue, 1.0F).setUv(u, v)
-            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 0, 1);
-    }
+    // /** The lights, each followed by a trail of fading, shrinking copies of itself along its path */
+    // private static void renderLights(MasterworkTableBlockEntity table, float time, PoseStack pose, MultiBufferSource buffers) {
+    //     VertexConsumer consumer = buffers.getBuffer(RenderType.eyes(LIGHT));
+    //     Quaternionf facingCamera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
+    //     long seed = table.getBlockPos().asLong();
+    //     float start = (seed & 0xFF) / 255F * Mth.TWO_PI;   // tables side by side don't move in step
+    //     for (int light = 0; light < LIGHTS; light++) {
+    //         for (int point = TRAIL - 1; point >= 0; point--) {
+    //             float fade = 1 - point / (float) TRAIL;
+    //             float angle = start + (time - point * TRAIL_STEP) * TURN_PER_TICK + light * Mth.TWO_PI / LIGHTS;
+    //             float wind = angle / TURNS_PER_WIND + light * Mth.TWO_PI / LIGHTS;
+    //             float height = Mth.lerp(0.5F + 0.5F * Mth.sin(wind), ORBIT_LOW, ORBIT_HIGH);
+    //             pose.pushPose();
+    //             pose.translate(0.5 + ORBIT_RADIUS * Mth.cos(angle), height, 0.5 + ORBIT_RADIUS * Mth.sin(angle));
+    //             pose.mulPose(facingCamera);
+    //             float size = LIGHT_SIZE * (point == 0 ? 1 : 0.35F + 0.45F * fade);
+    //             // additive: the colour is the brightness, fading along the trail
+    //             float bright = point == 0 ? 1 : 0.55F * fade * fade;
+    //             quad(pose.last(), consumer, size, 1.0F * bright, 0.85F * bright, 0.55F * bright);
+    //             pose.popPose();
+    //         }
+    //     }
+    // }
+    //
+    // private static void quad(PoseStack.Pose pose, VertexConsumer consumer, float size, float red, float green, float blue) {
+    //     vertex(pose, consumer, -size, -size, 0, 1, red, green, blue);
+    //     vertex(pose, consumer, size, -size, 1, 1, red, green, blue);
+    //     vertex(pose, consumer, size, size, 1, 0, red, green, blue);
+    //     vertex(pose, consumer, -size, size, 0, 0, red, green, blue);
+    // }
+    //
+    // private static void vertex(PoseStack.Pose pose, VertexConsumer consumer, float x, float y, float u, float v,
+    //                            float red, float green, float blue) {
+    //     consumer.addVertex(pose, x, y, 0).setColor(red, green, blue, 1.0F).setUv(u, v)
+    //         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 0, 1);
+    // }
 
     private static float ease(float t) {
         return t * t * (3 - 2 * t);
@@ -192,12 +195,9 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
         return ghost;
     }
 
-    /**
-     * Floating items rise above the block, and the lights circle around it: NeoForge's culling box, without
-     * {@code @Override} for loaders without it
-     */
+    /** Floating items rise above the block: NeoForge's culling box, without {@code @Override} for loaders without it */
     public AABB getRenderBoundingBox(MasterworkTableBlockEntity table) {
-        return new AABB(table.getBlockPos()).inflate(ORBIT_RADIUS + LIGHT_SIZE, 0, ORBIT_RADIUS + LIGHT_SIZE)
-            .expandTowards(0, 0.5, 0);
+        // with the orbiting lights: .inflate(ORBIT_RADIUS + LIGHT_SIZE, 0, ORBIT_RADIUS + LIGHT_SIZE) before expandTowards
+        return new AABB(table.getBlockPos()).expandTowards(0, 0.5, 0);
     }
 }
