@@ -4,6 +4,9 @@
 package com.alexguha.masterwork.platform;
 
 import java.util.function.Supplier;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
@@ -15,4 +18,8 @@ public interface ClientPlatform {
     /** Opens {@code screen} for menus of {@code type}, once the menu type is registered */
     <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerScreen(
         Supplier<MenuType<M>> type, MenuScreens.ScreenConstructor<M, S> screen);
+
+    /** Draws block entities of {@code type} with the renderer {@code provider} makes, once the type is registered */
+    <T extends BlockEntity> void registerBlockEntityRenderer(Supplier<BlockEntityType<T>> type,
+                                                             BlockEntityRendererProvider<T> provider);
 }

@@ -4,9 +4,12 @@
 package com.alexguha.masterwork.client;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.block.MasterworkBlocks;
+import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
 import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.alexguha.masterwork.menu.MasterworkMenus;
 import com.alexguha.masterwork.network.DrawIn;
+import com.alexguha.masterwork.network.GridState;
 import com.alexguha.masterwork.network.RecipeList;
 import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.platform.ClientHooks;
@@ -20,6 +23,7 @@ public final class MasterworkClient {
 
     public static void init(ClientPlatform platform) {
         platform.registerScreen(MasterworkMenus.TABLE, MasterworkScreen::new);
+        platform.registerBlockEntityRenderer(MasterworkBlocks.TABLE_ENTITY, MasterworkTableRenderer::new);
         MasterworkTable.setClientHooks(new ClientHooks() {
             @Override
             public void recipesReceived(RecipeList recipes) {
@@ -39,6 +43,16 @@ public final class MasterworkClient {
                 Minecraft minecraft = Minecraft.getInstance();
                 if (minecraft.level != null) {
                     minecraft.particleEngine.add(new DrawInParticle(minecraft.level, drawIn));
+                    ClientDrawIns.started(minecraft.level, drawIn);
+                }
+            }
+
+            @Override
+            public void gridStateReceived(GridState state) {
+                Minecraft minecraft = Minecraft.getInstance();
+                if (minecraft.level != null
+                        && minecraft.level.getBlockEntity(state.table()) instanceof MasterworkTableBlockEntity table) {
+                    table.setReadyCells(state.readyCells());
                 }
             }
         });

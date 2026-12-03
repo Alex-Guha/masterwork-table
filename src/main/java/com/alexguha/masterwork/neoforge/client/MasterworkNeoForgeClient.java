@@ -7,6 +7,10 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.client.MasterworkClient;
 import com.alexguha.masterwork.platform.ClientPlatform;
 import java.util.function.Supplier;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
@@ -26,6 +30,13 @@ public final class MasterworkNeoForgeClient {
             public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerScreen(
                     Supplier<MenuType<M>> type, MenuScreens.ScreenConstructor<M, S> screen) {
                 modEventBus.addListener(RegisterMenuScreensEvent.class, event -> event.register(type.get(), screen));
+            }
+
+            @Override
+            public <T extends BlockEntity> void registerBlockEntityRenderer(Supplier<BlockEntityType<T>> type,
+                                                                            BlockEntityRendererProvider<T> provider) {
+                modEventBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
+                    event -> event.registerBlockEntityRenderer(type.get(), provider));
             }
         });
     }

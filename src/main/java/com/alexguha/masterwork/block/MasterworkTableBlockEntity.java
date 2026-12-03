@@ -91,6 +91,7 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     /** On the client: see {@link #readyCells()} and {@link #lift()} */
     private int readyCells;
     private final float[] lift = new float[CELLS];
+    private float liftTime;
 
     public MasterworkTableBlockEntity(BlockPos pos, BlockState state) {
         super(MasterworkBlocks.TABLE_ENTITY.get(), pos, state);
@@ -142,6 +143,15 @@ public class MasterworkTableBlockEntity extends BlockEntity {
     /** On the client: how far each cell's item has risen, 0 lying on the top to 1 floating, for the renderer to ease */
     public float[] lift() {
         return lift;
+    }
+
+    /** On the client: the time {@link #lift()} was last moved, in ticks; the renderer's, kept per table */
+    public float liftTime() {
+        return liftTime;
+    }
+
+    public void setLiftTime(float liftTime) {
+        this.liftTime = liftTime;
     }
 
     public @Nullable ResourceLocation selectedId() {
