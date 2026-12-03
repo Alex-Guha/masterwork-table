@@ -201,6 +201,714 @@
     {
       "id": "create:black_postbox",
       "required": false
+    },
+    {
+      "id": "ironfurnaces:iron_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:gold_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:diamond_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:emerald_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:obsidian_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:crystal_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:netherite_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:copper_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:silver_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:million_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:allthemodium_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:vibranium_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:unobtainium_furnace",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:heater",
+      "required": false
+    },
+    {
+      "id": "jumbofurnace:jumbo_furnace",
+      "required": false
+    },
+    {
+      "id": "ae2:inscriber",
+      "required": false
+    },
+    {
+      "id": "ae2:molecular_assembler",
+      "required": false
+    },
+    {
+      "id": "ae2:vibration_chamber",
+      "required": false
+    },
+    {
+      "id": "ae2:charger",
+      "required": false
+    },
+    {
+      "id": "ae2:drive",
+      "required": false
+    },
+    {
+      "id": "ae2:chest",
+      "required": false
+    },
+    {
+      "id": "ae2:io_port",
+      "required": false
+    },
+    {
+      "id": "ae2:condenser",
+      "required": false
+    },
+    {
+      "id": "ae2:spatial_io_port",
+      "required": false
+    },
+    {
+      "id": "ae2:wireless_access_point",
+      "required": false
+    },
+    {
+      "id": "ae2:quantum_ring",
+      "required": false
+    },
+    {
+      "id": "ae2:quantum_link",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:disk_drive",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:disk_interface",
+      "required": false
+    },
+    {
+      "id": "powah:furnator_starter",
+      "required": false
+    },
+    {
+      "id": "powah:furnator_basic",
+      "required": false
+    },
+    {
+      "id": "powah:furnator_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:furnator_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:furnator_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:furnator_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:furnator_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:magmator_starter",
+      "required": false
+    },
+    {
+      "id": "powah:magmator_basic",
+      "required": false
+    },
+    {
+      "id": "powah:magmator_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:magmator_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:magmator_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:magmator_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:magmator_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:thermo_generator_starter",
+      "required": false
+    },
+    {
+      "id": "powah:thermo_generator_basic",
+      "required": false
+    },
+    {
+      "id": "powah:thermo_generator_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:thermo_generator_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:thermo_generator_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:thermo_generator_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:thermo_generator_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:reactor_starter",
+      "required": false
+    },
+    {
+      "id": "powah:reactor_basic",
+      "required": false
+    },
+    {
+      "id": "powah:reactor_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:reactor_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:reactor_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:reactor_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:reactor_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:solar_panel_starter",
+      "required": false
+    },
+    {
+      "id": "powah:solar_panel_basic",
+      "required": false
+    },
+    {
+      "id": "powah:solar_panel_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:solar_panel_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:solar_panel_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:solar_panel_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:solar_panel_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_starter",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_basic",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:energy_discharger_starter",
+      "required": false
+    },
+    {
+      "id": "powah:energy_discharger_basic",
+      "required": false
+    },
+    {
+      "id": "powah:energy_discharger_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:energy_discharger_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:energy_discharger_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:energy_discharger_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:energy_discharger_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:player_transmitter_starter",
+      "required": false
+    },
+    {
+      "id": "powah:player_transmitter_basic",
+      "required": false
+    },
+    {
+      "id": "powah:player_transmitter_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:player_transmitter_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:player_transmitter_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:player_transmitter_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:player_transmitter_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_starter",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_basic",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:ender_gate_starter",
+      "required": false
+    },
+    {
+      "id": "powah:ender_gate_basic",
+      "required": false
+    },
+    {
+      "id": "powah:ender_gate_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:ender_gate_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:ender_gate_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:ender_gate_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:ender_gate_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_creative",
+      "required": false
+    },
+    {
+      "id": "powah:energizing_orb",
+      "required": false
+    },
+    {
+      "id": "chicken_roost:roost",
+      "required": false
+    },
+    {
+      "id": "chicken_roost:breeder",
+      "required": false
+    },
+    {
+      "id": "chicken_roost:trainer",
+      "required": false
+    },
+    {
+      "id": "chicken_roost:soul_extractor",
+      "required": false
+    },
+    {
+      "id": "chicken_roost:feeder",
+      "required": false
+    },
+    {
+      "id": "apotheosis:reforging_table",
+      "required": false
+    },
+    {
+      "id": "apotheosis:simple_reforging_table",
+      "required": false
+    },
+    {
+      "id": "apotheosis:augmenting_table",
+      "required": false
+    },
+    {
+      "id": "hostilenetworks:data_center_io_port",
+      "required": false
+    },
+    {
+      "id": "malum:spirit_altar",
+      "required": false
+    },
+    {
+      "id": "malum:spirit_crucible",
+      "required": false
+    },
+    {
+      "id": "malum:spirit_catalyzer",
+      "required": false
+    },
+    {
+      "id": "malum:repair_pylon",
+      "required": false
+    },
+    {
+      "id": "malum:runewood_item_stand",
+      "required": false
+    },
+    {
+      "id": "malum:runewood_item_pedestal",
+      "required": false
+    },
+    {
+      "id": "malum:soulwood_item_stand",
+      "required": false
+    },
+    {
+      "id": "malum:soulwood_item_pedestal",
+      "required": false
+    },
+    {
+      "id": "malum:tainted_rock_item_stand",
+      "required": false
+    },
+    {
+      "id": "malum:tainted_rock_item_pedestal",
+      "required": false
+    },
+    {
+      "id": "malum:twisted_rock_item_stand",
+      "required": false
+    },
+    {
+      "id": "malum:twisted_rock_item_pedestal",
+      "required": false
+    },
+    {
+      "id": "malum:gilded_runewood_item_stand",
+      "required": false
+    },
+    {
+      "id": "malum:gilded_runewood_item_pedestal",
+      "required": false
+    },
+    {
+      "id": "malum:ornate_soulwood_item_stand",
+      "required": false
+    },
+    {
+      "id": "malum:ornate_soulwood_item_pedestal",
+      "required": false
+    },
+    {
+      "id": "occultism:sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:dark_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:golden_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:dark_golden_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:copper_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:dark_copper_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:silver_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:dark_silver_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:iesnium_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:dark_iesnium_sacrificial_bowl",
+      "required": false
+    },
+    {
+      "id": "occultism:dimensional_mineshaft",
+      "required": false
+    },
+    {
+      "id": "occultism:dimensional_battlefield",
+      "required": false
+    },
+    {
+      "id": "occultism:entity_wormhole",
+      "required": false
+    },
+    {
+      "id": "occultism:entity_wormhole_dark",
+      "required": false
+    },
+    {
+      "id": "occultism:stable_wormhole",
+      "required": false
+    },
+    {
+      "id": "occultism:stable_wormhole_dark",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:cutting_board",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:cooking_pot",
+      "required": false
+    },
+    {
+      "id": "modularrouters:modular_router",
+      "required": false
+    },
+    {
+      "id": "mob_grinding_utils:entity_spawner",
+      "required": false
+    },
+    {
+      "id": "mob_grinding_utils:absorption_hopper",
+      "required": false
+    },
+    {
+      "id": "simpletomb:grave_simple",
+      "required": false
+    },
+    {
+      "id": "simpletomb:grave_normal",
+      "required": false
+    },
+    {
+      "id": "simpletomb:grave_cross",
+      "required": false
+    },
+    {
+      "id": "simpletomb:tombstone",
+      "required": false
+    },
+    {
+      "id": "entangled:block",
+      "required": false
+    },
+    {
+      "id": "tesseract:tesseract",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:white_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:orange_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:magenta_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:yellow_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:lime_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:pink_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:gray_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:light_gray_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:cyan_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:purple_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:blue_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:brown_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:green_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:red_disk_interface",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:black_disk_interface",
+      "required": false
+    },
+    {
+      "id": "extendedae:ex_drive",
+      "required": false
+    },
+    {
+      "id": "extendedae:ex_io_port",
+      "required": false
+    },
+    {
+      "id": "extendedae:ex_inscriber",
+      "required": false
+    },
+    {
+      "id": "extendedae:ex_charger",
+      "required": false
+    },
+    {
+      "id": "extendedae:ex_molecular_assembler",
+      "required": false
+    },
+    {
+      "id": "extendedae:crystal_assembler",
+      "required": false
+    },
+    {
+      "id": "extendedae:circuit_cutter",
+      "required": false
+    },
+    {
+      "id": "advanced_ae:reaction_chamber",
+      "required": false
+    },
+    {
+      "id": "advanced_ae:quantum_crafter",
+      "required": false
     }
   ]
 }
