@@ -1,0 +1,1 @@
+{"criteria": {"crafted": {"trigger": "masterwork:crafted_at_table", "conditions": {"item": {"items": "minecraft:cake"}}}}}

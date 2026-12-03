@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
@@ -76,6 +78,12 @@ public final class MenuTests {
         MasterworkTableBlockEntity copy = new MasterworkTableBlockEntity(table.getBlockPos(), table.getBlockState());
         copy.loadWithComponents(tag, helper.getLevel().registryAccess());
         return copy;
+    }
+
+    private static boolean advancementDone(GameTestHelper helper, ServerPlayer player, String name) {
+        AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements()
+            .get(ResourceLocation.fromNamespaceAndPath("masterwork_test", name));
+        return player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
     private static boolean ghost(MasterworkTableBlockEntity table, int cell, Item item) {
@@ -178,6 +186,8 @@ public final class MenuTests {
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "the sword in the inventory");
             helper.assertTrue(!table.busy() && table.selectedRecipe().isEmpty() && table.grid().isEmpty(), "the table cleared");
             helper.assertTrue(player.getStats().getValue(Stats.ITEM_CRAFTED.get(Items.DIAMOND_SWORD)) == 1, "counted as crafted");
+            helper.assertTrue(advancementDone(helper, player, "crafted_sword") && !advancementDone(helper, player, "crafted_cake"),
+                "masterwork:crafted_at_table granted the sword's advancement, by recipe and item, and not the cake's");
         });
     }
 
@@ -334,6 +344,18 @@ public final class MenuTests {
         helper.assertTrue(Set.copyOf(state.craftable()).equals(Set.of(recipe(helper, "sword").id(), recipe(helper, "twin_a").id())),
             "the sword from the chest and twin_a from the inventory craftable; twin_b, 9 of each, not; the locked recipe not"
                 + " although its dirt is there");
+        helper.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = "opened")
+    public static void openingTheTableTriggers(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        table(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+        helper.assertFalse(advancementDone(helper, player, "opened_table"), "not yet opened");
+        helper.useBlock(TABLE, player);
+        helper.assertTrue(player.containerMenu instanceof MasterworkMenu, "the menu opened, stone in hand");
+        helper.assertTrue(advancementDone(helper, player, "opened_table"), "masterwork:opened_table granted the advancement");
         helper.succeed();
     }
 }

@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork;
 
+import com.alexguha.masterwork.advancement.MasterworkTriggers;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.command.MasterworkCommand;
 import com.alexguha.masterwork.menu.MasterworkMenus;
@@ -52,6 +53,7 @@ public final class MasterworkTable {
         MasterworkTable.platform = platform;
         MasterworkBlocks.register(platform);
         MasterworkRecipes.register(platform);
+        MasterworkTriggers.register(platform);
         MasterworkMenus.register(platform);
         MasterworkNetwork.register(platform);
         platform.registerCommands(MasterworkCommand::register);

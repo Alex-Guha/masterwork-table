@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.block;
 
+import com.alexguha.masterwork.advancement.MasterworkTriggers;
 import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -74,6 +75,7 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
                 player.displayClientMessage(BUSY, true);
             } else {
                 player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new MasterworkMenu(id, inventory, table), TITLE));
+                MasterworkTriggers.OPENED_TABLE.get().trigger(serverPlayer);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

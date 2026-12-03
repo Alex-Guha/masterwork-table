@@ -4,6 +4,7 @@
 package com.alexguha.masterwork.block;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.advancement.MasterworkTriggers;
 import com.alexguha.masterwork.storage.Extraction;
 import com.alexguha.masterwork.storage.PlayerInventorySource;
 import com.mojang.serialization.Codec;
@@ -82,6 +83,7 @@ public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, It
         ItemStack given = result.copy();
         CriteriaTriggers.RECIPE_CRAFTED.trigger(player, recipe, taken.stream().map(Taken::stack).toList());
         given.onCraftedBy(player.level(), player, given.getCount());   // also counts it in the "crafted" statistic
+        MasterworkTriggers.CRAFTED_AT_TABLE.get().trigger(player, recipe, given);
         MasterworkTable.platform().fireItemCrafted(player, given, new SimpleContainer(grid.toArray(ItemStack[]::new)));
         player.level().playSound(null, table, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
         ItemStack rest = new PlayerInventorySource(player.getInventory()).insert(given);
