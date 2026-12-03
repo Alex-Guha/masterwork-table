@@ -29,7 +29,7 @@
   "masterwork.configuration.exclusive_mode.per_recipe": "Per Recipe",
   "masterwork.configuration.exclusive_mode.always": "Always",
   "masterwork.configuration.max_radius": "Storage Reach",
-  "masterwork.configuration.max_radius.tooltip": "How far from the table, in blocks, chests and other storage count. The table reaches 8 at most.",
+  "masterwork.configuration.max_radius.tooltip": "How far from the table, in blocks, chests and other storage count. The table reaches 16 at most.",
   "masterwork.configuration.conversions": "Vanilla Recipes §6*",
   "masterwork.configuration.conversions.tooltip": "Vanilla recipes the table takes over: the crafting table's recipe is removed and the same recipe is made at the Masterwork Table.\n\n§6* Takes effect when the world is next loaded, or at /reload",
   "masterwork.configuration.beacon": "Beacon §6*",

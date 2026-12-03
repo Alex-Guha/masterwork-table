@@ -25,6 +25,6 @@ public interface MasterworkConfig {
     /** Whether the conversion {@code name} (one of {@link #CONVERSIONS}) is on */
     boolean conversion(String name);
 
-    /** How far around the table storage counts, at most; the table's own reach is 8 */
+    /** How far around the table storage counts, at most; the table's own reach is 16 */
     int maxRadius();
 }
