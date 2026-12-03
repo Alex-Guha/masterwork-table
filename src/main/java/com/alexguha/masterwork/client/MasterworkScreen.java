@@ -30,7 +30,6 @@ import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
@@ -139,7 +138,6 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
             Component.translatable("masterwork.menu.craft")));
         clearButton = addRenderableWidget(new ImageButton(leftPos + ACTIONS_X, topPos + MasterworkMenu.GRID_Y + 28, 20, 18,
             CLEAR_SPRITES, button -> select(Optional.empty()), Component.translatable("masterwork.menu.clear")));
-        clearButton.setTooltip(Tooltip.create(Component.translatable("masterwork.menu.clear")));
 
         updateTable();   // now, not at the next tick: the buttons would show enabled for a frame
         if (bookShown) {
@@ -278,30 +276,12 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     }
 
     /**
-     * The Craft and Clear buttons from the table's state, the Craft tooltip (what it makes, why it can't, the
-     * requirements), and which ingredient each ghost stands for
+     * The Craft and Clear buttons from the table's state (no tooltips: the icons say what they do, the ghosts' counts and
+     * the book what is missing), and which ingredient each ghost stands for
      */
     private void updateTable() {
         Optional<RecipeView> selected = selected();
-        MutableComponent craftTooltip = selected
-            .map(recipe -> Component.translatable("masterwork.menu.craft_result", recipe.result().getHoverName()))
-            .orElse(Component.translatable("masterwork.menu.craft"));
-        Component why = null;
-        if (selected.isPresent() && locked(selected.get())) {
-            why = Component.translatable("masterwork.menu.locked");
-        } else if (selected.isPresent() && !enough(selected.get())) {
-            why = Component.translatable("masterwork.menu.not_enough");
-        }
-        if (why != null) {
-            craftTooltip.append("\n").append(why.copy().withStyle(ChatFormatting.RED));
-        }
-        if (selected.isPresent()) {
-            List<Component> requirements = new ArrayList<>();
-            requirementLines(selected.get(), requirements);
-            requirements.forEach(line -> craftTooltip.append("\n").append(line));
-        }
-        craftButton.active = selected.isPresent() && why == null;
-        craftButton.setTooltip(Tooltip.create(craftTooltip));
+        craftButton.active = selected.isPresent() && !locked(selected.get()) && enough(selected.get());
         clearButton.active = selected.isPresent() || !ghosts().isEmpty();
 
         Arrays.fill(ingredientOfCell, -1);
