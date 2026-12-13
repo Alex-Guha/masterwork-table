@@ -1,7 +1,7 @@
 /*
  * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
  */
-package com.alexguha.masterwork.gametest;
+package com.alexguha.masterwork.gametest.neoforge;
 
 import com.alexguha.masterwork.MasterworkTable;
 import java.io.File;

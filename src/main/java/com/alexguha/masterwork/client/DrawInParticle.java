@@ -202,6 +202,10 @@ public class DrawInParticle extends Particle {
      * without {@code @Override} so the class compiles on loaders without it.
      */
     public AABB getRenderBoundingBox(float partialTicks) {
-        return AABB.INFINITE;
+        return EVERYWHERE;
     }
+
+    /** NeoForge's {@code AABB.INFINITE}, which other loaders lack */
+    private static final AABB EVERYWHERE = new AABB(Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY,
+        Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
 }

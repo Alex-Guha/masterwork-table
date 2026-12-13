@@ -64,7 +64,7 @@ Masterwork recipes are datapack recipes of type `masterwork:crafting`, in `data/
 - `copy_components_from` (optional): a cell, counted as in `ingredients` (from 0, empty cells included), whose item's components carry over to the result: contents, energy, enchantments, damage, name, as vanilla's smithing upgrades do. The result's own components are applied on top. That cell must hold an ingredient of count 1, and it takes the item as it is (the table otherwise never draws enchanted, damaged, renamed or filled items). The item is drawn from the player's inventory first. For example, a diamond sword in cell 1 and a netherite ingot in cell 4, `"copy_components_from": 1`, make a netherite sword that keeps the sword's enchantments.
 - `xp_cost` (optional, default 0): experience levels spent when the craft starts, as at the anvil (nothing in creative), and given back if the craft is cancelled.
 
-Load conditions work as for any recipe (`neoforge:conditions`). `{"type": "masterwork:config", "conversion": "beacon"}` follows one of the config's conversion switches.
+Load conditions work as for any recipe (`neoforge:conditions` on NeoForge, `fabric:load_conditions` on Fabric; a recipe may carry both). `{"type": "masterwork:config", "conversion": "beacon"}` (on Fabric `{"condition": "masterwork:config", "conversion": "beacon"}`) follows one of the config's conversion switches.
 
 ### Config
 

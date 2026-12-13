@@ -3,43 +3,42 @@
  */
 package com.alexguha.masterwork.gametest;
 
-import com.alexguha.masterwork.MasterworkTable;
+import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.ReloadableServerResources;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * Looks at the recipes where other mods take their copy (test scaffolding): a reload listener of another mod (as
  * Replication values items from recipes), and the first listener of the tags-updated event (as mods cache recipes when
  * tags are bound). Each records whether vanilla's diamond sword recipe, which a test recipe makes exclusive, was there.
+ * Each loader's hooks (gametest.neoforge, gametest.fabric) call these.
  */
-@EventBusSubscriber(modid = MasterworkTable.MODID)
 public final class RecipeWatchers {
     private static final ResourceLocation SWORD = ResourceLocation.withDefaultNamespace("diamond_sword");
     static volatile Boolean swordSeenByReloadListener;
     static volatile Boolean swordSeenWhenTagsUpdated;
-    private static volatile ReloadableServerResources loading;
+    /** The recipe manager of the load under way */
+    private static volatile Supplier<RecipeManager> loading;
 
     private RecipeWatchers() {
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void addListener(AddReloadListenerEvent event) {
-        ReloadableServerResources resources = event.getServerResources();
-        loading = resources;
-        event.addListener((ResourceManagerReloadListener) manager ->
-            swordSeenByReloadListener = resources.getRecipeManager().byKey(SWORD).isPresent());
+    /** A load began, whose recipes {@code recipes} gives */
+    public static void loading(Supplier<RecipeManager> recipes) {
+        loading = recipes;
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void tagsUpdated(TagsUpdatedEvent event) {
-        if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD && loading != null) {
-            swordSeenWhenTagsUpdated = loading.getRecipeManager().byKey(SWORD).isPresent();
+    /** Another mod's reload listener runs */
+    public static void reloadListenerRuns() {
+        if (loading != null) {
+            swordSeenByReloadListener = loading.get().byKey(SWORD).isPresent();
+        }
+    }
+
+    /** The first listener of the tags-updated event runs, after a data load */
+    public static void tagsUpdated() {
+        if (loading != null) {
+            swordSeenWhenTagsUpdated = loading.get().byKey(SWORD).isPresent();
         }
     }
 }

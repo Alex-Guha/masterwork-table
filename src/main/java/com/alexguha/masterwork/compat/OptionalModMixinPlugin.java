@@ -3,7 +3,11 @@
  */
 package com.alexguha.masterwork.compat;
 
+//? if neoforge {
 import net.neoforged.fml.loading.LoadingModList;
+//?} else {
+/*import net.fabricmc.loader.api.FabricLoader;
+*///?}
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -46,7 +50,11 @@ public class OptionalModMixinPlugin implements IMixinConfigPlugin {
     }
 
     private static boolean isLoaded(String modId) {
+        //? if neoforge {
         return LoadingModList.get().getModFileById(modId) != null;
+        //?} else {
+        /*return FabricLoader.getInstance().isModLoaded(modId);
+        *///?}
     }
 
     @Override

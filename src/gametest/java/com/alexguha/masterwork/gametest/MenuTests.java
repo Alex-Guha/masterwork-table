@@ -42,10 +42,16 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+//? if neoforge {
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+//?} else {
+/*import net.fabricmc.fabric.api.entity.FakePlayer;
+*///?}
+//? if neoforge {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+//?}
 
 /**
  * The table's menu on the server: ghost cells that never take or give a real item, selecting by placing ghosts, and
@@ -54,14 +60,17 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
+//? if neoforge {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
+//?}
 public final class MenuTests {
-    private static final String ROOM = "room";
+    private static final String ROOM = Templates.ROOM;
     private static final BlockPos TABLE = new BlockPos(4, 1, 4);
     private static final int FIRST_INVENTORY_SLOT = MasterworkTableBlockEntity.CELLS;   // the menu's slot for inventory slot 9
 
-    private MenuTests() {
+    // public: Fabric's GameTest runner makes one
+    public MenuTests() {
     }
 
     private static MasterworkTableBlockEntity table(GameTestHelper helper) {
@@ -495,7 +504,11 @@ public final class MenuTests {
         menu.select(player, Optional.of(recipe(helper, "sword").id()));
         menu.craft(player);
         helper.getLevel().getServer().getPlayerList().remove(player);
+        //? if neoforge {
         FakePlayer machine = FakePlayerFactory.get(helper.getLevel(), new GameProfile(player.getUUID(), "[machine]"));
+        //?} else {
+        /*FakePlayer machine = FakePlayer.get(helper.getLevel(), new GameProfile(player.getUUID(), "[machine]"));
+        *///?}
         helper.succeedWhen(() -> {
             helper.assertTrue(!table.busy() && table.waiting().size() == 1, "finished, and kept for the crafter");
             helper.useBlock(TABLE, machine);

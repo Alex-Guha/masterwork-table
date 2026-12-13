@@ -1,5 +1,6 @@
 {
   "neoforge:conditions": [{"type": "masterwork:config", "conversion": "mace"}],
+  "fabric:load_conditions": [{"condition": "masterwork:config", "conversion": "mace"}],
   "type": "masterwork:crafting",
   "ingredients": [
     {}, {"ingredient": {"item": "minecraft:heavy_core"}}, {},

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "masterwork_gametest",
+  "version": "1.0.0",
+  "name": "Masterwork Table GameTests",
+  "description": "The GameTests of the Fabric nodes: never shipped",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.alexguha.masterwork.gametest.fabric.FabricTestHooks"],
+    "fabric-gametest": [
+      "com.alexguha.masterwork.gametest.ClaimTests",
+      "com.alexguha.masterwork.gametest.DrawInTests",
+      "com.alexguha.masterwork.gametest.ExclusivityTests",
+      "com.alexguha.masterwork.gametest.MenuTests",
+      "com.alexguha.masterwork.gametest.RequirementTests",
+      "com.alexguha.masterwork.gametest.StorageTests"
+    ]
+  },
+  "depends": {
+    "masterwork": "*"
+  }
+}

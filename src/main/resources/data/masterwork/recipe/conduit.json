@@ -1,5 +1,6 @@
 {
   "neoforge:conditions": [{"type": "masterwork:config", "conversion": "conduit"}],
+  "fabric:load_conditions": [{"condition": "masterwork:config", "conversion": "conduit"}],
   "type": "masterwork:crafting",
   "ingredients": [
     {"ingredient": {"item": "minecraft:nautilus_shell"}},

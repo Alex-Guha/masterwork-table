@@ -22,18 +22,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+//? if neoforge {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+//?}
 
 /** Recipe requirements: each kind read from JSON and tested against a mock player, before and after it is met. */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
+//? if neoforge {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
+//?}
 public final class RequirementTests {
-    private static final String EMPTY = "empty";
+    private static final String EMPTY = Templates.EMPTY;
 
-    private RequirementTests() {
+    // public: Fabric's GameTest runner makes one
+    public RequirementTests() {
     }
 
     private static <T> DataResult<T> parse(GameTestHelper helper, com.mojang.serialization.Codec<T> codec, String json) {

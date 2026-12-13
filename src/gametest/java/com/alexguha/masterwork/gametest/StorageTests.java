@@ -34,8 +34,10 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.AABB;
+//? if neoforge {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+//?}
 
 /**
  * Finding storage around a table, counting a recipe's ingredients in it, and taking them out all or nothing. Each test
@@ -43,15 +45,18 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
+//? if neoforge {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
+//?}
 public final class StorageTests {
-    private static final String ROOM = "room";
+    private static final String ROOM = Templates.ROOM;
     private static final BlockPos TABLE = new BlockPos(4, 1, 4);
     // the cube around the table is exactly the room: tests run side by side, and must not count each other's storage
     private static final int RADIUS = 4;
 
-    private StorageTests() {
+    // public: Fabric's GameTest runner makes one
+    public StorageTests() {
     }
 
     private static Container place(GameTestHelper helper, BlockPos pos, net.minecraft.world.level.block.Block block,

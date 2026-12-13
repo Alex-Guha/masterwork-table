@@ -32,7 +32,12 @@ public final class MasterworkRecipes {
 
     public static void register(Platform platform) {
         TYPE = platform.register(Registries.RECIPE_TYPE, NAME,
-            () -> RecipeType.simple(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, NAME)));
+            () -> new RecipeType<MasterworkRecipe>() {
+                @Override
+                public String toString() {
+                    return MasterworkTable.MODID + ":" + NAME;
+                }
+            });
         SERIALIZER = platform.register(Registries.RECIPE_SERIALIZER, NAME, MasterworkRecipe.Serializer::new);
     }
 }

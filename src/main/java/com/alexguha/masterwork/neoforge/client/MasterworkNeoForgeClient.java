@@ -6,7 +6,7 @@ package com.alexguha.masterwork.neoforge.client;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.client.BlockParticles;
 import com.alexguha.masterwork.client.MasterworkClient;
-import com.alexguha.masterwork.neoforge.client.compat.SableShips;
+import com.alexguha.masterwork.client.compat.SableShips;
 import com.alexguha.masterwork.platform.ClientPlatform;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.screens.MenuScreens;

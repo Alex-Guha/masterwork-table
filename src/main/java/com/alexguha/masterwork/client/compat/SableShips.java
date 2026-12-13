@@ -1,7 +1,7 @@
 /*
  * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
  */
-package com.alexguha.masterwork.neoforge.client.compat;
+package com.alexguha.masterwork.client.compat;
 
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;

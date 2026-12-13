@@ -8,13 +8,15 @@ pluginManagement {
         gradlePluginPortal()
         maven("https://maven.neoforged.net/releases/") { name = "NeoForged" }
         maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" }
-        // Fabric: maven("https://maven.fabricmc.net/") and the dev.kikugie.loom-back-compat plugin, with the first
-        // fabric node
+        maven("https://maven.fabricmc.net/") { name = "FabricMC" }
     }
 }
 
 plugins {
     id("dev.kikugie.stonecutter") version "0.10"
+    // Fabric's Loom for every fabric node: the remapping Loom before 26.1, the plain one after
+    // (https://codeberg.org/KikuGie/loom-back-compat)
+    id("dev.kikugie.loom-back-compat") version "0.4.3"
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
@@ -25,7 +27,7 @@ stonecutter {
             for (loader in loaders) version("$minecraft-$loader", minecraft).buildscript("build.$loader.gradle.kts")
         }
 
-        match("1.21.1", "neoforge")
+        match("1.21.1", "neoforge", "fabric")
         // The node src/ is written for in git: switch back to it before committing (`stonecutter active` below)
         vcsVersion = "1.21.1-neoforge"
     }

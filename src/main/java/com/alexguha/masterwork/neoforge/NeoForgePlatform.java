@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -137,7 +138,7 @@ final class NeoForgePlatform implements Platform {
      * included) and precedes sending players the recipes; the recipe manager from the reload that led to it
      */
     @Override
-    public void onRecipesLoaded(BiConsumer<RecipeManager, RegistryAccess> listener) {
+    public void onRecipesLoaded(BiConsumer<RecipeManager, HolderLookup.Provider> listener) {
         // the highest priority: the first of the mods' listeners, which run in order after vanilla's (recipes included)
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, AddReloadListenerEvent.class, event -> {
             ReloadableServerResources resources = event.getServerResources();

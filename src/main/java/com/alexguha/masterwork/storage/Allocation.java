@@ -5,6 +5,7 @@ package com.alexguha.masterwork.storage;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.CountedIngredient;
+import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -29,7 +30,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ChargedProjectiles;
@@ -46,6 +46,19 @@ import org.jetbrains.annotations.Nullable;
  * fewest items) is served first, and the others count only what it leaves.
  */
 public final class Allocation {
+    /** Stacks of one item with the same components are one kind (vanilla's {@code ItemStackLinkedSet.TYPE_AND_TAG}) */
+    private static final Hash.Strategy<ItemStack> SAME_ITEM_AND_COMPONENTS = new Hash.Strategy<>() {
+        @Override
+        public int hashCode(ItemStack stack) {
+            return ItemStack.hashItemAndComponents(stack);
+        }
+
+        @Override
+        public boolean equals(ItemStack a, ItemStack b) {
+            return a == b || a != null && b != null && a.isEmpty() == b.isEmpty() && ItemStack.isSameItemSameComponents(a, b);
+        }
+    };
+
     /** {@code amount} items to take from one slot of one source */
     public record Draw(ItemSource source, int slot, int amount) {
     }
@@ -92,13 +105,13 @@ public final class Allocation {
             // most stacks carry no components of their own: those are told apart by their item alone, cheaper than
             // hashing every component
             Map<Item, Kind> plainKinds = new IdentityHashMap<>();
-            Map<ItemStack, Kind> patchedKinds = new Object2ObjectOpenCustomHashMap<>(ItemStackLinkedSet.TYPE_AND_TAG);
+            Map<ItemStack, Kind> patchedKinds = new Object2ObjectOpenCustomHashMap<>(SAME_ITEM_AND_COMPONENTS);
             for (ItemSource source : sources) {
                 for (int index = 0; index < source.slots(); index++) {
                     ItemStack stack = source.peek(index);
                     // asked before the stack is marked seen: another source may give what this one only shows
                     if (!stack.isEmpty() && source.gives(index) && seen.add(stack)) {
-                        boolean plain = stack.isComponentsPatchEmpty();
+                        boolean plain = stack.getComponentsPatch().isEmpty();
                         Kind kind = plain ? plainKinds.get(stack.getItem()) : patchedKinds.get(stack);
                         if (kind == null) {
                             kind = new Kind(stack, new IntArrayList());

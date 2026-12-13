@@ -15,9 +15,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.fml.ModList;
+//? if neoforge {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+//?}
 import xaero.pac.common.server.api.OpenPACServerAPI;
 import xaero.pac.common.server.claims.api.IServerClaimsManagerAPI;
 
@@ -28,12 +29,15 @@ import xaero.pac.common.server.claims.api.IServerClaimsManagerAPI;
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
+//? if neoforge {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
+//?}
 public final class ClaimTests {
     private static final BlockPos TABLE = new BlockPos(4, 1, 4);
 
-    private ClaimTests() {
+    // public: Fabric's GameTest runner makes one
+    public ClaimTests() {
     }
 
     private static boolean counts(ServerPlayer player, GameTestHelper helper, BlockPos chest) {
@@ -41,9 +45,9 @@ public final class ClaimTests {
         return sources.stream().anyMatch(source -> helper.absolutePos(chest).equals(source.pos()));
     }
 
-    @GameTest(template = "room", batch = "claims_opac")
+    @GameTest(template = Templates.ROOM, batch = "claims_opac")
     public static void openPartiesAndClaims(GameTestHelper helper) {
-        if (!ModList.get().isLoaded("openpartiesandclaims")) {
+        if (!MasterworkTable.platform().isModLoaded("openpartiesandclaims")) {
             helper.succeed();
             return;
         }
@@ -69,10 +73,10 @@ public final class ClaimTests {
      * The protection mods asked through their APIs ({@code -PprotectionMods} puts them in the run): an unprotected chest
      * counts with every one of them present. A call that no longer links fails closed, and the chest wouldn't count.
      */
-    @GameTest(template = "room", batch = "claims_protection")
+    @GameTest(template = Templates.ROOM, batch = "claims_protection")
     public static void protectionModsLetUnprotectedStorageCount(GameTestHelper helper) {
         List<String> mods = List.of("mffs", "twilightforest", "flan", "yawp", "structures_tweaker").stream()
-            .filter(ModList.get()::isLoaded).toList();
+            .filter(MasterworkTable.platform()::isModLoaded).toList();
         if (mods.isEmpty()) {
             helper.succeed();
             return;

@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -98,7 +98,7 @@ public interface Platform {
      * {@code listener} gets the server's recipes right after every load (startup and /reload), before other mods'
      * reload listeners run; item tags aren't bound yet
      */
-    void onRecipesLoaded(BiConsumer<RecipeManager, RegistryAccess> listener);
+    void onRecipesLoaded(BiConsumer<RecipeManager, HolderLookup.Provider> listener);
 
     /** Whether the mod with this id is loaded: optional integrations load only with their mod */
     boolean isModLoaded(String modId);

@@ -19,9 +19,9 @@ See "Building from source" in the [README](README.md).
 | Path | What |
 |---|---|
 | `src/main/java/com/alexguha/masterwork/` | The mod, independent of the loader: Minecraft's own classes only |
-| `src/main/java/com/alexguha/masterwork/neoforge/` | What only NeoForge builds: the entry point, and NeoForge's side of everything that differs by loader |
+| `src/main/java/com/alexguha/masterwork/neoforge/`, `.../fabric/` | What only that loader builds: its entry points, and its side of everything that differs by loader |
 | `src/main/java/com/alexguha/masterwork/compat/` | Compatibility with other mods; `OptionalModMixinPlugin` skips mixins into mods that are not installed |
-| `src/main/templates/META-INF/neoforge.mods.toml` | The mod's metadata, filled in from `gradle.properties` by the build |
+| `src/main/templates/META-INF/neoforge.mods.toml`, `src/main/templates/fabric.mod.json` | The mod's metadata for each loader, filled in from `gradle.properties` by the build |
 | `settings.gradle.kts`, `stonecutter.gradle.kts` | The nodes (below) and what they share: the version, the comment constants |
 | `build.<loader>.gradle.kts` | The build of every node of that loader |
 | `versions/<node>/gradle.properties` | One node's Minecraft, loader and mapping versions |
@@ -30,7 +30,7 @@ See "Building from source" in the [README](README.md).
 
 ### Loaders and Minecraft versions
 
-The mod is built with [Stonecutter](https://stonecutter.kikugie.dev/): one source tree, `src/`, builds every **node**, a Minecraft version for one loader such as `1.21.1-neoforge`. Today there is one node; Fabric and other Minecraft versions are planned. Keep code that one loader needs in that loader's package, behind an interface the rest of the mod calls. Where a line must differ by loader or version, Stonecutter comments mark it (`//? if neoforge {` ... `//?}`, `//? if >=1.21.4 {`). Switching the active node rewrites those comments in `src/`; switch back to the node `settings.gradle.kts` names in `vcsVersion` before committing.
+The mod is built with [Stonecutter](https://stonecutter.kikugie.dev/): one source tree, `src/`, builds every **node**, a Minecraft version for one loader such as `1.21.1-neoforge`. Today there are two, `1.21.1-neoforge` and `1.21.1-fabric`; other Minecraft versions are planned. Keep code that one loader needs in that loader's package, behind an interface the rest of the mod calls: each loader's build leaves the other loaders' packages out. The loader-independent code must not use what a loader adds to Minecraft's classes (NeoForge adds methods such as `AABB.INFINITE`): a build of every node catches it. Where a line must differ by loader or version, Stonecutter comments mark it (`//? if neoforge {` ... `//?}`, `//? if >=1.21.4 {`). Switching the active node rewrites those comments in `src/`; switch back to the node `settings.gradle.kts` names in `vcsVersion` before committing.
 
 Some code comments may cite `docs/...`: those are the maintainer's notes, which are not public. Every comment should explain itself without them.
 

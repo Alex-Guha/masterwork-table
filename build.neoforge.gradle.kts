@@ -25,11 +25,17 @@ val javaVersion = property("java_version").toString().toInt()
 java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
 
 sourceSets.main {
+    java {
+        // other loaders' code
+        exclude("com/alexguha/masterwork/fabric/**")
+    }
     resources {
         // Resources made by the data generators
         srcDir(rootProject.file("src/generated/resources"))
         exclude("**/*.bbmodel")
         exclude("src/generated/**/.cache")
+        // other loaders' mixins
+        exclude("masterwork.fabric.mixins.json")
     }
 }
 
@@ -38,6 +44,12 @@ sourceSets.main {
 val gametest: SourceSet = sourceSets.create("gametest") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
+    java {
+        exclude("com/alexguha/masterwork/gametest/fabric/**")
+    }
+    resources {
+        exclude("fabric.mod.json")
+    }
 }
 
 repositories {
@@ -109,6 +121,8 @@ neoForge {
         }
     }
     addModdingDependenciesTo(gametest)
+    // unit tests of classes that use Minecraft's libraries (logging) without a running game
+    addModdingDependenciesTo(sourceSets.test.get())
 }
 
 // localRuntime: present in dev runs, never published as a dependency of this mod
@@ -132,7 +146,7 @@ dependencies {
     // Recipe viewers (compat.jei): JEI's loader-independent API, the oldest JEI we support
     compileOnly("mezz.jei:jei-1.21.1-common-api:19.19.0.219")
     compileOnly("dev.emi:emi-neoforge:1.1.24+1.21.1:api")   // EMI 1.1.24 (compat.emi)
-    // Sable's ships (neoforge.client.compat): the companion API Sable bundles, MIT; never in our jar
+    // Sable's ships (client.compat): the companion API Sable bundles, MIT; never in our jar
     compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0")
     // Recipe scripting (neoforge.compat.kubejs): KubeJS's recipe components, for the grid's cell
     compileOnly("maven.modrinth:kubejs:GDXCpKlp")   // KubeJS 2101.7.2-build.381
@@ -237,7 +251,7 @@ val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata"
     )
     inputs.properties(replaceProperties)
     expand(replaceProperties)
-    from(rootProject.file("src/main/templates"))
+    from(rootProject.file("src/main/templates")) { exclude("fabric.mod.json") }
     into(layout.buildDirectory.dir("generated/sources/modMetadata"))
 }
 sourceSets.main { resources.srcDir(generateModMetadata) }

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "contact": {
+    "issues": "${issue_tracker_url}"
+  },
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.alexguha.masterwork.fabric.MasterworkFabric"],
+    "client": ["com.alexguha.masterwork.fabric.client.MasterworkFabricClient"],
+    "jei_mod_plugin": ["com.alexguha.masterwork.compat.jei.MasterworkJeiPlugin"],
+    "emi": ["com.alexguha.masterwork.compat.emi.MasterworkEmiPlugin"]
+  },
+  "mixins": [
+    "${mod_id}.mixins.json",
+    "${mod_id}.fabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": "${fabric_loader_range}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version_range}",
+    "java": ">=21"
+  },
+  "suggests": {
+    "jei": ">=19.19.0.219"
+  },
+  "custom": {
+    "${mod_id}:source_tree": "${source_tree}"
+  }
+}
