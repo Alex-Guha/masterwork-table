@@ -2365,6 +2365,106 @@
     {
       "id": "universal_shops:admin_trade_block",
       "required": false
+    },
+    {
+      "id": "mffs:coercion_deriver",
+      "required": false
+    },
+    {
+      "id": "mffs:fortron_capacitor",
+      "required": false
+    },
+    {
+      "id": "mffs:projector",
+      "required": false
+    },
+    {
+      "id": "mffs:biometric_identifier",
+      "required": false
+    },
+    {
+      "id": "mffs:interdiction_matrix",
+      "required": false
+    },
+    {
+      "id": "beyonddimensions:net_pathway",
+      "required": false
+    },
+    {
+      "id": "beyonddimensions:net_interface",
+      "required": false
+    },
+    {
+      "id": "minecraft:anvil",
+      "required": false
+    },
+    {
+      "id": "minecraft:chipped_anvil",
+      "required": false
+    },
+    {
+      "id": "minecraft:damaged_anvil",
+      "required": false
+    },
+    {
+      "id": "enchantinginfuser:enchanting_infuser",
+      "required": false
+    },
+    {
+      "id": "enchantinginfuser:advanced_enchanting_infuser",
+      "required": false
+    },
+    {
+      "id": "barteringstation:bartering_station",
+      "required": false
+    },
+    {
+      "id": "avaritia:neutron_compressor",
+      "required": false
+    },
+    {
+      "id": "avaritia:dense_neutron_compressor",
+      "required": false
+    },
+    {
+      "id": "avaritia:denser_neutron_compressor",
+      "required": false
+    },
+    {
+      "id": "avaritia:densest_neutron_compressor",
+      "required": false
+    },
+    {
+      "id": "avaritia:tesseract",
+      "required": false
+    },
+    {
+      "id": "colossalchests:interface_wood",
+      "required": false
+    },
+    {
+      "id": "colossalchests:interface_copper",
+      "required": false
+    },
+    {
+      "id": "colossalchests:interface_iron",
+      "required": false
+    },
+    {
+      "id": "colossalchests:interface_silver",
+      "required": false
+    },
+    {
+      "id": "colossalchests:interface_gold",
+      "required": false
+    },
+    {
+      "id": "colossalchests:interface_diamond",
+      "required": false
+    },
+    {
+      "id": "colossalchests:interface_obsidian",
+      "required": false
     }
   ]
 }

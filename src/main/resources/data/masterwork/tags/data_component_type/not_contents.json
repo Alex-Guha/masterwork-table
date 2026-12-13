@@ -51,6 +51,14 @@
     {
       "id": "geckolib:stack_animatable_id",
       "required": false
+    },
+    {
+      "id": "aquaculture:fish_weight",
+      "required": false
+    },
+    {
+      "id": "aquaculture:fish_size",
+      "required": false
     }
   ]
 }
