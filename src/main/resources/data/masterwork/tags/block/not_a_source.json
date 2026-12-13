@@ -1221,6 +1221,1150 @@
     {
       "id": "cookingforblockheads:black_oven",
       "required": false
+    },
+    {
+      "id": "twilightforest:keepsake_casket",
+      "required": false
+    },
+    {
+      "id": "twilightforest:skull_chest",
+      "required": false
+    },
+    {
+      "id": "twilightforest:cinder_furnace",
+      "required": false
+    },
+    {
+      "id": "supplementaries:safe",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_white",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_orange",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_magenta",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_light_blue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_yellow",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_lime",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_pink",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_gray",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_light_gray",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_cyan",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_purple",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_blue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_brown",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_green",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_red",
+      "required": false
+    },
+    {
+      "id": "supplementaries:present_black",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_white",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_orange",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_magenta",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_light_blue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_yellow",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_lime",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_pink",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_gray",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_light_gray",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_cyan",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_purple",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_blue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_brown",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_green",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_red",
+      "required": false
+    },
+    {
+      "id": "supplementaries:trapped_present_black",
+      "required": false
+    },
+    {
+      "id": "supplementaries:hourglass",
+      "required": false
+    },
+    {
+      "id": "supplementaries:pulley_block",
+      "required": false
+    },
+    {
+      "id": "supplementaries:item_shelf",
+      "required": false
+    },
+    {
+      "id": "supplementaries:pedestal",
+      "required": false
+    },
+    {
+      "id": "supplementaries:statue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:flower_box",
+      "required": false
+    },
+    {
+      "id": "supplementaries:notice_board",
+      "required": false
+    },
+    {
+      "id": "supplementaries:doormat",
+      "required": false
+    },
+    {
+      "id": "supplementaries:rope_buntings",
+      "required": false
+    },
+    {
+      "id": "supplementaries:book_pile",
+      "required": false
+    },
+    {
+      "id": "supplementaries:book_pile_horizontal",
+      "required": false
+    },
+    {
+      "id": "supplementaries:suspicious_gravel_bricks",
+      "required": false
+    },
+    {
+      "id": "supplementaries:jar",
+      "required": false
+    },
+    {
+      "id": "supplementaries:jar_tinted",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_white",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_orange",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_magenta",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_light_blue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_yellow",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_lime",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_pink",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_gray",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_light_gray",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_cyan",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_purple",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_blue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_brown",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_green",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_red",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_black",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_white",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_orange",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_magenta",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_light_blue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_yellow",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_lime",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_pink",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_gray",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_light_gray",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_cyan",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_purple",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_blue",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_brown",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_green",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_red",
+      "required": false
+    },
+    {
+      "id": "supplementaries:bunting_wall_black",
+      "required": false
+    },
+    {
+      "id": "numismatic-overhaul:shop",
+      "required": false
+    },
+    {
+      "id": "numismatic-overhaul:inexhaustible_shop",
+      "required": false
+    },
+    {
+      "id": "numismatic-overhaul:pawn_shop",
+      "required": false
+    },
+    {
+      "id": "numismatic-overhaul:inexhaustible_pawn_shop",
+      "required": false
+    },
+    {
+      "id": "techreborn:alloy_smelter",
+      "required": false
+    },
+    {
+      "id": "techreborn:assembly_machine",
+      "required": false
+    },
+    {
+      "id": "techreborn:auto_crafting_table",
+      "required": false
+    },
+    {
+      "id": "techreborn:chemical_reactor",
+      "required": false
+    },
+    {
+      "id": "techreborn:compressor",
+      "required": false
+    },
+    {
+      "id": "techreborn:distillation_tower",
+      "required": false
+    },
+    {
+      "id": "techreborn:extractor",
+      "required": false
+    },
+    {
+      "id": "techreborn:resin_basin",
+      "required": false
+    },
+    {
+      "id": "techreborn:fluid_replicator",
+      "required": false
+    },
+    {
+      "id": "techreborn:grinder",
+      "required": false
+    },
+    {
+      "id": "techreborn:electric_furnace",
+      "required": false
+    },
+    {
+      "id": "techreborn:implosion_compressor",
+      "required": false
+    },
+    {
+      "id": "techreborn:industrial_blast_furnace",
+      "required": false
+    },
+    {
+      "id": "techreborn:industrial_centrifuge",
+      "required": false
+    },
+    {
+      "id": "techreborn:industrial_electrolyzer",
+      "required": false
+    },
+    {
+      "id": "techreborn:industrial_grinder",
+      "required": false
+    },
+    {
+      "id": "techreborn:industrial_sawmill",
+      "required": false
+    },
+    {
+      "id": "techreborn:iron_alloy_furnace",
+      "required": false
+    },
+    {
+      "id": "techreborn:iron_furnace",
+      "required": false
+    },
+    {
+      "id": "techreborn:matter_fabricator",
+      "required": false
+    },
+    {
+      "id": "techreborn:recycler",
+      "required": false
+    },
+    {
+      "id": "techreborn:rolling_machine",
+      "required": false
+    },
+    {
+      "id": "techreborn:scrapboxinator",
+      "required": false
+    },
+    {
+      "id": "techreborn:vacuum_freezer",
+      "required": false
+    },
+    {
+      "id": "techreborn:solid_canning_machine",
+      "required": false
+    },
+    {
+      "id": "techreborn:wire_mill",
+      "required": false
+    },
+    {
+      "id": "techreborn:greenhouse_controller",
+      "required": false
+    },
+    {
+      "id": "techreborn:block_breaker",
+      "required": false
+    },
+    {
+      "id": "techreborn:block_placer",
+      "required": false
+    },
+    {
+      "id": "techreborn:launchpad",
+      "required": false
+    },
+    {
+      "id": "techreborn:elevator",
+      "required": false
+    },
+    {
+      "id": "techreborn:fishing_station",
+      "required": false
+    },
+    {
+      "id": "techreborn:diesel_generator",
+      "required": false
+    },
+    {
+      "id": "techreborn:dragon_egg_syphon",
+      "required": false
+    },
+    {
+      "id": "techreborn:fusion_coil",
+      "required": false
+    },
+    {
+      "id": "techreborn:fusion_control_computer",
+      "required": false
+    },
+    {
+      "id": "techreborn:gas_turbine",
+      "required": false
+    },
+    {
+      "id": "techreborn:lightning_rod",
+      "required": false
+    },
+    {
+      "id": "techreborn:plasma_generator",
+      "required": false
+    },
+    {
+      "id": "techreborn:semi_fluid_generator",
+      "required": false
+    },
+    {
+      "id": "techreborn:solid_fuel_generator",
+      "required": false
+    },
+    {
+      "id": "techreborn:thermal_generator",
+      "required": false
+    },
+    {
+      "id": "techreborn:water_mill",
+      "required": false
+    },
+    {
+      "id": "techreborn:wind_mill",
+      "required": false
+    },
+    {
+      "id": "techreborn:drain",
+      "required": false
+    },
+    {
+      "id": "techreborn:pump",
+      "required": false
+    },
+    {
+      "id": "techreborn:adjustable_su",
+      "required": false
+    },
+    {
+      "id": "techreborn:charge_o_mat",
+      "required": false
+    },
+    {
+      "id": "techreborn:interdimensional_su",
+      "required": false
+    },
+    {
+      "id": "techreborn:lapotronic_su",
+      "required": false
+    },
+    {
+      "id": "techreborn:lsu_storage",
+      "required": false
+    },
+    {
+      "id": "techreborn:low_voltage_su",
+      "required": false
+    },
+    {
+      "id": "techreborn:medium_voltage_su",
+      "required": false
+    },
+    {
+      "id": "techreborn:high_voltage_su",
+      "required": false
+    },
+    {
+      "id": "techreborn:lv_transformer",
+      "required": false
+    },
+    {
+      "id": "techreborn:mv_transformer",
+      "required": false
+    },
+    {
+      "id": "techreborn:hv_transformer",
+      "required": false
+    },
+    {
+      "id": "techreborn:ev_transformer",
+      "required": false
+    },
+    {
+      "id": "techreborn:alarm",
+      "required": false
+    },
+    {
+      "id": "techreborn:chunk_loader",
+      "required": false
+    },
+    {
+      "id": "techreborn:lamp_incandescent",
+      "required": false
+    },
+    {
+      "id": "techreborn:lamp_led",
+      "required": false
+    },
+    {
+      "id": "techreborn:player_detector",
+      "required": false
+    },
+    {
+      "id": "ad_astra:coal_generator",
+      "required": false
+    },
+    {
+      "id": "ad_astra:compressor",
+      "required": false
+    },
+    {
+      "id": "ad_astra:cryo_freezer",
+      "required": false
+    },
+    {
+      "id": "ad_astra:energizer",
+      "required": false
+    },
+    {
+      "id": "ad_astra:etrionic_blast_furnace",
+      "required": false
+    },
+    {
+      "id": "ad_astra:fuel_refinery",
+      "required": false
+    },
+    {
+      "id": "ad_astra:gravity_normalizer",
+      "required": false
+    },
+    {
+      "id": "ad_astra:nasa_workbench",
+      "required": false
+    },
+    {
+      "id": "ad_astra:oxygen_distributor",
+      "required": false
+    },
+    {
+      "id": "ad_astra:oxygen_loader",
+      "required": false
+    },
+    {
+      "id": "ad_astra:solar_panel",
+      "required": false
+    },
+    {
+      "id": "ad_astra:water_pump",
+      "required": false
+    },
+    {
+      "id": "vinery:apple_press",
+      "required": false
+    },
+    {
+      "id": "vinery:fermentation_barrel",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:chicken_coop",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:cooking_pot",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:crafting_bowl",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:feeding_trough",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:mincer",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:pet_bowl",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:roaster",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:stove",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:silo_wood",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:silo_copper",
+      "required": false
+    },
+    {
+      "id": "meadow:cheese_form",
+      "required": false
+    },
+    {
+      "id": "meadow:fondue_pot",
+      "required": false
+    },
+    {
+      "id": "meadow:cookpot",
+      "required": false
+    },
+    {
+      "id": "meadow:cooking_frame",
+      "required": false
+    },
+    {
+      "id": "meadow:stove_tiles_lid",
+      "required": false
+    },
+    {
+      "id": "herbalbrews:cauldron",
+      "required": false
+    },
+    {
+      "id": "herbalbrews:stove",
+      "required": false
+    },
+    {
+      "id": "herbalbrews:tea_kettle",
+      "required": false
+    },
+    {
+      "id": "herbalbrews:copper_tea_kettle",
+      "required": false
+    },
+    {
+      "id": "cobblemon:campfire",
+      "required": false
+    },
+    {
+      "id": "cobblemon:soul_campfire",
+      "required": false
+    },
+    {
+      "id": "cobblemon:tm_machine",
+      "required": false
+    },
+    {
+      "id": "cobblemon:fossil_analyzer",
+      "required": false
+    },
+    {
+      "id": "cobblemon:restoration_tank",
+      "required": false
+    },
+    {
+      "id": "energizedpower:auto_crafter",
+      "required": false
+    },
+    {
+      "id": "energizedpower:advanced_auto_crafter",
+      "required": false
+    },
+    {
+      "id": "energizedpower:elite_auto_crafter",
+      "required": false
+    },
+    {
+      "id": "energizedpower:charger",
+      "required": false
+    },
+    {
+      "id": "energizedpower:advanced_charger",
+      "required": false
+    },
+    {
+      "id": "energizedpower:elite_charger",
+      "required": false
+    },
+    {
+      "id": "energizedpower:uncharger",
+      "required": false
+    },
+    {
+      "id": "energizedpower:advanced_uncharger",
+      "required": false
+    },
+    {
+      "id": "energizedpower:elite_uncharger",
+      "required": false
+    },
+    {
+      "id": "energizedpower:fluid_pump",
+      "required": false
+    },
+    {
+      "id": "energizedpower:advanced_fluid_pump",
+      "required": false
+    },
+    {
+      "id": "energizedpower:powered_furnace",
+      "required": false
+    },
+    {
+      "id": "energizedpower:advanced_powered_furnace",
+      "required": false
+    },
+    {
+      "id": "energizedpower:elite_powered_furnace",
+      "required": false
+    },
+    {
+      "id": "energizedpower:crusher",
+      "required": false
+    },
+    {
+      "id": "energizedpower:advanced_crusher",
+      "required": false
+    },
+    {
+      "id": "energizedpower:pulverizer",
+      "required": false
+    },
+    {
+      "id": "energizedpower:advanced_pulverizer",
+      "required": false
+    },
+    {
+      "id": "energizedpower:alloy_furnace",
+      "required": false
+    },
+    {
+      "id": "energizedpower:assembling_machine",
+      "required": false
+    },
+    {
+      "id": "energizedpower:press_mold_maker",
+      "required": false
+    },
+    {
+      "id": "energizedpower:auto_press_mold_maker",
+      "required": false
+    },
+    {
+      "id": "energizedpower:auto_stonecutter",
+      "required": false
+    },
+    {
+      "id": "energizedpower:block_placer",
+      "required": false
+    },
+    {
+      "id": "energizedpower:coal_engine",
+      "required": false
+    },
+    {
+      "id": "energizedpower:compressor",
+      "required": false
+    },
+    {
+      "id": "energizedpower:crystal_growth_chamber",
+      "required": false
+    },
+    {
+      "id": "energizedpower:energizer",
+      "required": false
+    },
+    {
+      "id": "energizedpower:filtration_plant",
+      "required": false
+    },
+    {
+      "id": "energizedpower:fluid_drainer",
+      "required": false
+    },
+    {
+      "id": "energizedpower:fluid_filler",
+      "required": false
+    },
+    {
+      "id": "energizedpower:fluid_freezer",
+      "required": false
+    },
+    {
+      "id": "energizedpower:fluid_transposer",
+      "required": false
+    },
+    {
+      "id": "energizedpower:induction_smelter",
+      "required": false
+    },
+    {
+      "id": "energizedpower:metal_press",
+      "required": false
+    },
+    {
+      "id": "energizedpower:plant_growth_chamber",
+      "required": false
+    },
+    {
+      "id": "energizedpower:sawmill",
+      "required": false
+    },
+    {
+      "id": "energizedpower:stone_liquefier",
+      "required": false
+    },
+    {
+      "id": "energizedpower:stone_solidifier",
+      "required": false
+    },
+    {
+      "id": "energizedpower:teleporter",
+      "required": false
+    },
+    {
+      "id": "energizedpower:item_conveyor_belt",
+      "required": false
+    },
+    {
+      "id": "energizedpower:item_conveyor_belt_loader",
+      "required": false
+    },
+    {
+      "id": "energizedpower:fast_item_conveyor_belt",
+      "required": false
+    },
+    {
+      "id": "energizedpower:fast_item_conveyor_belt_loader",
+      "required": false
+    },
+    {
+      "id": "energizedpower:express_item_conveyor_belt",
+      "required": false
+    },
+    {
+      "id": "energizedpower:express_item_conveyor_belt_loader",
+      "required": false
+    },
+    {
+      "id": "energizedpower:turbo_item_conveyor_belt",
+      "required": false
+    },
+    {
+      "id": "energizedpower:turbo_item_conveyor_belt_loader",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:iron_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:iron_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:gold_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:gold_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:diamond_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:diamond_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:netherhot_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:netherhot_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:extreme_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:extreme_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:ultimate_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:ultimate_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:copper_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:copper_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:steel_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:steel_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:amethyst_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:amethyst_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:platinum_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:platinum_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:colored_furnace",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:colored_forge",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:cobblestone_generator",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:fuel_verifier",
+      "required": false
+    },
+    {
+      "id": "adorn:brewer",
+      "required": false
+    },
+    {
+      "id": "extended_drawers:access_point",
+      "required": false
+    },
+    {
+      "id": "extended_drawers:shadow_drawer",
+      "required": false
+    },
+    {
+      "id": "copperhopper:copper_hopper",
+      "required": false
+    },
+    {
+      "id": "hoppergadgetry:chute",
+      "required": false
+    },
+    {
+      "id": "hoppergadgetry:duct",
+      "required": false
+    },
+    {
+      "id": "hoppergadgetry:grated_hopper",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:copper_fitting",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:copper_pipe",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:exposed_copper_fitting",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:exposed_copper_pipe",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:oxidized_copper_fitting",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:oxidized_copper_pipe",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:waxed_copper_fitting",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:waxed_copper_pipe",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:waxed_exposed_copper_fitting",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:waxed_exposed_copper_pipe",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:waxed_oxidized_copper_fitting",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:waxed_oxidized_copper_pipe",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:waxed_weathered_copper_fitting",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:waxed_weathered_copper_pipe",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:weathered_copper_fitting",
+      "required": false
+    },
+    {
+      "id": "simple_copper_pipes:weathered_copper_pipe",
+      "required": false
+    },
+    {
+      "id": "universal_shops:trade_block",
+      "required": false
+    },
+    {
+      "id": "universal_shops:admin_trade_block",
+      "required": false
     }
   ]
 }

@@ -13,7 +13,8 @@
       "com.alexguha.masterwork.gametest.ExclusivityTests",
       "com.alexguha.masterwork.gametest.MenuTests",
       "com.alexguha.masterwork.gametest.RequirementTests",
-      "com.alexguha.masterwork.gametest.StorageTests"
+      "com.alexguha.masterwork.gametest.StorageTests",
+      "com.alexguha.masterwork.gametest.fabric.FabricStorageTests"
     ]
   },
   "depends": {

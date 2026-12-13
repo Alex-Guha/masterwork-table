@@ -33,6 +33,10 @@ public final class Claims {
     static {
         KNOWN.put("openpartiesandclaims", () -> new OpenPartiesAndClaims());
         KNOWN.put("ftbchunks", () -> new FtbChunks());
+        // protection mods that guard storage only on a right-click, asked the same way
+        KNOWN.put("flan", () -> new Flan());
+        KNOWN.put("yawp", () -> new Yawp());
+        KNOWN.put("twilightforest", () -> new TwilightForest());
     }
 
     /** Adds a protection mod's check, from a loader's own code (for mods on that loader only), before any table counts */

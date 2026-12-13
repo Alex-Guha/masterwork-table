@@ -2,33 +2,13 @@
 
 # Masterwork Table
 
-![Minecraft 1.21.1](https://img.shields.io/badge/Minecraft-1.21.1-62B47A?style=flat-square)
-![NeoForge](https://img.shields.io/badge/Loader-NeoForge-D7742F?style=flat-square)
-![License](https://img.shields.io/badge/License-PolyForm%20Shield%201.0.0-blue?style=flat-square)
-
 </div>
 
-An advanced crafting table for recipes that are meant to be earned: it draws ingredients from nearby storage, takes recipes calling for thousands of items, and lets pack makers gate recipes behind in-game progress.
-
-## Highlights
-
-- 
-
-### Good to know
-
-- 
+A high-quality, modpack-first crafting table for recipes that are meant to be earned: it draws ingredients from nearby storage, allows recipes calling for thousands of items, and lets pack makers gate recipes behind in-game progress.
 
 ### Compatibility
 
-Works with:
-- 
-
-Not compatible:
-- 
-
-## How it works
-
-<!-- A few paragraphs for players and newcomers: what the mod changes and how, in game terms. -->
+Works with everything. See [the wiki](https://github.com/Alex-Guha/masterwork-table/wiki/Compat) for a comprehensive list of what has added support or has been checked.
 
 ## For pack makers
 

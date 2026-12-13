@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
@@ -19,7 +20,10 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -30,7 +34,7 @@ import org.slf4j.Logger;
  * player. Another mod's storage that throws is taken as holding and giving nothing and refusing what is returned, and
  * is named in the log once, as on NeoForge.
  */
-final class StorageSource implements ItemSource {
+public final class StorageSource implements ItemSource {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Set<Class<?>> FAILED = ConcurrentHashMap.newKeySet();
 
@@ -39,8 +43,13 @@ final class StorageSource implements ItemSource {
     /** The slots: {@link SingleSlotStorage}s when the storage has slots, else its views */
     private final List<? extends StorageView<ItemVariant>> slots;
     private final boolean slotted;
+    /**
+     * A container that says per face which slots it gives ({@link WorldlyContainer}), when the storage is Fabric's
+     * wrapper of it: with no side, that wrapper gives every slot whatever the faces allow (a safe, a present, a grave)
+     */
+    private final @Nullable WorldlyContainer faces;
 
-    StorageSource(Storage<ItemVariant> storage, BlockPos pos) {
+    public StorageSource(Storage<ItemVariant> storage, BlockPos pos, @Nullable WorldlyContainer faces) {
         this.storage = storage;
         this.pos = pos;
         List<? extends StorageView<ItemVariant>> found;
@@ -60,6 +69,23 @@ final class StorageSource implements ItemSource {
         }
         this.slots = found;
         this.slotted = hasSlots;
+        this.faces = faces != null && storage instanceof InventoryStorage && found.size() == faces.getContainerSize()
+            ? faces : null;
+    }
+
+    /** Whether some face lists the slot and lets this stack out of it */
+    private boolean facesGive(int slot, ItemStack stack) {
+        if (faces == null) {
+            return true;
+        }
+        for (Direction face : Direction.values()) {
+            for (int listed : faces.getSlotsForFace(face)) {
+                if (listed == slot && faces.canTakeItemThroughFace(slot, stack, face)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @Override
@@ -85,7 +111,7 @@ final class StorageSource implements ItemSource {
     public boolean gives(int slot) {
         return guard(() -> {
             StorageView<ItemVariant> view = slots.get(slot);
-            if (view.isResourceBlank()) {
+            if (view.isResourceBlank() || !facesGive(slot, peek(slot))) {
                 return false;
             }
             try (Transaction simulation = Transaction.openOuter()) {
@@ -98,7 +124,7 @@ final class StorageSource implements ItemSource {
     public ItemStack take(int slot, int amount) {
         return guard(() -> {
             StorageView<ItemVariant> view = slots.get(slot);
-            if (view.isResourceBlank() || amount <= 0) {
+            if (view.isResourceBlank() || amount <= 0 || !facesGive(slot, peek(slot))) {
                 return ItemStack.EMPTY;
             }
             ItemVariant resource = view.getResource();
@@ -146,8 +172,14 @@ final class StorageSource implements ItemSource {
                 return false;
             }
             if (target instanceof SingleStackStorage stack) {
-                // the slot set back to what it held, as NeoForge's setStackInSlot: a machine's output takes no inserts
-                ((SingleStackStorageAccessor) stack).masterwork$setStack(taken.copyWithCount(remaining.getCount() + taken.getCount()));
+                // the slot set back to what it held, as NeoForge's setStackInSlot: a machine's output takes no inserts.
+                // In a transaction, so the storage's commit hook runs (it marks the block changed, and storages built
+                // on it tell their own listeners there)
+                try (Transaction transaction = Transaction.openOuter()) {
+                    stack.updateSnapshots(transaction);
+                    ((SingleStackStorageAccessor) stack).masterwork$setStack(taken.copyWithCount(remaining.getCount() + taken.getCount()));
+                    transaction.commit();
+                }
                 return true;
             }
             try (Transaction transaction = Transaction.openOuter()) {

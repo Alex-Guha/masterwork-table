@@ -4,6 +4,8 @@
 package com.alexguha.masterwork.fabric;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.compat.claims.Claims;
+import com.alexguha.masterwork.fabric.compat.claims.CommonProtectionCheck;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
@@ -13,8 +15,14 @@ import net.fabricmc.loader.api.metadata.CustomValue;
 public final class MasterworkFabric implements ModInitializer {
     private static FabricPlatform platform;
 
-    /** Fabric's side of the platform layer, for our Fabric mixins and the client entry point */
-    public static FabricPlatform platform() {
+    /**
+     * Fabric's side of the platform layer, for our Fabric mixins and the client entry point; made on first use, since
+     * Fabric runs different mods' entry points in no set order (the GameTest mod's may come first)
+     */
+    public static synchronized FabricPlatform platform() {
+        if (platform == null) {
+            platform = new FabricPlatform();
+        }
         return platform;
     }
 
@@ -22,8 +30,9 @@ public final class MasterworkFabric implements ModInitializer {
     public void onInitialize() {
         ModContainer mod = FabricLoader.getInstance().getModContainer(MasterworkTable.MODID).orElseThrow();
         CustomValue tree = mod.getMetadata().getCustomValue(MasterworkTable.MODID + ":source_tree");
-        platform = new FabricPlatform();
+        // Fabric's common protection API, which its claim mods implement
+        Claims.register("common-protection-api", () -> new CommonProtectionCheck());
         MasterworkTable.init(mod.getMetadata().getVersion().getFriendlyString(),
-            tree == null ? "unknown" : tree.getAsString(), platform);
+            tree == null ? "unknown" : tree.getAsString(), platform());
     }
 }

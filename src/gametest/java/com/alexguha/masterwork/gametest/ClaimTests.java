@@ -75,7 +75,7 @@ public final class ClaimTests {
      */
     @GameTest(template = Templates.ROOM, batch = "claims_protection")
     public static void protectionModsLetUnprotectedStorageCount(GameTestHelper helper) {
-        List<String> mods = List.of("mffs", "twilightforest", "flan", "yawp", "structures_tweaker").stream()
+        List<String> mods = List.of("mffs", "twilightforest", "flan", "yawp", "structures_tweaker", "common-protection-api").stream()
             .filter(MasterworkTable.platform()::isModLoaded).toList();
         if (mods.isEmpty()) {
             helper.succeed();

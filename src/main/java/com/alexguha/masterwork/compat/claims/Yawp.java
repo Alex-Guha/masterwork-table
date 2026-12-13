@@ -1,9 +1,8 @@
 /*
  * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
  */
-package com.alexguha.masterwork.neoforge.compat.claims;
+package com.alexguha.masterwork.compat.claims;
 
-import com.alexguha.masterwork.compat.claims.ClaimCheck;
 import de.z0rdak.yawp.api.FlagEvaluator;
 import de.z0rdak.yawp.api.events.flag.FlagCheckRequest;
 import de.z0rdak.yawp.core.flag.FlagState;

@@ -73,6 +73,16 @@ repositories {
         forRepository { maven("https://maven.ryanhcode.dev/releases") { name = "ryanhcode" } }
         filter { includeGroup("dev.ryanhcode.sable-companion") }
     }
+    // Mods only on CurseForge (Twilight Forest's Fabric build)
+    exclusiveContent {
+        forRepository { maven("https://www.cursemaven.com") { name = "CurseMaven" } }
+        filter { includeGroup("curse.maven") }
+    }
+    // Common Protection API (Patbox's mods)
+    exclusiveContent {
+        forRepository { maven("https://maven.nucleoid.xyz") { name = "Nucleoid" } }
+        filter { includeGroup("eu.pb4") }
+    }
     // JEI's API
     exclusiveContent {
         forRepository { maven("https://maven.blamejared.com") { name = "BlameJared" } }
@@ -93,11 +103,24 @@ dependencies {
     modCompileOnly("maven.modrinth:open-parties-and-claims:FkGpTyjL")   // Open Parties and Claims fabric-1.21.1-0.34.1
     modCompileOnly("dev.ftb.mods:ftb-chunks-fabric:2101.1.24") { isTransitive = false }
     modCompileOnly("dev.ftb.mods:ftb-library-fabric:2101.1.40") { isTransitive = false }   // FTB Chunks' ChunkDimPos
+    // Protection mods that guard storage only on a right-click, asked the same way (compat.claims)
+    modCompileOnly("maven.modrinth:flan:OUFv1zwF")   // Flan 1.21.1-1.12.9-fabric
+    modCompileOnly("maven.modrinth:yawp:RzUa033K")   // YAWP 1.21.1-0.6.3-beta3
+    modCompileOnly("curse.maven:the-twilight-forest-227639:9348759")   // Twilight Forest fabric-1.21.1-4.8.796
+    // Fabric's common protection API, which its claim mods implement (fabric.compat.claims)
+    modCompileOnly("eu.pb4:common-protection-api:1.0.0") { isTransitive = false }
     // Recipe viewers (compat.jei, compat.emi)
     modCompileOnly("mezz.jei:jei-1.21.1-fabric-api:19.19.0.219")
     modCompileOnly("dev.emi:emi-fabric:1.1.24+1.21.1:api")   // EMI 1.1.24
     // Sable's ships (client.compat): the companion API Sable bundles, MIT; never in our jar
     compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0")
+
+    // ./gradlew runGameTestServer -PprotectionMods: the protection mods in the run, to check their calls link. Not YAWP
+    // (its Forge Config API Port nests libraries a dev run doesn't load) nor Twilight Forest (a dozen libraries)
+    if (providers.gradleProperty("protectionMods").isPresent) {
+        modLocalRuntime("maven.modrinth:flan:OUFv1zwF")
+        modLocalRuntime("eu.pb4:common-protection-api:1.0.0") { isTransitive = false }
+    }
 
     // Unit tests (./gradlew test, part of build): plain JUnit on classes that need no running game
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")

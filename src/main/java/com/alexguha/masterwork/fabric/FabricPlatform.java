@@ -42,6 +42,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -124,7 +125,8 @@ public final class FabricPlatform implements com.alexguha.masterwork.platform.Pl
             }
             return null;
         }
-        return storage == null ? null : new StorageSource(storage, pos.immutable());
+        return storage == null ? null : new StorageSource(storage, pos.immutable(),
+            level.getBlockEntity(pos) instanceof WorldlyContainer worldly ? worldly : null);
     }
 
     @Override
