@@ -2465,6 +2465,70 @@
     {
       "id": "colossalchests:interface_obsidian",
       "required": false
+    },
+    {
+      "id": "copperhopper:exposed_copper_hopper",
+      "required": false
+    },
+    {
+      "id": "copperhopper:weathered_copper_hopper",
+      "required": false
+    },
+    {
+      "id": "copperhopper:oxidized_copper_hopper",
+      "required": false
+    },
+    {
+      "id": "copperhopper:waxed_copper_hopper",
+      "required": false
+    },
+    {
+      "id": "copperhopper:waxed_exposed_copper_hopper",
+      "required": false
+    },
+    {
+      "id": "copperhopper:waxed_weathered_copper_hopper",
+      "required": false
+    },
+    {
+      "id": "copperhopper:waxed_oxidized_copper_hopper",
+      "required": false
+    },
+    {
+      "id": "#minecraft:wooden_shelves",
+      "required": false
+    },
+    {
+      "id": "toughasnails:water_purifier",
+      "required": false
+    },
+    {
+      "id": "animal_feeding_trough:feeding_trough",
+      "required": false
+    },
+    {
+      "id": "pfm:iron_freezer",
+      "required": false
+    },
+    {
+      "id": "pfm:kitchen_stovetop",
+      "required": false
+    },
+    {
+      "id": "pfm:iron_microwave",
+      "required": false
+    },
+    {
+      "id": "ubesdelight:baking_mat_bamboo",
+      "required": false
+    },
+    {
+      "id": "ubesdelight:baking_mat_kelp",
+      "required": false
+    },
+    {
+      "id": "create_enchantment_industry:grindstone_drain",
+      "required": false
     }
   ]
 }

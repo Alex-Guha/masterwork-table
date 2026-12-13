@@ -15,6 +15,9 @@ import com.mojang.serialization.MapLike;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.BiFunction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import java.util.Optional;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.registries.Registries;
@@ -36,7 +39,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 //? if >=1.21.11 {
-/*import java.util.Set;
+/*import com.alexguha.masterwork.mixin.RecipeManagerAccessor;
+import java.util.Set;
+*///?}
+//? if fabric && >=1.21.11 {
+/*import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 *///?}
 
 /**
@@ -159,7 +166,7 @@ public final class Vanilla {
     /** Every Masterwork recipe the manager holds */
     public static Collection<RecipeHolder<MasterworkRecipe>> masterworkRecipes(RecipeManager recipes) {
         //? if >=1.21.11 {
-        /*return recipes.recipeMap().byType(MasterworkRecipes.TYPE.get());
+        /*return ((RecipeManagerAccessor) recipes).masterwork$recipes().byType(MasterworkRecipes.TYPE.get());
         *///?} else {
         return recipes.getAllRecipesFor(MasterworkRecipes.TYPE.get());
         //?}
@@ -233,13 +240,15 @@ public final class Vanilla {
         //?}
     }
 
-    /** A block entity type for one block */
-    public static <T extends BlockEntity> BlockEntityType<T> blockEntityType(BlockEntityType.BlockEntitySupplier<T> factory,
+    /** A block entity type for one block (vanilla's factory type is private on Fabric from 1.21.2) */
+    public static <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory,
                                                                              Block block) {
-        //? if >=1.21.11 {
-        /*return new BlockEntityType<>(factory, Set.of(block));
+        //? if fabric && >=1.21.11 {
+        /*return FabricBlockEntityTypeBuilder.<T>create(factory::apply, block).build();
+        *///?} else if >=1.21.11 {
+        /*return new BlockEntityType<>(factory::apply, Set.of(block));
         *///?} else {
-        return BlockEntityType.Builder.of(factory, block).build(null);
+        return BlockEntityType.Builder.of(factory::apply, block).build(null);
         //?}
     }
 }

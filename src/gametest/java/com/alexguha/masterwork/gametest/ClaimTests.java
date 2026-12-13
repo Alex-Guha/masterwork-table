@@ -10,7 +10,13 @@ import com.alexguha.masterwork.storage.SourceScanner;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+//? if neoforge && >=1.21.11 {
+/*import com.alexguha.masterwork.gametest.neoforge.GameTest;
+*///?} else if fabric && >=1.21.11 {
+/*import net.fabricmc.fabric.api.gametest.v1.GameTest;
+*///?} else {
 import net.minecraft.gametest.framework.GameTest;
+//?}
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,7 +53,7 @@ public final class ClaimTests {
     }
 
     @GameTest(template = Templates.ROOM, batch = "claims_opac")
-    public static void openPartiesAndClaims(GameTestHelper helper) {
+    public void openPartiesAndClaims(GameTestHelper helper) {
         if (!MasterworkTable.platform().isModLoaded("openpartiesandclaims")) {
             helper.succeed();
             return;
@@ -75,8 +81,8 @@ public final class ClaimTests {
      * counts with every one of them present. A call that no longer links fails closed, and the chest wouldn't count.
      */
     @GameTest(template = Templates.ROOM, batch = "claims_protection")
-    public static void protectionModsLetUnprotectedStorageCount(GameTestHelper helper) {
-        List<String> mods = List.of("mffs", "twilightforest", "flan", "yawp", "structures_tweaker", "common-protection-api").stream()
+    public void protectionModsLetUnprotectedStorageCount(GameTestHelper helper) {
+        List<String> mods = List.of("mffs", "twilightforest", "flan", "yawp", "structures_tweaker", "common-protection-api", "htm").stream()
             .filter(MasterworkTable.platform()::isModLoaded).toList();
         if (mods.isEmpty()) {
             helper.succeed();

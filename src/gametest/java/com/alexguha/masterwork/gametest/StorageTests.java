@@ -12,7 +12,13 @@ import com.alexguha.masterwork.storage.SourceScanner;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+//? if neoforge && >=1.21.11 {
+/*import com.alexguha.masterwork.gametest.neoforge.GameTest;
+*///?} else if fabric && >=1.21.11 {
+/*import net.fabricmc.fabric.api.gametest.v1.GameTest;
+*///?} else {
 import net.minecraft.gametest.framework.GameTest;
+//?}
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -147,7 +153,7 @@ public final class StorageTests {
 
     /** Takes from a storage that repacks its slots are real takes: a failed craft gives every item back */
     @GameTest(template = ROOM)
-    public static void repackingStorageGetsEverythingBack(GameTestHelper helper) {
+    public void repackingStorageGetsEverythingBack(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Repacking toolbox = new Repacking(new ItemStack(Items.DIAMOND), 200);
         Allocation allocation = Allocation.of(List.of(of(Items.DIAMOND, 70),
@@ -162,7 +168,7 @@ public final class StorageTests {
 
     /** A furnace's output taken back: into that slot as it was, or to the player; never into its input, to be smelted */
     @GameTest(template = ROOM)
-    public static void machineOutputNeverReturnsToItsInput(GameTestHelper helper) {
+    public void machineOutputNeverReturnsToItsInput(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         BlockPos pos = new BlockPos(2, 1, 2);
         Container furnace = place(helper, pos, Blocks.FURNACE);
@@ -183,7 +189,7 @@ public final class StorageTests {
 
     /** A creative storage still holds what was taken: nothing goes back, and nothing to the player either */
     @GameTest(template = ROOM)
-    public static void endlessStorageGetsNothingBack(GameTestHelper helper) {
+    public void endlessStorageGetsNothingBack(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Allocation allocation = Allocation.of(List.of(of(Items.DIAMOND, 5),
                 new CountedIngredient(Ingredient.of(Items.EMERALD, Items.LAPIS_LAZULI), 1)),
@@ -197,7 +203,7 @@ public final class StorageTests {
 
     /** What a storage shows but won't hand over doesn't count, even seen first; the same stack seen elsewhere does */
     @GameTest(template = ROOM)
-    public static void onlyWhatStorageGivesCounts(GameTestHelper helper) {
+    public void onlyWhatStorageGivesCounts(GameTestHelper helper) {
         ItemStack diamonds = new ItemStack(Items.DIAMOND, 10);
         ItemSource refuses = new Shown(new ItemStack[] {new ItemStack(Items.DIAMOND, 5), diamonds}, false);
         ItemSource gives = new Shown(new ItemStack[] {diamonds}, true);
@@ -213,7 +219,7 @@ public final class StorageTests {
     }
 
     @GameTest(template = ROOM)
-    public static void doubleChestCountedOnce(GameTestHelper helper) {
+    public void doubleChestCountedOnce(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         // a double chest facing north: the left half, and the right half east of it
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.LEFT));
@@ -225,7 +231,7 @@ public final class StorageTests {
     }
 
     @GameTest(template = ROOM)
-    public static void outOfRangeAndMachinesSkipped(GameTestHelper helper) {
+    public void outOfRangeAndMachinesSkipped(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         place(helper, new BlockPos(4, 1, 2), Blocks.BARREL, new ItemStack(Items.DIAMOND, 1));
         place(helper, new BlockPos(4, 1, 0), Blocks.BARREL, new ItemStack(Items.DIAMOND, 10));   // 4 blocks away
@@ -236,7 +242,7 @@ public final class StorageTests {
     }
 
     @GameTest(template = ROOM)
-    public static void lockedChestSkipped(GameTestHelper helper) {
+    public void lockedChestSkipped(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         BlockPos pos = new BlockPos(2, 1, 2);
         place(helper, pos, Blocks.CHEST, new ItemStack(Items.DIAMOND, 10));
@@ -254,7 +260,7 @@ public final class StorageTests {
 
     /** A chest whose loot no one has rolled yet isn't read (reading would roll it); opened, it counts */
     @GameTest(template = ROOM)
-    public static void unopenedLootSkipped(GameTestHelper helper) {
+    public void unopenedLootSkipped(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         BlockPos pos = new BlockPos(2, 1, 2);
         place(helper, pos, Blocks.CHEST, new ItemStack(Items.DIAMOND, 10));
@@ -268,7 +274,7 @@ public final class StorageTests {
     }
 
     @GameTest(template = ROOM)
-    public static void onlyPlainItemsUsed(GameTestHelper helper) {
+    public void onlyPlainItemsUsed(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         ItemStack damaged = new ItemStack(Items.IRON_SWORD);
         damaged.setDamageValue(10);
@@ -282,7 +288,7 @@ public final class StorageTests {
 
     /** Items holding something that would be lost with them aren't used; a component that only names a kind is no loss */
     @GameTest(template = ROOM)
-    public static void itemsHoldingSomethingSkipped(GameTestHelper helper) {
+    public void itemsHoldingSomethingSkipped(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         ItemStack withData = new ItemStack(Items.DIAMOND, 4);
         CompoundTag data = new CompoundTag();
@@ -301,7 +307,7 @@ public final class StorageTests {
     }
 
     @GameTest(template = ROOM)
-    public static void playerFirstOthersNever(GameTestHelper helper) {
+    public void playerFirstOthersNever(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         ServerPlayer other = helper.makeMockServerPlayerInLevel();
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
@@ -317,7 +323,7 @@ public final class StorageTests {
     }
 
     @GameTest(template = ROOM)
-    public static void overlappingIngredients(GameTestHelper helper) {
+    public void overlappingIngredients(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Container chest = place(helper, new BlockPos(2, 1, 2), Blocks.CHEST,
             new ItemStack(Items.OAK_PLANKS, 12), new ItemStack(Items.BIRCH_PLANKS, 3));
@@ -339,7 +345,7 @@ public final class StorageTests {
     }
 
     @GameTest(template = ROOM)
-    public static void shortfallPutsEverythingBack(GameTestHelper helper) {
+    public void shortfallPutsEverythingBack(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.getInventory().setItem(7, new ItemStack(Items.DIAMOND, 2));
         Container first = place(helper, new BlockPos(3, 1, 3), Blocks.CHEST, ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 5));
@@ -357,7 +363,7 @@ public final class StorageTests {
     }
 
     @GameTest(template = ROOM)
-    public static void remaindersGoBack(GameTestHelper helper) {
+    public void remaindersGoBack(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Container chest = place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, new ItemStack(Items.MILK_BUCKET),
             new ItemStack(Items.MILK_BUCKET), new ItemStack(Items.STONE, 64), new ItemStack(Items.MILK_BUCKET));
@@ -374,8 +380,8 @@ public final class StorageTests {
     }
 
     /** 100,000 items across 58 barrels, on two floors of the room */
-    @GameTest(template = ROOM, timeoutTicks = 200)
-    public static void hundredThousand(GameTestHelper helper) {
+    @GameTest(timeoutTicks = 200, template = ROOM)
+    public void hundredThousand(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         int barrels = 0;
         for (int y = 1; y <= 2 && barrels < 58; y++) {

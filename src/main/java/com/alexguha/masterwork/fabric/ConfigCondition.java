@@ -11,6 +11,9 @@ import com.mojang.serialization.MapCodec;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.minecraft.core.HolderLookup;
+//? if >=1.21.11 {
+/*import net.minecraft.resources.RegistryOps;
+*///?}
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +35,11 @@ record ConfigCondition(String conversion) implements ResourceCondition {
     }
 
     @Override
+    //? if >=1.21.11 {
+    /*public boolean test(@Nullable RegistryOps.RegistryInfoLookup registryLookup) {
+    *///?} else {
     public boolean test(@Nullable HolderLookup.Provider registryLookup) {
+    //?}
         return MasterworkTable.platform().config().conversion(conversion);
     }
 }

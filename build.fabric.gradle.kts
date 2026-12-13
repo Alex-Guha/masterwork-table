@@ -39,11 +39,14 @@ fun SourceSet.versionResourcesFirst(set: String) {
     val dirs = versionResourceDirs.map { rootProject.file("src/$set/$it") }.filter { it.isDirectory }
     if (dirs.isNotEmpty()) {
         resources.setSrcDirs(dirs + resources.srcDirs)
-        // the folders Stonecutter writes stay among them, but the list no longer says which task writes them
+        // the folders Stonecutter and this build write stay among them, but the list no longer says which task writes them
         val generate = if (name == "main") "stonecutterGenerate" else "stonecutterGenerate" + name.replaceFirstChar { it.uppercase() }
         tasks.named<ProcessResources>(processResourcesTaskName) {
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE
             dependsOn(generate)
+            if (name == "processResources") {
+                dependsOn(generateModMetadata)   // the mod's metadata, among the folders
+            }
         }
     }
 }
@@ -237,6 +240,11 @@ val metadataProperties = mapOf(
     "mod_id" to modId,
     "mod_version" to builtVersion,
     "source_tree" to builtFromTree,
+    // the recipe viewers' entrypoints, for the plugins this node builds (compat.jei, compat.emi)
+    "viewer_entrypoints" to listOfNotNull(
+        if ("jei" in compatKeys) "\"jei_mod_plugin\": [\"com.alexguha.masterwork.compat.jei.MasterworkJeiPlugin\"]" else null,
+        if ("emi" in compatKeys) "\"emi\": [\"com.alexguha.masterwork.compat.emi.MasterworkEmiPlugin\"]" else null,
+    ).joinToString("") { ",\n    $it" },
 )
 val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata") {
     inputs.properties(metadataProperties)

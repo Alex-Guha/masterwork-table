@@ -9,7 +9,13 @@ import com.alexguha.masterwork.storage.ItemSource;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+//? if neoforge && >=1.21.11 {
+/*import com.alexguha.masterwork.gametest.neoforge.GameTest;
+*///?} else if fabric && >=1.21.11 {
+/*import net.fabricmc.fabric.api.gametest.v1.GameTest;
+*///?} else {
 import net.minecraft.gametest.framework.GameTest;
+//?}
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;

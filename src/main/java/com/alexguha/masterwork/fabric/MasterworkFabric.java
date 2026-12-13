@@ -31,6 +31,8 @@ public final class MasterworkFabric implements ModInitializer {
         CustomValue tree = mod.getMetadata().getCustomValue(MasterworkTable.MODID + ":source_tree");
         // Fabric's common protection API, which its claim mods implement
         Claims.register("common-protection-api", "com.alexguha.masterwork.fabric.compat.claims.CommonProtectionCheck");
+        // Hey That's Mine's locks, which neither vanilla's lock nor its protection provider tells us of
+        Claims.register("htm", "com.alexguha.masterwork.fabric.compat.claims.HtmLocks");
         MasterworkTable.init(mod.getMetadata().getVersion().getFriendlyString(),
             tree == null ? "unknown" : tree.getAsString(), platform());
     }

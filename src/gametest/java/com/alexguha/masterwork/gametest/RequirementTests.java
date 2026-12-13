@@ -12,7 +12,13 @@ import com.mojang.serialization.JsonOps;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.minecraft.advancements.AdvancementHolder;
+//? if neoforge && >=1.21.11 {
+/*import com.alexguha.masterwork.gametest.neoforge.GameTest;
+*///?} else if fabric && >=1.21.11 {
+/*import net.fabricmc.fabric.api.gametest.v1.GameTest;
+*///?} else {
 import net.minecraft.gametest.framework.GameTest;
+//?}
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -57,7 +63,7 @@ public final class RequirementTests {
     }
 
     @GameTest(template = EMPTY)
-    public static void advancement(GameTestHelper helper) {
+    public void advancement(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Requirement requirement = requirement(helper, """
             {"type": "advancement", "advancement": "minecraft:story/root"}""");
@@ -81,7 +87,7 @@ public final class RequirementTests {
     }
 
     @GameTest(template = EMPTY)
-    public static void stat(GameTestHelper helper) {
+    public void stat(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Requirement jumps = requirement(helper, """
             {"type": "stat", "stat_type": "minecraft:custom", "stat": "minecraft:jump", "min": 3}""");
@@ -102,7 +108,7 @@ public final class RequirementTests {
     }
 
     @GameTest(template = EMPTY)
-    public static void dimension(GameTestHelper helper) {
+    public void dimension(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         check(helper, requirement(helper, """
             {"type": "dimension", "dimension": "minecraft:overworld"}"""), player, true, "in the overworld");
@@ -112,7 +118,7 @@ public final class RequirementTests {
     }
 
     @GameTest(template = EMPTY)
-    public static void xpLevel(GameTestHelper helper) {
+    public void xpLevel(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Requirement requirement = requirement(helper, """
             {"type": "xp_level", "min": 30}""");
@@ -124,7 +130,7 @@ public final class RequirementTests {
     }
 
     @GameTest(template = EMPTY)
-    public static void predicate(GameTestHelper helper) {
+    public void predicate(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         // the object form, and the list of loot conditions an advancement trigger also takes. Sneaking, not a game mode:
         // the mock player of 1.21.5 and later is always in creative
@@ -146,7 +152,7 @@ public final class RequirementTests {
     }
 
     @GameTest(template = EMPTY)
-    public static void unknownType(GameTestHelper helper) {
+    public void unknownType(GameTestHelper helper) {
         DataResult<Requirement> result = parse(helper, Requirement.CODEC, """
             {"type": "advancment", "advancement": "minecraft:story/root"}""");
         helper.assertTrue(result.error().map(error -> error.message().contains("Unknown requirement type")).orElse(false),
@@ -156,7 +162,7 @@ public final class RequirementTests {
 
     /** The whole recipe: every requirement must be met, the description replaces the lines, and players never get them */
     @GameTest(template = EMPTY)
-    public static void recipe(GameTestHelper helper) {
+    public void recipe(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkRecipe recipe = parse(helper, MasterworkRecipe.CODEC.codec(), """
             {"type": "masterwork:crafting",

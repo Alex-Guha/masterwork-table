@@ -42,11 +42,14 @@ fun SourceSet.versionResourcesFirst(set: String) {
     val dirs = versionResourceDirs.map { rootProject.file("src/$set/$it") }.filter { it.isDirectory }
     if (dirs.isNotEmpty()) {
         resources.setSrcDirs(dirs + resources.srcDirs)
-        // the folders Stonecutter writes stay among them, but the list no longer says which task writes them
+        // the folders Stonecutter and this build write stay among them, but the list no longer says which task writes them
         val generate = if (name == "main") "stonecutterGenerate" else "stonecutterGenerate" + name.replaceFirstChar { it.uppercase() }
         tasks.named<ProcessResources>(processResourcesTaskName) {
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE
             dependsOn(generate)
+            if (name == "processResources") {
+                dependsOn(generateModMetadata)   // the mod's metadata, among the folders
+            }
         }
     }
 }
@@ -97,6 +100,8 @@ val gametest: SourceSet = sourceSets.create("gametest") {
     }
     resources {
         exclude("fabric.mod.json")
+        // Fabric's GameTest environments (NeoForge's are registered: gametest.neoforge.GameTestRegistrar)
+        exclude("data/masterwork/test_environment/**")
     }
 }
 

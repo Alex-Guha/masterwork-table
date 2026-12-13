@@ -12,9 +12,7 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.alexguha.masterwork.fabric.MasterworkFabric"],
-    "client": ["com.alexguha.masterwork.fabric.client.MasterworkFabricClient"],
-    "jei_mod_plugin": ["com.alexguha.masterwork.compat.jei.MasterworkJeiPlugin"],
-    "emi": ["com.alexguha.masterwork.compat.emi.MasterworkEmiPlugin"]
+    "client": ["com.alexguha.masterwork.fabric.client.MasterworkFabricClient"]${viewer_entrypoints}
   },
   "mixins": [
     "${mod_id}.mixins.json",

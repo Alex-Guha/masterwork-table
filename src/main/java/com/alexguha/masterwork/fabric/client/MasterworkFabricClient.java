@@ -10,6 +10,14 @@ import com.alexguha.masterwork.platform.ClientPlatform;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.function.Supplier;
+//? if >=1.21.11 {
+/*import java.util.function.Function;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleRendererRegistry;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleGroup;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+*///?}
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -51,11 +59,24 @@ public final class MasterworkFabricClient implements ClientModInitializer {
                 MenuScreens.register(type.get(), screen);
             }
 
+            //? if >=1.21.11 {
+            /*@Override
+            public <T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
+                    Supplier<BlockEntityType<T>> type, BlockEntityRendererProvider<T, S> provider) {
+                BlockEntityRenderers.register(type.get(), provider);
+            }
+
+            @Override
+            public void registerParticleGroup(ParticleRenderType type, Function<ParticleEngine, ParticleGroup<?>> factory) {
+                ParticleRendererRegistry.register(type, factory);
+            }
+            *///?} else {
             @Override
             public <T extends BlockEntity> void registerBlockEntityRenderer(Supplier<BlockEntityType<T>> type,
                                                                             BlockEntityRendererProvider<T> provider) {
                 BlockEntityRenderers.register(type.get(), provider);
             }
+            //?}
 
             @Override
             public void destroyParticlesAsFullBlock(Supplier<? extends Block> block) {

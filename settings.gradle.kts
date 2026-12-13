@@ -28,7 +28,7 @@ stonecutter {
         }
 
         match("1.21.1", "neoforge", "fabric")
-        match("1.21.11", "neoforge")
+        match("1.21.11", "neoforge", "fabric")
         // The node src/ is written for in git: switch back to it before committing (`stonecutter active` below)
         vcsVersion = "1.21.1-neoforge"
     }

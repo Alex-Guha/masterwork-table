@@ -6,6 +6,7 @@ package com.alexguha.masterwork.fabric;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.config.FileConfig;
 import com.alexguha.masterwork.config.MasterworkConfig;
+import com.alexguha.masterwork.platform.Vanilla;
 import com.alexguha.masterwork.storage.ItemSource;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.logging.LogUtils;
@@ -81,9 +82,13 @@ public final class FabricPlatform implements com.alexguha.masterwork.platform.Pl
     @Override
     @SuppressWarnings("unchecked")
     public <T, I extends T> Supplier<I> register(ResourceKey<Registry<T>> registry, String name, Supplier<I> factory) {
-        Registry<T> target = (Registry<T>) BuiltInRegistries.REGISTRY.get(registry.location());
+        //? if >=1.21.11 {
+        /*Registry<T> target = (Registry<T>) BuiltInRegistries.REGISTRY.getValue(Vanilla.location(registry));
+        *///?} else {
+        Registry<T> target = (Registry<T>) BuiltInRegistries.REGISTRY.get(Vanilla.location(registry));
+        //?}
         if (target == null) {
-            throw new IllegalArgumentException("No registry " + registry.location());
+            throw new IllegalArgumentException("No registry " + Vanilla.location(registry));
         }
         I registered = Registry.register(target, ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, name),
             factory.get());

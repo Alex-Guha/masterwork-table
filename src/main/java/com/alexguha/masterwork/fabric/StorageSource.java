@@ -79,8 +79,12 @@ public final class StorageSource implements ItemSource {
             return true;
         }
         for (Direction face : Direction.values()) {
-            for (int listed : faces.getSlotsForFace(face)) {
-                if (listed == slot && faces.canTakeItemThroughFace(slot, stack, face)) {
+            int[] listed = faces.getSlotsForFace(face);
+            if (listed == null) {
+                continue;   // some mods' containers answer null for a face that lists nothing
+            }
+            for (int slotOfFace : listed) {
+                if (slotOfFace == slot && faces.canTakeItemThroughFace(slot, stack, face)) {
                     return true;
                 }
             }

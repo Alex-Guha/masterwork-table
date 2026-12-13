@@ -11,7 +11,13 @@ import com.alexguha.masterwork.storage.ItemSource;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+//? if neoforge && >=1.21.11 {
+/*import com.alexguha.masterwork.gametest.neoforge.GameTest;
+*///?} else if fabric && >=1.21.11 {
+/*import net.fabricmc.fabric.api.gametest.v1.GameTest;
+*///?} else {
 import net.minecraft.gametest.framework.GameTest;
+//?}
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -71,7 +77,7 @@ public final class DrawInTests {
     }
 
     @GameTest(template = Templates.EMPTY)
-    public static void tiersByCount(GameTestHelper helper) {
+    public void tiersByCount(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         ItemSource near = at(TABLE.east(2));
         ItemSource far = at(TABLE.east(6));
@@ -106,7 +112,7 @@ public final class DrawInTests {
     }
 
     @GameTest(template = Templates.EMPTY)
-    public static void gridReadsFromTheFront(GameTestHelper helper) {
+    public void gridReadsFromTheFront(GameTestHelper helper) {
         double near = 2.5 / 16;
         double far = 13.5 / 16;
         helper.assertTrue(MasterworkTableBlock.cellCentre(Direction.SOUTH, 0).equals(new Vec3(near, 1, near)),

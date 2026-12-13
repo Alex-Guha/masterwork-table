@@ -7,7 +7,6 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.gametest.ClaimTests;
 import com.alexguha.masterwork.gametest.DrawInTests;
 import com.alexguha.masterwork.gametest.ExclusivityTests;
-import com.alexguha.masterwork.gametest.MasterworkGameTest;
 import com.alexguha.masterwork.gametest.MenuTests;
 import com.alexguha.masterwork.gametest.RequirementTests;
 import com.alexguha.masterwork.gametest.StorageTests;
@@ -35,7 +34,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
- * The GameTests on NeoForge from 1.21.5 on: each {@link MasterworkGameTest} method a test function
+ * The GameTests on NeoForge from 1.21.5 on: each {@link GameTest} method a test function
  * ({@code masterwork:<class>.<method>}) and a test instance of the same id, in an environment per batch so that a
  * batch of its own runs apart, as it did before
  */
@@ -54,7 +53,7 @@ public final class GameTestRegistrar {
 
     private static List<Method> tests(Class<?> type) {
         return java.util.Arrays.stream(type.getDeclaredMethods())
-            .filter(method -> method.isAnnotationPresent(MasterworkGameTest.class)).toList();
+            .filter(method -> method.isAnnotationPresent(GameTest.class)).toList();
     }
 
     @SubscribeEvent
@@ -86,7 +85,7 @@ public final class GameTestRegistrar {
         Map<String, Holder<TestEnvironmentDefinition>> environments = new HashMap<>();
         for (Class<?> type : CLASSES) {
             for (Method method : tests(type)) {
-                MasterworkGameTest test = method.getAnnotation(MasterworkGameTest.class);
+                GameTest test = method.getAnnotation(GameTest.class);
                 Holder<TestEnvironmentDefinition> environment = environments.computeIfAbsent(test.batch(), batch ->
                     event.registerEnvironment(MasterworkTable.id(batch.isEmpty() ? "default" : "batch_" + batch),
                         new TestEnvironmentDefinition.AllOf(List.of())));

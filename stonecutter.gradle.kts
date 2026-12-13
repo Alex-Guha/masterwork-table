@@ -6,11 +6,15 @@ stonecutter parameters {
     val loader = current.project.substringAfter('-')
     // `//? if neoforge {` ... `//?}` and `//? if fabric {` ... `//?}`
     constants { match(loader, "neoforge", "fabric") }
-    // NeoForge's GameTests from 1.21.5: vanilla's @GameTest is gone, ours stands in (gametest.MasterworkGameTest)
+    // GameTests from 1.21.5, when vanilla's @GameTest is gone: each test file imports the loader's (NeoForge: ours,
+    // gametest.neoforge.GameTest, with vanilla's attributes). Fabric's has its own attributes (structure, maxTicks with a
+    // default of 20, an environment for a batch: data/masterwork/test_environment in src/gametest/resources-1.21.2); a
+    // test that needs longer puts timeoutTicks first. Replacements must not overlap: the longest match wins
     replacements {
-        string(current.parsed >= "1.21.11" && loader == "neoforge") {
-            replace("import net.minecraft.gametest.framework.GameTest;", "import com.alexguha.masterwork.gametest.MasterworkGameTest;")
-            replace("@GameTest(", "@MasterworkGameTest(")
+        string(current.parsed >= "1.21.11" && loader == "fabric") {
+            replace("@GameTest(template = ", "@GameTest(maxTicks = 100, structure = ")
+            replace("@GameTest(timeoutTicks = 200, template = ", "@GameTest(maxTicks = 200, structure = ")
+            replace("batch = \"", "environment = \"masterwork:batch_")
         }
     }
     // Classes and packages Mojang renamed: the source keeps the 1.21.1 names. A replacement also runs backwards on
@@ -100,6 +104,7 @@ extra["compatSources"] = mapOf(
     "mffs" to listOf("neoforge/compat/claims/Mffs.java"),
     "structures_tweaker" to listOf("neoforge/compat/claims/StructuresTweaker.java"),
     "cpa" to listOf("fabric/compat/claims/CommonProtectionCheck.java"),
+    "htm" to listOf("fabric/compat/claims/HtmLocks.java"),
     "sable" to listOf("client/compat/SableShips.java"),
 )
 

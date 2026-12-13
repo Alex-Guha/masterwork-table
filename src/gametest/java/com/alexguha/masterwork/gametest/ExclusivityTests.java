@@ -16,7 +16,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.core.NonNullList;
+//? if neoforge && >=1.21.11 {
+/*import com.alexguha.masterwork.gametest.neoforge.GameTest;
+*///?} else if fabric && >=1.21.11 {
+/*import net.fabricmc.fabric.api.gametest.v1.GameTest;
+*///?} else {
 import net.minecraft.gametest.framework.GameTest;
+//?}
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -51,7 +57,7 @@ public final class ExclusivityTests {
     }
 
     @GameTest(template = Templates.EMPTY)
-    public static void perRecipe(GameTestHelper helper) {
+    public void perRecipe(GameTestHelper helper) {
         RecipeManager recipes = helper.getLevel().getServer().getRecipeManager();
         helper.assertTrue(!loaded(recipes, "minecraft:diamond_sword") && !loaded(recipes, "minecraft:cake"),
             "vanilla's diamond sword and cake recipes removed: Masterwork recipes make them");
@@ -71,7 +77,7 @@ public final class ExclusivityTests {
 
     /** Mods that read recipes in their own reload listener, or when tags are bound, see them already removed */
     @GameTest(template = Templates.EMPTY)
-    public static void removedBeforeOtherModsLook(GameTestHelper helper) {
+    public void removedBeforeOtherModsLook(GameTestHelper helper) {
         helper.assertTrue(Boolean.FALSE.equals(RecipeWatchers.swordSeenByReloadListener),
             "another mod's reload listener saw no diamond sword recipe");
         helper.assertTrue(Boolean.FALSE.equals(RecipeWatchers.swordSeenWhenTagsUpdated),
@@ -81,7 +87,7 @@ public final class ExclusivityTests {
 
     /** A recipe another mod hides from getRecipes() (stage mods do) survives the rebuild that removes the others */
     @GameTest(template = Templates.EMPTY)
-    public static void recipesOthersHideAreKept(GameTestHelper helper) {
+    public void recipesOthersHideAreKept(GameTestHelper helper) {
         ResourceLocation hidden = ResourceLocation.withDefaultNamespace("bread");
         RecipeManager filtered = new RecipeManager(helper.getLevel().registryAccess()) {
             @Override
@@ -107,7 +113,7 @@ public final class ExclusivityTests {
     }
 
     @GameTest(template = Templates.EMPTY)
-    public static void modes(GameTestHelper helper) {
+    public void modes(GameTestHelper helper) {
         RecipeManager recipes = helper.getLevel().getServer().getRecipeManager();
         List<ResourceLocation> always = Exclusivity.toRemove(recipes.getRecipes(), helper.getLevel().registryAccess(),
             ExclusiveMode.ALWAYS).stream().map(Vanilla::id).toList();
@@ -119,7 +125,7 @@ public final class ExclusivityTests {
     }
 
     @GameTest(template = Templates.EMPTY)
-    public static void theTableIsCrafted(GameTestHelper helper) {
+    public void theTableIsCrafted(GameTestHelper helper) {
         ItemStack slab = new ItemStack(Items.SMOOTH_QUARTZ_SLAB);
         CraftingInput grid = CraftingInput.of(3, 3, List.of(
             slab, new ItemStack(Items.AMETHYST_SHARD), slab,

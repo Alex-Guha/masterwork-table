@@ -22,7 +22,13 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+//? if neoforge && >=1.21.11 {
+/*import com.alexguha.masterwork.gametest.neoforge.GameTest;
+*///?} else if fabric && >=1.21.11 {
+/*import net.fabricmc.fabric.api.gametest.v1.GameTest;
+*///?} else {
 import net.minecraft.gametest.framework.GameTest;
+//?}
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -114,7 +120,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "ghosts")   // its own batch: it checks that nothing lies on the ground around
-    public static void ghostCellsMoveNothing(GameTestHelper helper) {
+    public void ghostCellsMoveNothing(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         // mock players all stand near the world's origin, where other tests drop items at their feet: this one checks
         // the ground around itself, so it stands in its own room
@@ -165,7 +171,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM)
-    public static void placingGhostsSelects(GameTestHelper helper) {
+    public void placingGhostsSelects(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -196,7 +202,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft")
-    public static void craftGivesResultAndClears(GameTestHelper helper) {
+    public void craftGivesResultAndClears(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -219,7 +225,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_cells")
-    public static void anItemInSeveralCells(GameTestHelper helper) {
+    public void anItemInSeveralCells(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -240,7 +246,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM)
-    public static void emptyCellsKeepTheLayout(GameTestHelper helper) {
+    public void emptyCellsKeepTheLayout(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -253,7 +259,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_xp")
-    public static void levelsSpentAndGivenBack(GameTestHelper helper) {
+    public void levelsSpentAndGivenBack(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);   // mock players start in creative, which spends no levels
         MasterworkTableBlockEntity table = table(helper);
@@ -278,7 +284,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_xp_creative")
-    public static void creativePaysNoLevels(GameTestHelper helper) {
+    public void creativePaysNoLevels(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.CREATIVE);
         MasterworkTableBlockEntity table = table(helper);
@@ -291,7 +297,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_upgrade")
-    public static void componentsCarryOver(GameTestHelper helper) {
+    public void componentsCarryOver(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -319,7 +325,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_busy")
-    public static void busyTableCraftsOnce(GameTestHelper helper) {
+    public void busyTableCraftsOnce(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -340,7 +346,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_broken")
-    public static void breakingTheTableCancelsTheCraft(GameTestHelper helper) {
+    public void breakingTheTableCancelsTheCraft(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -369,7 +375,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_moved")
-    public static void aMovedTableCarriesItsCraft(GameTestHelper helper) {
+    public void aMovedTableCarriesItsCraft(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -387,7 +393,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_moved_cancel")
-    public static void aMovedTableGivesBackToTheCrafter(GameTestHelper helper) {
+    public void aMovedTableGivesBackToTheCrafter(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -407,8 +413,8 @@ public final class MenuTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "craft_moved_waiting", timeoutTicks = 200)
-    public static void aMovedTableCarriesWhatWaits(GameTestHelper helper) {
+    @GameTest(timeoutTicks = 200, template = ROOM, batch = "craft_moved_waiting")
+    public void aMovedTableCarriesWhatWaits(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -428,14 +434,14 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM)
-    public static void cardboardBoxesCantTakeTheTable(GameTestHelper helper) {
+    public void cardboardBoxesCantTakeTheTable(GameTestHelper helper) {
         helper.assertTrue(MasterworkBlocks.TABLE.get().defaultBlockState().is(TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath("mekanism", "cardboard_blacklist"))), "in Mekanism's blacklist");
         helper.succeed();
     }
 
     @GameTest(template = ROOM, batch = "craft_restart")
-    public static void aRestartCancelsTheCraft(GameTestHelper helper) {
+    public void aRestartCancelsTheCraft(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -458,7 +464,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_remainders")
-    public static void remaindersComeBackWhenTheCraftFinishes(GameTestHelper helper) {
+    public void remaindersComeBackWhenTheCraftFinishes(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -473,7 +479,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_absent")
-    public static void resultWaitsForAnAbsentCrafter(GameTestHelper helper) {
+    public void resultWaitsForAnAbsentCrafter(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -496,7 +502,7 @@ public final class MenuTests {
 
     /** A machine clicking blocks under the crafter's id (Create's deployer does) takes nothing that waits for them */
     @GameTest(template = ROOM, batch = "craft_absent_machine")
-    public static void machinesTakeNothingWaiting(GameTestHelper helper) {
+    public void machinesTakeNothingWaiting(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -520,7 +526,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_full_inventory")
-    public static void craftDropsResultWhenFull(GameTestHelper helper) {
+    public void craftDropsResultWhenFull(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -541,7 +547,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craft_locked")
-    public static void lockedRecipeWaits(GameTestHelper helper) {
+    public void lockedRecipeWaits(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -560,7 +566,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "craftable")
-    public static void stateFlagsCraftableAndLocked(GameTestHelper helper) {
+    public void stateFlagsCraftableAndLocked(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
@@ -578,7 +584,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "opened")
-    public static void openingTheTableTriggers(GameTestHelper helper) {
+    public void openingTheTableTriggers(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         table(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
@@ -590,7 +596,7 @@ public final class MenuTests {
     }
 
     @GameTest(template = ROOM, batch = "ready_cells")
-    public static void readyCellsAndWhatPlayersSee(GameTestHelper helper) {
+    public void readyCellsAndWhatPlayersSee(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);

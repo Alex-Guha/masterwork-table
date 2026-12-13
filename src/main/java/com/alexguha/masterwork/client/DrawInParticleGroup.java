@@ -50,7 +50,9 @@ public final class DrawInParticleGroup extends ParticleGroup<DrawInParticle> {
                 itemModels.updateForTopItem(cluster.item, draw.stack(), ItemDisplayContext.GROUND,
                     Minecraft.getInstance().level, null, (int) draw.seed());
                 cluster.count = ItemClusterRenderState.getRenderedAmount(draw.stack().getCount());
-                cluster.shouldSpread = true;
+                //? if neoforge {
+                cluster.shouldSpread = true;   // NeoForge's flag; vanilla's clusters always spread
+                //?}
                 cluster.seed = (int) draw.seed();
                 instances.add(new Instance(cluster, draw.pos().subtract(eye), draw.scale(), draw.spin(),
                     particle.light(draw.pos()), draw.seed()));
