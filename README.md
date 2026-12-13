@@ -8,7 +8,7 @@ A high-quality, modpack-first crafting table for recipes that are meant to be ea
 
 ### Compatibility
 
-Works with everything. See [the wiki](https://github.com/Alex-Guha/masterwork-table/wiki/Compat) for a comprehensive list of what has added support or has been checked.
+Works with...everything? See [the wiki](https://github.com/Alex-Guha/masterwork-table/wiki) for a comprehensive list of what has added support or has been checked.
 
 ## For pack makers
 
@@ -31,7 +31,7 @@ Masterwork recipes are datapack recipes of type `masterwork:crafting`, in `data/
 }
 ```
 
-- `ingredients`: the grid's cells in reading order, at most 9. Each is an ingredient with a `count` (1 if left out, up to 2,147,483,647), or `{}` for an empty cell. The cells only lay the recipe out in the table's book and in JEI: players may place the ingredients in any cell. List an item once per cell it should fill, as vanilla's recipes do.
+- `ingredients`: the grid's cells in reading order, at most 9. Each is an ingredient (in either of vanilla's forms, whichever Minecraft version the recipe was written for: `{"item": "minecraft:glass"}` or `"minecraft:glass"`, `{"tag": "c:ingots/iron"}` or `"#c:ingots/iron"`, or a list of them; the table reads both on every version) with a `count` (1 if left out, up to 2,147,483,647), or `{}` for an empty cell. The cells only lay the recipe out in the table's book and in JEI: players may place the ingredients in any cell. List an item once per cell it should fill, as vanilla's recipes do.
 - `result`: an item stack, components included.
 - `requirements` (optional): all must be met to craft. Recipes that a player doesn't meet yet still show, locked, with the requirements listed.
   - `{"type": "advancement", "advancement": "minecraft:story/enter_the_end"}`

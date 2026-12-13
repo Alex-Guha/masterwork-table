@@ -4,7 +4,6 @@
 package com.alexguha.masterwork.fabric.client;
 
 import com.alexguha.masterwork.client.MasterworkClient;
-import com.alexguha.masterwork.client.compat.SableShips;
 import com.alexguha.masterwork.fabric.FabricPlatform;
 import com.alexguha.masterwork.fabric.MasterworkFabric;
 import com.alexguha.masterwork.platform.ClientPlatform;
@@ -13,7 +12,6 @@ import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.function.Supplier;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
@@ -26,7 +24,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
 /** The Fabric client entry point: runs on clients only, after the common one */
 public final class MasterworkFabricClient implements ClientModInitializer {
@@ -47,13 +44,7 @@ public final class MasterworkFabricClient implements ClientModInitializer {
         FabricPlatform platform = MasterworkFabric.platform();
         platform.clientbound.forEach(MasterworkFabricClient::receive);
         FabricPlatform.setToServer(ClientPlayNetworking::send);
-        boolean ships = FabricLoader.getInstance().isModLoaded("sablecompanion");
         MasterworkClient.init(new ClientPlatform() {
-            @Override
-            public Vec3 seenAt(Vec3 pos, float partialTick) {
-                return ships ? SableShips.seenAt(pos, partialTick) : pos;
-            }
-
             @Override
             public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerScreen(
                     Supplier<MenuType<M>> type, MenuScreens.ScreenConstructor<M, S> screen) {

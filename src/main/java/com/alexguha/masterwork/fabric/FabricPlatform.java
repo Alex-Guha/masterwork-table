@@ -30,7 +30,6 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -46,7 +45,6 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -62,7 +60,6 @@ public final class FabricPlatform implements com.alexguha.masterwork.platform.Pl
     private final Map<Block, Boolean> mayHoldItems = new ConcurrentHashMap<>();
     private final MasterworkConfig config =
         new FileConfig(FabricLoader.getInstance().getConfigDir().resolve(MasterworkTable.MODID + "-common.toml"));
-    private final List<BiConsumer<RecipeManager, HolderLookup.Provider>> recipeListeners = new ArrayList<>();
     /** The payloads the server sends and what the client does with each, registered by the client entry point */
     public final List<Clientbound<?>> clientbound = new ArrayList<>();
     /** Sends a payload to the server: set by the client entry point (Fabric's client networking is client-only) */
@@ -187,17 +184,6 @@ public final class FabricPlatform implements com.alexguha.masterwork.platform.Pl
     @Override
     public MasterworkConfig config() {
         return config;
-    }
-
-    /** Right after the recipe manager takes the loaded recipes, before other mods' reload listeners run (a mixin) */
-    @Override
-    public void onRecipesLoaded(BiConsumer<RecipeManager, HolderLookup.Provider> listener) {
-        recipeListeners.add(listener);
-    }
-
-    /** From {@code RecipeManagerMixin}: the manager just took its recipes */
-    public void recipesLoaded(RecipeManager recipes, HolderLookup.Provider registries) {
-        recipeListeners.forEach(listener -> listener.accept(recipes, registries));
     }
 
     @Override

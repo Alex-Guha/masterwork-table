@@ -22,24 +22,19 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.EventPriority;
@@ -49,13 +44,18 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.conditions.ICondition;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+//? if >=1.21.11 {
+/*import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+*///?} else {
 import net.neoforged.neoforge.items.IItemHandler;
+//?}
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -133,20 +133,6 @@ final class NeoForgePlatform implements Platform {
         return NeoForgeConfig.INSTANCE;
     }
 
-    /**
-     * After the server's tags are bound, which follows every reload listener (other mods' and scripts' recipe changes
-     * included) and precedes sending players the recipes; the recipe manager from the reload that led to it
-     */
-    @Override
-    public void onRecipesLoaded(BiConsumer<RecipeManager, HolderLookup.Provider> listener) {
-        // the highest priority: the first of the mods' listeners, which run in order after vanilla's (recipes included)
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, AddReloadListenerEvent.class, event -> {
-            ReloadableServerResources resources = event.getServerResources();
-            event.addListener((ResourceManagerReloadListener) manager ->
-                listener.accept(resources.getRecipeManager(), event.getRegistryAccess()));
-        });
-    }
-
     @Override
     public boolean isModLoaded(String modId) {
         return ModList.get().isLoaded(modId);
@@ -159,7 +145,11 @@ final class NeoForgePlatform implements Platform {
 
     @Override
     public @Nullable ItemSource itemSource(ServerLevel level, BlockPos pos) {
+        //? if >=1.21.11 {
+        /*ResourceHandler<ItemResource> handler;
+        *///?} else {
         IItemHandler handler;
+        //?}
         try {
             handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
         } catch (RuntimeException e) {
@@ -170,7 +160,11 @@ final class NeoForgePlatform implements Platform {
             }
             return null;
         }
+        //? if >=1.21.11 {
+        /*return handler == null ? null : new ResourceHandlerSource(handler, pos.immutable());
+        *///?} else {
         return handler == null ? null : new ItemHandlerSource(handler, pos.immutable());
+        //?}
     }
 
     @Override
@@ -214,7 +208,11 @@ final class NeoForgePlatform implements Platform {
 
     @Override
     public void sendToServer(CustomPacketPayload payload) {
+        //? if >=1.21.11 {
+        /*ClientPacketDistributor.sendToServer(payload);
+        *///?} else {
         PacketDistributor.sendToServer(payload);
+        //?}
     }
 
     @Override

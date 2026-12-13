@@ -5,8 +5,6 @@ package com.alexguha.masterwork.neoforge;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.compat.claims.Claims;
-import com.alexguha.masterwork.neoforge.compat.claims.Mffs;
-import com.alexguha.masterwork.neoforge.compat.claims.StructuresTweaker;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -18,8 +16,8 @@ public final class MasterworkNeoForge {
     public MasterworkNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.COMMON, NeoForgeConfig.SPEC);
         // protection mods on NeoForge only, asked as the claim mods are
-        Claims.register("mffs", () -> new Mffs());
-        Claims.register("structures_tweaker", () -> new StructuresTweaker());
+        Claims.register("mffs", "com.alexguha.masterwork.neoforge.compat.claims.Mffs");
+        Claims.register("structures_tweaker", "com.alexguha.masterwork.neoforge.compat.claims.StructuresTweaker");
         MasterworkTable.init(modContainer.getModInfo().getVersion().toString(),
             modContainer.getModInfo().getModProperties().get("source_tree"), new NeoForgePlatform(modEventBus));
     }

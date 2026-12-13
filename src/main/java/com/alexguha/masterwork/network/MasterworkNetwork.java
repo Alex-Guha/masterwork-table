@@ -7,6 +7,7 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.alexguha.masterwork.platform.Platform;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.alexguha.masterwork.platform.Vanilla;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,10 +63,10 @@ public final class MasterworkNetwork {
     }
 
     private static void sendRecipes(ServerPlayer player) {
-        List<RecipeView> recipes = player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())
+        List<RecipeView> recipes = Vanilla.masterworkRecipes(Vanilla.server(player))
             .stream()
-            .sorted(Comparator.comparing(holder -> holder.id().toString()))
-            .map(holder -> RecipeView.of(holder, player.server))
+            .sorted(Comparator.comparing(holder -> Vanilla.id(holder).toString()))
+            .map(holder -> RecipeView.of(holder, Vanilla.server(player)))
             .toList();
         MasterworkTable.platform().sendToPlayer(player, new RecipeList(recipes));
     }

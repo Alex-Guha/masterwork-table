@@ -5,6 +5,7 @@ package com.alexguha.masterwork.recipe;
 
 import com.alexguha.masterwork.config.MasterworkConfig.ExclusiveMode;
 import com.alexguha.masterwork.mixin.RecipeManagerAccessor;
+import com.alexguha.masterwork.platform.Vanilla;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,6 +19,11 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.CampfireCookingRecipe;
 import net.minecraft.world.item.crafting.RecipeManager;
+//? if >=1.21.11 {
+/*import net.minecraft.util.context.ContextMap;
+import net.minecraft.world.item.crafting.RecipeMap;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+*///?}
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
@@ -44,7 +50,7 @@ public final class Exclusivity {
     }
 
     public static List<ResourceLocation> removed() {
-        return removed.stream().map(RecipeHolder::id).sorted().toList();
+        return removed.stream().map(Vanilla::id).sorted().toList();
     }
 
     /**
@@ -69,7 +75,8 @@ public final class Exclusivity {
         early = false;
         if (!removed.isEmpty()) {
             LOGGER.info("Masterwork recipes are the only way to make {}: removed {} other recipe(s) ({} to list them)",
-                removed.stream().map(recipe -> result(recipe, registries).getItem().toString()).distinct().sorted()
+                removed.stream().flatMap(recipe -> results(recipe, registries).stream()).map(result -> result.getItem().toString())
+                    .distinct().sorted()
                     .collect(Collectors.joining(", ")),
                 removed.size(), "/masterwork exclusive");
         }
@@ -84,15 +91,33 @@ public final class Exclusivity {
     private static List<RecipeHolder<?>> remove(RecipeManager manager, HolderLookup.Provider registries,
                                                 ExclusiveMode mode, boolean vanillaOnly) {
         // the manager's own map, not getRecipes(): another mod may filter that, and the rebuild would drop what it hid
-        Collection<RecipeHolder<?>> recipes = List.copyOf(((RecipeManagerAccessor) manager).masterwork$byName().values());
+        Collection<RecipeHolder<?>> recipes = all(manager);
         List<RecipeHolder<?>> remove = toRemove(vanillaOnly
             ? recipes.stream().filter(holder -> holder.value() instanceof MasterworkRecipe || VANILLA.contains(holder.value().getClass())).toList()
             : recipes, registries, mode);
         if (!remove.isEmpty()) {
             Set<RecipeHolder<?>> gone = Set.copyOf(remove);
-            manager.replaceRecipes(recipes.stream().filter(recipe -> !gone.contains(recipe)).toList());
+            replace(manager, recipes.stream().filter(recipe -> !gone.contains(recipe)).toList());
         }
         return remove;
+    }
+
+    /** Every recipe the manager holds, as it holds them */
+    private static Collection<RecipeHolder<?>> all(RecipeManager manager) {
+        //? if >=1.21.11 {
+        /*return List.copyOf(((RecipeManagerAccessor) manager).masterwork$recipes().values());
+        *///?} else {
+        return List.copyOf(((RecipeManagerAccessor) manager).masterwork$byName().values());
+        //?}
+    }
+
+    /** The manager holds these recipes instead (on 1.21.2 and later before it builds what the recipe book shows) */
+    private static void replace(RecipeManager manager, List<RecipeHolder<?>> recipes) {
+        //? if >=1.21.11 {
+        /*((RecipeManagerAccessor) manager).masterwork$setRecipes(RecipeMap.create(recipes));
+        *///?} else {
+        manager.replaceRecipes(recipes);
+        //?}
     }
 
     /** Vanilla's recipe classes with a fixed result: exactly these, not other mods' subclasses */
@@ -120,8 +145,8 @@ public final class Exclusivity {
             if (holder.value() instanceof MasterworkRecipe) {
                 continue;
             }
-            ItemStack result = result(holder, registries);
-            if (!result.isEmpty() && exclusive.stream().anyMatch(ours -> makes(ours, result))) {
+            List<ItemStack> results = results(holder, registries);
+            if (results.stream().anyMatch(result -> exclusive.stream().anyMatch(ours -> makes(ours, result)))) {
                 remove.add(holder);
             }
         }
@@ -133,13 +158,24 @@ public final class Exclusivity {
         return ours.getComponentsPatch().isEmpty() ? result.is(ours.getItem()) : ItemStack.isSameItemSameComponents(ours, result);
     }
 
-    /** A recipe's result, or nothing when it has none to tell or fails to (some mods' recipes throw) */
-    private static ItemStack result(RecipeHolder<?> holder, HolderLookup.Provider registries) {
+    /**
+     * A recipe's results, none when it has none to tell or fails to (some mods' recipes throw). From 1.21.2 a recipe
+     * tells its result only through its displays (what the recipe book shows), and a recipe without one tells none
+     */
+    private static List<ItemStack> results(RecipeHolder<?> holder, HolderLookup.Provider registries) {
         try {
+            //? if >=1.21.11 {
+            /*ContextMap context = new ContextMap.Builder().withParameter(SlotDisplayContext.REGISTRIES, registries)
+                .create(SlotDisplayContext.CONTEXT);
+            return holder.value().display().stream()
+                .flatMap(display -> display.result().resolveForStacks(context).stream())
+                .filter(result -> !result.isEmpty()).toList();
+            *///?} else {
             ItemStack result = holder.value().getResultItem(registries);
-            return result == null ? ItemStack.EMPTY : result;
+            return result == null || result.isEmpty() ? List.of() : List.of(result);
+            //?}
         } catch (RuntimeException e) {
-            return ItemStack.EMPTY;
+            return List.of();
         }
     }
 }

@@ -5,7 +5,6 @@ package com.alexguha.masterwork.fabric;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.compat.claims.Claims;
-import com.alexguha.masterwork.fabric.compat.claims.CommonProtectionCheck;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
@@ -31,7 +30,7 @@ public final class MasterworkFabric implements ModInitializer {
         ModContainer mod = FabricLoader.getInstance().getModContainer(MasterworkTable.MODID).orElseThrow();
         CustomValue tree = mod.getMetadata().getCustomValue(MasterworkTable.MODID + ":source_tree");
         // Fabric's common protection API, which its claim mods implement
-        Claims.register("common-protection-api", () -> new CommonProtectionCheck());
+        Claims.register("common-protection-api", "com.alexguha.masterwork.fabric.compat.claims.CommonProtectionCheck");
         MasterworkTable.init(mod.getMetadata().getVersion().getFriendlyString(),
             tree == null ? "unknown" : tree.getAsString(), platform());
     }

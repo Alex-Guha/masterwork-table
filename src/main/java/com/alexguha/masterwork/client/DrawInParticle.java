@@ -6,20 +6,15 @@ package com.alexguha.masterwork.client;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.block.MasterworkTableBlock;
 import com.alexguha.masterwork.network.DrawIn;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Camera;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -30,6 +25,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+//? if <1.21.11 {
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ItemEntityRenderer;
+//?}
 
 /**
  * A craft's draw-in: items and stacks leaving their sources one after another and arcing onto their cell of the table's
@@ -82,10 +85,18 @@ public class DrawInParticle extends Particle {
         }
     }
 
+    //? if >=1.21.11 {
+    /*/^* Drawn by our own particle group ({@link DrawInParticleGroup}) ^/
+    @Override
+    public ParticleRenderType getGroup() {
+        return DrawInParticleGroup.TYPE;
+    }
+    *///?} else {
     @Override
     public ParticleRenderType getRenderType() {
         return ParticleRenderType.CUSTOM;
     }
+    //?}
 
     @Override
     public void tick() {
@@ -110,13 +121,14 @@ public class DrawInParticle extends Particle {
         }
     }
 
-    @Override
-    public void render(VertexConsumer buffer, Camera camera, float partialTick) {
-        Minecraft minecraft = Minecraft.getInstance();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        Vec3 camera0 = camera.getPosition();
+    /** One item drawn this frame: where, which, how big, how far turned, and the seed of its cluster's spread */
+    record Draw(Vec3 pos, ItemStack stack, float scale, float spin, long seed) {
+    }
+
+    /** What the particle draws this frame: the flights in the air, then the result */
+    List<Draw> draws(float partialTick) {
+        List<Draw> draws = new ArrayList<>();
         float time = age + partialTick;
-        PoseStack pose = new PoseStack();
         for (Sprite sprite : sprites) {
             if (time < sprite.launch() || time >= sprite.land()) {
                 continue;
@@ -125,17 +137,17 @@ public class DrawInParticle extends Particle {
             Vec3 pos = arc(from(sprite.flight(), partialTick), seen(cell(sprite.flight().cell()), partialTick), sprite,
                 ease(progress));
             float scale = ITEM_SCALE * (1 - 0.3F * progress);
-            draw(pose, buffers, camera0, pos, sprite.flight().item(), scale, time * 12 + sprite.seed() % 360, sprite.seed());
+            draws.add(new Draw(pos, sprite.flight().item(), scale, time * 12 + sprite.seed() % 360, sprite.seed()));
         }
-        drawResult(pose, buffers, camera0, time, partialTick);
-        buffers.endBatch();
+        result(time, partialTick).ifPresent(draws::add);
+        return draws;
     }
 
     /** The result: it rises from the table, then flies to the crafter as a picked-up item does */
-    private void drawResult(PoseStack pose, MultiBufferSource buffers, Vec3 camera, float time, float partialTick) {
+    private Optional<Draw> result(float time, float partialTick) {
         float rises = drawIn.resultRises();
         if (time < rises || drawIn.result().isEmpty()) {
-            return;
+            return Optional.empty();
         }
         float rise = Math.min(1, (time - rises) / DrawIn.RISE_TICKS);
         Vec3 top = seen(resultStart, partialTick).add(0, 0.5 * ease(rise), 0);
@@ -146,20 +158,34 @@ public class DrawInParticle extends Particle {
             Vec3 target = crafter.getPosition(partialTick).add(0, crafter.getBbHeight() * 0.5, 0);
             pos = top.lerp(target, flying * flying);
         }
-        draw(pose, buffers, camera, pos, drawIn.result(), RESULT_SCALE * (0.5F + 0.5F * rise), time * 6, 0);
+        return Optional.of(new Draw(pos, drawIn.result(), RESULT_SCALE * (0.5F + 0.5F * rise), time * 6, 0));
     }
 
-    private void draw(PoseStack pose, MultiBufferSource buffers, Vec3 camera, Vec3 pos, ItemStack stack, float scale,
-                      float spin, long seed) {
-        pose.pushPose();
-        pose.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
-        pose.mulPose(Axis.YP.rotationDegrees(spin));
-        pose.scale(scale, scale, scale);
-        clusterRandom.setSeed(seed);
-        ItemEntityRenderer.renderMultipleFromCount(Minecraft.getInstance().getItemRenderer(), pose, buffers,
-            LevelRenderer.getLightColor(level, BlockPos.containing(pos)), stack, clusterRandom, level);
-        pose.popPose();
+    /** The light where a point is */
+    int light(Vec3 pos) {
+        return LevelRenderer.getLightColor(level, BlockPos.containing(pos));
     }
+
+    //? if <1.21.11 {
+    @Override
+    public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        Minecraft minecraft = Minecraft.getInstance();
+        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        Vec3 camera0 = camera.getPosition();
+        PoseStack pose = new PoseStack();
+        for (Draw draw : draws(partialTick)) {
+            pose.pushPose();
+            pose.translate(draw.pos().x - camera0.x, draw.pos().y - camera0.y, draw.pos().z - camera0.z);
+            pose.mulPose(Axis.YP.rotationDegrees(draw.spin()));
+            pose.scale(draw.scale(), draw.scale(), draw.scale());
+            clusterRandom.setSeed(draw.seed());
+            ItemEntityRenderer.renderMultipleFromCount(minecraft.getItemRenderer(), pose, buffers, light(draw.pos()),
+                draw.stack(), clusterRandom, level);
+            pose.popPose();
+        }
+        buffers.endBatch();
+    }
+    //?}
 
     /** Where a flight's items come from: the source block, or the crafter as they move */
     private Vec3 from(DrawIn.Flight flight, float partialTick) {

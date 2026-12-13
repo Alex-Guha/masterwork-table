@@ -1,0 +1,245 @@
+/*
+ * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
+ */
+package com.alexguha.masterwork.platform;
+
+import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.recipe.MasterworkRecipe;
+import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.MapLike;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+//? if >=1.21.11 {
+/*import java.util.Set;
+*///?}
+
+/**
+ * Vanilla calls whose shape changed between the Minecraft versions we build for, each behind one method: the one
+ * place their Stonecutter conditions live, so the rest of the code reads the same on every node. Recipe ids stay
+ * {@link ResourceLocation}s in our code (on 1.21.2 and later a recipe's id is a {@code ResourceKey}).
+ */
+public final class Vanilla {
+    /** An ingredient that lists at least one item, as this version writes it: the only ingredient codec from 1.21.2 */
+    //? if >=1.21.11 {
+    /*private static final Codec<Ingredient> NATIVE_INGREDIENT = Ingredient.CODEC;
+    *///?} else {
+    private static final Codec<Ingredient> NATIVE_INGREDIENT = Ingredient.CODEC_NONEMPTY;
+    //?}
+
+    /**
+     * An ingredient that lists at least one item, read in either form vanilla has written: {@code {"item": "a:b"}} and
+     * {@code {"tag": "a:b"}} (and lists of them) before 1.21.2, {@code "a:b"} and {@code "#a:b"} (and lists of them) from
+     * then on, so a Masterwork recipe loads on every version whichever it was written for. The other form is turned into
+     * this version's before vanilla's codec reads it; written in this version's. Loaders' custom ingredients pass as
+     * they are.
+     */
+    public static final Codec<Ingredient> NON_EMPTY_INGREDIENT = Codec.of(NATIVE_INGREDIENT, new Decoder<>() {
+        @Override
+        public <T> DataResult<Pair<Ingredient, T>> decode(DynamicOps<T> ops, T input) {
+            return NATIVE_INGREDIENT.decode(ops, ingredientForThisVersion(ops, input));
+        }
+    });
+
+    private static <T> T ingredientForThisVersion(DynamicOps<T> ops, T input) {
+        Optional<MapLike<T>> map = ops.getMap(input).result();
+        if (map.isEmpty()) {
+            Optional<java.util.stream.Stream<T>> list = ops.getStream(input).result();
+            if (list.isPresent()) {
+                return ops.createList(list.get().map(element -> ingredientForThisVersion(ops, element)));
+            }
+        }
+        //? if >=1.21.11 {
+        /*// {"item": "a:b"} is "a:b", {"tag": "a:b"} is "#a:b"
+        if (map.isPresent() && map.get().entries().count() == 1) {
+            T item = map.get().get("item");
+            if (item != null) {
+                return item;
+            }
+            T tag = map.get().get("tag");
+            Optional<String> tagName = tag == null ? Optional.empty() : ops.getStringValue(tag).result();
+            if (tagName.isPresent()) {
+                return ops.createString("#" + tagName.get());
+            }
+        }
+        *///?} else {
+        // "a:b" is {"item": "a:b"}, "#a:b" is {"tag": "a:b"}
+        Optional<String> name = ops.getStringValue(input).result();
+        if (name.isPresent()) {
+            return name.get().startsWith("#")
+                ? ops.createMap(java.util.Map.of(ops.createString("tag"), ops.createString(name.get().substring(1))))
+                : ops.createMap(java.util.Map.of(ops.createString("item"), input));
+        }
+        //?}
+        return input;
+    }
+
+    private Vanilla() {
+    }
+
+    /** The player's server */
+    public static MinecraftServer server(ServerPlayer player) {
+        //? if >=1.21.11 {
+        /*return player.level().getServer();
+        *///?} else {
+        return player.server;
+        //?}
+    }
+
+    /** The level the player is in */
+    public static ServerLevel level(ServerPlayer player) {
+        //? if >=1.21.11 {
+        /*return player.level();
+        *///?} else {
+        return player.serverLevel();
+        //?}
+    }
+
+    /** The player's main inventory and hotbar, the stacks themselves: no armor, no offhand */
+    public static List<ItemStack> mainItems(Inventory inventory) {
+        //? if >=1.21.11 {
+        /*return inventory.getNonEquipmentItems();
+        *///?} else {
+        return inventory.items;
+        //?}
+    }
+
+    /** A recipe's id */
+    public static ResourceLocation id(RecipeHolder<?> recipe) {
+        //? if >=1.21.11 {
+        /*return recipe.id().identifier();
+        *///?} else {
+        return recipe.id();
+        //?}
+    }
+
+    /** A recipe under this id, as the recipe manager would hold it */
+    public static <R extends net.minecraft.world.item.crafting.Recipe<?>> RecipeHolder<R> holder(ResourceLocation id, R recipe) {
+        //? if >=1.21.11 {
+        /*return new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, id), recipe);
+        *///?} else {
+        return new RecipeHolder<>(id, recipe);
+        //?}
+    }
+
+    /** The recipe with this id, of any type */
+    public static Optional<RecipeHolder<?>> recipe(RecipeManager recipes, ResourceLocation id) {
+        //? if >=1.21.11 {
+        /*return recipes.byKey(ResourceKey.create(Registries.RECIPE, id));
+        *///?} else {
+        return recipes.byKey(id);
+        //?}
+    }
+
+    /** Every Masterwork recipe the manager holds */
+    public static Collection<RecipeHolder<MasterworkRecipe>> masterworkRecipes(RecipeManager recipes) {
+        //? if >=1.21.11 {
+        /*return recipes.recipeMap().byType(MasterworkRecipes.TYPE.get());
+        *///?} else {
+        return recipes.getAllRecipesFor(MasterworkRecipes.TYPE.get());
+        //?}
+    }
+
+    /** Every Masterwork recipe on the server */
+    public static Collection<RecipeHolder<MasterworkRecipe>> masterworkRecipes(MinecraftServer server) {
+        return masterworkRecipes(server.getRecipeManager());
+    }
+
+    /** The items an ingredient lists, one stack of each (plain items: no components) */
+    public static List<ItemStack> items(Ingredient ingredient) {
+        //? if >=1.21.11 {
+        /*return ingredient.items().map(item -> new ItemStack(item)).toList();
+        *///?} else {
+        return Arrays.asList(ingredient.getItems());
+        //?}
+    }
+
+    /** The id a resource key names */
+    public static ResourceLocation location(ResourceKey<?> key) {
+        //? if >=1.21.11 {
+        /*return key.identifier();
+        *///?} else {
+        return key.location();
+        //?}
+    }
+
+    /** What a crafting grid's result slot tells vanilla when a player takes the result: the stat, the item's hook */
+    public static void craftedBy(ItemStack result, ServerPlayer player) {
+        //? if >=1.21.11 {
+        /*result.onCraftedBy(player, result.getCount());
+        *///?} else {
+        result.onCraftedBy(player.level(), player, result.getCount());
+        //?}
+    }
+
+    /** The recipe_crafted advancement trigger, for a recipe by its id */
+    public static void triggerRecipeCrafted(ServerPlayer player, ResourceLocation recipe, List<ItemStack> ingredients) {
+        //? if >=1.21.11 {
+        /*CriteriaTriggers.RECIPE_CRAFTED.trigger(player, ResourceKey.create(Registries.RECIPE, recipe), ingredients);
+        *///?} else {
+        CriteriaTriggers.RECIPE_CRAFTED.trigger(player, recipe, ingredients);
+        //?}
+    }
+
+    /** A block click that did something, and swings the arm */
+    public static InteractionResult used(Level level) {
+        //? if >=1.21.11 {
+        /*return InteractionResult.SUCCESS;
+        *///?} else {
+        return InteractionResult.sidedSuccess(level.isClientSide());
+        //?}
+    }
+
+    /** A block's properties; on 1.21.2 and later they carry the block's id */
+    public static BlockBehaviour.Properties blockProperties(String name) {
+        //? if >=1.21.11 {
+        /*return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, MasterworkTable.id(name)));
+        *///?} else {
+        return BlockBehaviour.Properties.of();
+        //?}
+    }
+
+    /** The properties of a block's item, named as the block is ({@code block.<mod>.<name>}) */
+    public static Item.Properties blockItemProperties(String name) {
+        //? if >=1.21.11 {
+        /*return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MasterworkTable.id(name))).useBlockDescriptionPrefix();
+        *///?} else {
+        return new Item.Properties();
+        //?}
+    }
+
+    /** A block entity type for one block */
+    public static <T extends BlockEntity> BlockEntityType<T> blockEntityType(BlockEntityType.BlockEntitySupplier<T> factory,
+                                                                             Block block) {
+        //? if >=1.21.11 {
+        /*return new BlockEntityType<>(factory, Set.of(block));
+        *///?} else {
+        return BlockEntityType.Builder.of(factory, block).build(null);
+        //?}
+    }
+}

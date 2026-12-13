@@ -4,6 +4,7 @@
 package com.alexguha.masterwork.storage;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.platform.Vanilla;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -100,7 +101,7 @@ public final class Extraction {
         for (int i = journal.size() - 1; i >= 0; i--) {
             Taken taken = journal.get(i);
             if (!taken.endless() && !taken.source().restore(taken.slot(), taken.remaining(), taken.stack())) {
-                drop(player.serverLevel(), table, giveBack(taken.source(), taken.slot(), taken.stack(), player));
+                drop(Vanilla.level(player), table, giveBack(taken.source(), taken.slot(), taken.stack(), player));
             }
         }
     }

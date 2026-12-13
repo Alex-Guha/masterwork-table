@@ -18,11 +18,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ReloadableServerResources.class)
 public abstract class ReloadableServerResourcesMixin {
+    //? if >=1.21.11 {
+    /*// right after the tags are bound (the method's first line), before the loader is told
+    @Inject(method = "updateStaticRegistryTags()V",
+        at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V", shift = At.Shift.AFTER))
+    *///?} else {
     @Inject(method = "updateRegistryTags()V",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;invalidateCache()V"))
+    //?}
     private void masterwork$exclusivity(CallbackInfo ci) {
         ReloadableServerResources resources = (ReloadableServerResources) (Object) this;
+        //? if >=1.21.11 {
+        /*Exclusivity.apply(resources.getRecipeManager(), resources.fullRegistries().lookup(),
+        *///?} else {
         Exclusivity.apply(resources.getRecipeManager(), resources.fullRegistries().get(),
+        //?}
             MasterworkTable.platform().config().exclusiveMode());
     }
 }

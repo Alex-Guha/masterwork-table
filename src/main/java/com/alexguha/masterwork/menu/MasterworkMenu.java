@@ -14,6 +14,7 @@ import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.alexguha.masterwork.storage.Allocation;
 import com.alexguha.masterwork.storage.Extraction;
 import com.alexguha.masterwork.storage.SourceScanner;
+import com.alexguha.masterwork.platform.Vanilla;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -206,12 +207,12 @@ public class MasterworkMenu extends AbstractContainerMenu {
         Allocation.Stock stock = stock(player);
         Set<ResourceLocation> locked = new HashSet<>();
         Set<ResourceLocation> craftable = new HashSet<>();
-        for (RecipeHolder<MasterworkRecipe> recipe : player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get())) {
+        for (RecipeHolder<MasterworkRecipe> recipe : Vanilla.masterworkRecipes(Vanilla.server(player))) {
             MasterworkRecipe value = recipe.value();
             if (!value.requirementsMet(player)) {
-                locked.add(recipe.id());
+                locked.add(Vanilla.id(recipe));
             } else if (value.canPay(player) && Allocation.enough(value.ingredients(), stock, value.copyIngredient())) {
-                craftable.add(recipe.id());
+                craftable.add(Vanilla.id(recipe));
             }
         }
         lockedCounted = locked;
@@ -230,7 +231,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
             Allocation allocation = recipe.value().allocate(stock);
             return IntStream.range(0, recipe.value().ingredients().size()).mapToObj(allocation::available).toList();
         }).orElse(List.of());
-        return new TableState(containerId, selected.map(RecipeHolder::id), available, lockedCounted, craftableCounted);
+        return new TableState(containerId, selected.map(Vanilla::id), available, lockedCounted, craftableCounted);
     }
 
     /** What the player may draw from: their inventory and the storage around the table */
@@ -244,7 +245,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
             table.clear();
             return;
         }
-        MasterworkRecipes.byId(player.server.getRecipeManager(), id.get()).ifPresent(table::select);
+        MasterworkRecipes.byId(Vanilla.server(player).getRecipeManager(), id.get()).ifPresent(table::select);
     }
 
     /**
@@ -282,11 +283,11 @@ public class MasterworkMenu extends AbstractContainerMenu {
         List<ItemStack> grid = table.grid().getItems().stream().map(ItemStack::copy).toList();
         DrawIn drawIn = DrawIn.of(table.getBlockPos(), player, result, taken.get(),
             GridMatch.cells(grid, recipe.ingredients()));
-        table.startCraft(new TableCraft(player.getUUID(), TableCraft.session(player.server), selected.get().id(),
+        table.startCraft(new TableCraft(player.getUUID(), TableCraft.session(Vanilla.server(player)), Vanilla.id(selected.get()),
             result, TableCraft.Taken.of(taken.get()), grid, now + drawIn.ticks(), levels,
             Optional.of(GlobalPos.of(player.level().dimension(), table.getBlockPos()))));
         player.closeContainer();
-        for (ServerPlayer watcher : player.serverLevel().players()) {
+        for (ServerPlayer watcher : Vanilla.level(player).players()) {
             // by the entity's distance, which Sable measures as players see it when the table is on a ship
             if (watcher.distanceToSqr(Vec3.atCenterOf(table.getBlockPos())) < DRAW_IN_RANGE * DRAW_IN_RANGE) {
                 MasterworkTable.platform().sendToPlayer(watcher, drawIn);

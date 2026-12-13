@@ -2,6 +2,7 @@
  * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
  */
 package com.alexguha.masterwork.gametest;
+import com.alexguha.masterwork.platform.Vanilla;
 
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
@@ -31,14 +32,14 @@ public final class RecipeWatchers {
     /** Another mod's reload listener runs */
     public static void reloadListenerRuns() {
         if (loading != null) {
-            swordSeenByReloadListener = loading.get().byKey(SWORD).isPresent();
+            swordSeenByReloadListener = Vanilla.recipe(loading.get(), SWORD).isPresent();
         }
     }
 
     /** The first listener of the tags-updated event runs, after a data load */
     public static void tagsUpdated() {
         if (loading != null) {
-            swordSeenWhenTagsUpdated = loading.get().byKey(SWORD).isPresent();
+            swordSeenWhenTagsUpdated = Vanilla.recipe(loading.get(), SWORD).isPresent();
         }
     }
 }

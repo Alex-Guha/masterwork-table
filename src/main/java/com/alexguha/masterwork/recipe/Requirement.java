@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.recipe;
 
+import com.alexguha.masterwork.platform.Vanilla;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -77,7 +78,7 @@ public sealed interface Requirement {
         @Override
         public boolean test(ServerPlayer player) {
             // advancements load after recipes, so a missing one is only found here: it is never met
-            AdvancementHolder holder = player.server.getAdvancements().get(advancement);
+            AdvancementHolder holder = Vanilla.server(player).getAdvancements().get(advancement);
             return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
         }
 
@@ -131,7 +132,7 @@ public sealed interface Requirement {
             }
             Component of = switch (value) {
                 case Block block -> block.getName();
-                case Item item -> item.getDescription();
+                case Item item -> Component.translatable(item.getDescriptionId());
                 case EntityType<?> entity -> entity.getDescription();
                 default -> Component.literal(value.toString());
             };
@@ -164,7 +165,7 @@ public sealed interface Requirement {
         @Override
         public Component describe(MinecraftServer server) {
             // vanilla has no names for dimensions: our language file names its three, others show their id
-            ResourceLocation id = dimension.location();
+            ResourceLocation id = Vanilla.location(dimension);
             Component name = Component.translatableWithFallback("dimension." + id.toLanguageKey(), id.toString());
             return Component.translatable("masterwork.requirement.dimension", name);
         }

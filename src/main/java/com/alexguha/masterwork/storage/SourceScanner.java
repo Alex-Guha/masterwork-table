@@ -7,6 +7,8 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.compat.claims.Claims;
 import com.alexguha.masterwork.mixin.BaseContainerBlockEntityAccessor;
 import com.alexguha.masterwork.platform.Platform;
+import com.alexguha.masterwork.platform.Vanilla;
+import net.minecraft.world.LockCode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -44,7 +46,7 @@ public final class SourceScanner {
      * once. Only loaded chunks are looked at.
      */
     public static List<ItemSource> scan(ServerPlayer player, BlockPos centre, int radius) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = Vanilla.level(player);
         List<ItemSource> sources = new ArrayList<>();
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         ItemSource own = new PlayerInventorySource(player.getInventory());
@@ -138,6 +140,6 @@ public final class SourceScanner {
      */
     private static boolean locked(ServerLevel level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof BaseContainerBlockEntity container
-            && !((BaseContainerBlockEntityAccessor) container).masterwork$lockKey().key().isEmpty();
+            && !((BaseContainerBlockEntityAccessor) container).masterwork$lockKey().equals(LockCode.NO_LOCK);
     }
 }

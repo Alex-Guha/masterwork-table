@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 import net.minecraft.resources.ResourceLocation;
 
@@ -31,6 +32,14 @@ public final class ClientRecipes {
     static void set(List<RecipeView> received) {
         recipes = List.copyOf(received);
         byId = recipes.stream().collect(Collectors.toUnmodifiableMap(RecipeView::id, recipe -> recipe, (first, second) -> first));
+        LISTENERS.forEach(Runnable::run);
+    }
+
+    private static final List<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
+
+    /** Runs {@code listener} each time the server sends the recipes (recipe viewers that keep their own copy) */
+    public static void onChange(Runnable listener) {
+        LISTENERS.add(listener);
     }
 
     /** Whether the player doesn't meet the recipe's requirements yet, as the server last said */

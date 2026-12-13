@@ -7,6 +7,7 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.advancement.MasterworkTriggers;
 import com.alexguha.masterwork.storage.Extraction;
 import com.alexguha.masterwork.storage.PlayerInventorySource;
+import com.alexguha.masterwork.platform.Vanilla;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -15,7 +16,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
-import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
@@ -95,8 +95,8 @@ public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, It
     /** Gives the result to the crafter and fires what a crafting table's result slot does */
     public void deliver(ServerPlayer player, BlockPos table) {
         ItemStack given = result.copy();
-        CriteriaTriggers.RECIPE_CRAFTED.trigger(player, recipe, taken.stream().map(Taken::stack).toList());
-        given.onCraftedBy(player.level(), player, given.getCount());   // also counts it in the "crafted" statistic
+        Vanilla.triggerRecipeCrafted(player, recipe, taken.stream().map(Taken::stack).toList());
+        Vanilla.craftedBy(given, player);   // also counts it in the "crafted" statistic
         MasterworkTriggers.CRAFTED_AT_TABLE.get().trigger(player, recipe, given);
         MasterworkTable.platform().fireItemCrafted(player, given, new SimpleContainer(grid.toArray(ItemStack[]::new)));
         player.level().playSound(null, table, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);

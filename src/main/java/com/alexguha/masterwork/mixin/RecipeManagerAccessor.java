@@ -7,6 +7,9 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+//? if >=1.21.11 {
+/*import net.minecraft.world.item.crafting.RecipeMap;
+*///?}
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
@@ -16,6 +19,14 @@ import org.spongepowered.asm.mixin.gen.Accessor;
  */
 @Mixin(RecipeManager.class)
 public interface RecipeManagerAccessor {
+    //? if >=1.21.11 {
+    /*@Accessor("recipes")
+    RecipeMap masterwork$recipes();
+
+    @Accessor("recipes")
+    void masterwork$setRecipes(RecipeMap recipes);
+    *///?} else {
     @Accessor("byName")
     Map<ResourceLocation, RecipeHolder<?>> masterwork$byName();
+    //?}
 }

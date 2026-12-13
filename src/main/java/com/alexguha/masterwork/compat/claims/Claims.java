@@ -9,10 +9,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -27,35 +27,59 @@ public final class Claims {
     private Claims() {
     }
 
-    /** Each mod's check, by its mod id: made only when that mod is loaded */
-    private static final Map<String, Supplier<ClaimCheck>> KNOWN = new LinkedHashMap<>();
+    /**
+     * Each mod's check, by its mod id: the check's class, made only when that mod is loaded. By name, since a node is
+     * built without the checks of mods it doesn't have (stonecutter.gradle.kts, compatSources)
+     */
+    private static final Map<String, String> KNOWN = new LinkedHashMap<>();
 
     static {
-        KNOWN.put("openpartiesandclaims", () -> new OpenPartiesAndClaims());
-        KNOWN.put("ftbchunks", () -> new FtbChunks());
+        KNOWN.put("openpartiesandclaims", "com.alexguha.masterwork.compat.claims.OpenPartiesAndClaims");
+        KNOWN.put("ftbchunks", "com.alexguha.masterwork.compat.claims.FtbChunks");
         // protection mods that guard storage only on a right-click, asked the same way
-        KNOWN.put("flan", () -> new Flan());
-        KNOWN.put("yawp", () -> new Yawp());
-        KNOWN.put("twilightforest", () -> new TwilightForest());
+        KNOWN.put("flan", "com.alexguha.masterwork.compat.claims.Flan");
+        KNOWN.put("yawp", "com.alexguha.masterwork.compat.claims.Yawp");
+        KNOWN.put("twilightforest", "com.alexguha.masterwork.compat.claims.TwilightForest");
     }
 
     /** Adds a protection mod's check, from a loader's own code (for mods on that loader only), before any table counts */
-    public static void register(String modId, Supplier<ClaimCheck> check) {
-        KNOWN.put(modId, check);
+    public static void register(String modId, String checkClass) {
+        KNOWN.put(modId, checkClass);
     }
 
     private static List<ClaimCheck> checks() {
         if (checks == null) {
             List<ClaimCheck> found = new ArrayList<>();
-            KNOWN.forEach((modId, check) -> {
+            KNOWN.forEach((modId, checkClass) -> {
                 if (MasterworkTable.platform().isModLoaded(modId)) {
-                    found.add(new Guarded(modId, check.get()));
-                    LOGGER.info("Storage {} protects is used only by those it lets in", modId);
+                    ClaimCheck check = make(modId, checkClass);
+                    if (check != null) {
+                        found.add(new Guarded(modId, check));
+                        LOGGER.info("Storage {} protects is used only by those it lets in", modId);
+                    }
                 }
             });
             checks = List.copyOf(found);
         }
         return checks;
+    }
+
+    /**
+     * The check, or null if this build has none for the mod: this Minecraft version and loader are built without it
+     * (no build of that mod to compile against), so the mod's storage counts as with any claim mod we don't know
+     */
+    private static @Nullable ClaimCheck make(String modId, String checkClass) {
+        try {
+            return Class.forName(checkClass).asSubclass(ClaimCheck.class).getDeclaredConstructor().newInstance();
+        } catch (ClassNotFoundException e) {
+            LOGGER.warn("{} is loaded, but this build of the table has no check for it: its protections don't apply to "
+                + "the table's storage", modId);
+            return null;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            // the mod's API is not what we were built against: fail closed, as Guarded does
+            LOGGER.error("The table's check for {} could not be made; no storage counts while it is loaded", modId, e);
+            return (player, level, pos) -> false;
+        }
     }
 
     public static boolean mayUse(ServerPlayer player, ServerLevel level, BlockPos pos) {

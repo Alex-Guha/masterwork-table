@@ -43,9 +43,14 @@ public final class MasterworkConfigScreen {
         protected ConfigurationScreen.ConfigurationSectionScreen rebuild() {
             super.rebuild();
             if (list != null) {
+                //? if >=1.21.11 {
+                /*list.addSmall(new StringWidget(310, 20,
+                    Component.translatable("masterwork.configuration.on_reload").withStyle(ChatFormatting.GOLD), font), null);
+                *///?} else {
                 list.addSmall(new StringWidget(310, 20,
                     Component.translatable("masterwork.configuration.on_reload").withStyle(ChatFormatting.GOLD), font)
                     .alignLeft(), null);
+                //?}
             }
             return this;
         }
@@ -56,8 +61,13 @@ public final class MasterworkConfigScreen {
             if (minecraft != null && minecraft.level != null && !NeoForgeConfig.onReloadValues().equals(before)) {
                 String key = minecraft.isLocalServer()
                     ? "masterwork.configuration.on_reload.toast" : "masterwork.configuration.remote.toast";
+                //? if >=1.21.11 {
+                /*minecraft.getToastManager().addToast(SystemToast.multiline(minecraft, TOAST,
+                    Component.translatable("masterwork.configuration.title"), Component.translatable(key)));
+                *///?} else {
                 minecraft.getToasts().addToast(SystemToast.multiline(minecraft, TOAST,
                     Component.translatable("masterwork.configuration.title"), Component.translatable(key)));
+                //?}
             }
         }
     }

@@ -12,6 +12,7 @@ import com.alexguha.masterwork.network.LockedRecipes;
 import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.alexguha.masterwork.platform.Vanilla;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Optional;
@@ -48,7 +49,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 //?} else {
 /*import net.fabricmc.fabric.api.entity.FakePlayer;
 *///?}
-//? if neoforge {
+//? if neoforge && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -60,7 +61,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
-//? if neoforge {
+//? if neoforge && <1.21.11 {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
 //?}
@@ -75,18 +76,18 @@ public final class MenuTests {
 
     private static MasterworkTableBlockEntity table(GameTestHelper helper) {
         helper.setBlock(TABLE, MasterworkBlocks.TABLE.get());
-        return (MasterworkTableBlockEntity) helper.getBlockEntity(TABLE);
+        return (MasterworkTableBlockEntity) TestVersions.blockEntity(helper, TABLE);
     }
 
     private static RecipeHolder<MasterworkRecipe> recipe(GameTestHelper helper, String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath("masterwork_test", name);
-        return helper.getLevel().getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
-            .filter(recipe -> recipe.id().equals(id)).findFirst().orElseThrow();
+        return Vanilla.masterworkRecipes(helper.getLevel().getServer()).stream()
+            .filter(recipe -> Vanilla.id(recipe).equals(id)).findFirst().orElseThrow();
     }
 
     private static Container chest(GameTestHelper helper, BlockPos pos, ItemStack... stacks) {
         helper.setBlock(pos, Blocks.CHEST);
-        Container chest = (Container) helper.getBlockEntity(pos);
+        Container chest = (Container) TestVersions.blockEntity(helper, pos);
         for (int slot = 0; slot < stacks.length; slot++) {
             chest.setItem(slot, stacks[slot]);
         }
@@ -97,7 +98,7 @@ public final class MenuTests {
     private static MasterworkTableBlockEntity reloaded(GameTestHelper helper, MasterworkTableBlockEntity table) {
         CompoundTag tag = table.saveWithoutMetadata(helper.getLevel().registryAccess());
         MasterworkTableBlockEntity copy = new MasterworkTableBlockEntity(table.getBlockPos(), table.getBlockState());
-        copy.loadWithComponents(tag, helper.getLevel().registryAccess());
+        TestVersions.load(copy, tag, helper.getLevel().registryAccess());
         return copy;
     }
 
@@ -117,7 +118,7 @@ public final class MenuTests {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         // mock players all stand near the world's origin, where other tests drop items at their feet: this one checks
         // the ground around itself, so it stands in its own room
-        player.moveTo(helper.absoluteVec(TABLE.east(2).getCenter()));
+        TestVersions.moveTo(player, helper.absoluteVec(TABLE.east(2).getCenter()));
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(0, new ItemStack(Items.STONE, 10));          // hotbar
@@ -173,7 +174,7 @@ public final class MenuTests {
         helper.assertTrue(table.selectedRecipe().isEmpty(), "one of two ingredients: nothing selected yet");
         menu.setCarried(new ItemStack(Items.DIAMOND));
         menu.clicked(4, 0, ClickType.PICKUP, player);
-        helper.assertTrue(table.selectedRecipe().map(recipe -> recipe.id().getPath().equals("sword")).orElse(false),
+        helper.assertTrue(table.selectedRecipe().map(recipe -> Vanilla.id(recipe).getPath().equals("sword")).orElse(false),
             "the sword's two ingredients select it");
         helper.assertTrue(ghost(table, 8, Items.STICK) && ghost(table, 4, Items.DIAMOND), "with the ghosts where they were put");
         menu.setCarried(new ItemStack(Items.DIRT));
@@ -187,8 +188,8 @@ public final class MenuTests {
         menu.setCarried(new ItemStack(Items.LAPIS_LAZULI));
         menu.clicked(1, 0, ClickType.PICKUP, player);
         helper.assertTrue(table.selectedRecipe().isEmpty(), "two recipes with the same ingredients: neither is selected");
-        menu.select(player, Optional.of(recipe(helper, "twin_b").id()));
-        helper.assertTrue(table.selectedRecipe().map(recipe -> recipe.id().getPath().equals("twin_b")).orElse(false)
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "twin_b"))));
+        helper.assertTrue(table.selectedRecipe().map(recipe -> Vanilla.id(recipe).getPath().equals("twin_b")).orElse(false)
                 && ghost(table, 0, Items.LAPIS_LAZULI) && ghost(table, 1, Items.EMERALD),
             "the list selects it, laid out in the recipe's own order");
         helper.succeed();
@@ -201,7 +202,7 @@ public final class MenuTests {
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(5, new ItemStack(Items.DIAMOND, 1));
         Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 4), new ItemStack(Items.STICK, 2));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0 && chest.countItem(Items.DIAMOND) == 2
                 && chest.countItem(Items.STICK) == 0,
@@ -258,7 +259,7 @@ public final class MenuTests {
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.AMETHYST_SHARD, 2));
-        ResourceLocation id = recipe(helper, "xp_cost").id();
+        ResourceLocation id = Vanilla.id(recipe(helper, "xp_cost"));
         player.setExperienceLevels(4);
         helper.assertTrue(!menu.state(player).craftable().contains(id) && !menu.state(player).locked().contains(id),
             "4 levels for a 5-level recipe: not craftable, and not locked either (a cost, not a requirement)");
@@ -283,7 +284,7 @@ public final class MenuTests {
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.AMETHYST_SHARD, 2));
-        menu.select(player, Optional.of(recipe(helper, "xp_cost").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "xp_cost"))));
         menu.craft(player);
         helper.assertTrue(table.busy() && player.experienceLevel == 0, "in creative, as at the anvil: no levels needed or spent");
         helper.succeedWhen(() -> helper.assertTrue(player.getInventory().countItem(Items.EXPERIENCE_BOTTLE) == 1, "the result given"));
@@ -300,7 +301,7 @@ public final class MenuTests {
         old.set(DataComponents.CUSTOM_NAME, Component.literal("Old Faithful"));
         player.getInventory().setItem(2, old);
         chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.NETHERITE_INGOT));
-        ResourceLocation id = recipe(helper, "upgrade").id();
+        ResourceLocation id = Vanilla.id(recipe(helper, "upgrade"));
         helper.assertTrue(menu.state(player).craftable().contains(id),
             "the enchanted, damaged, named sword counts for the cell that carries its components over");
         menu.select(player, Optional.of(id));
@@ -308,7 +309,7 @@ public final class MenuTests {
         helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_SWORD) == 0, "the sword taken");
         helper.succeedWhen(() -> {
             // by item alone: the sword's components are the old one's, which findSlotMatchingItem would compare
-            ItemStack made = player.getInventory().items.stream().filter(stack -> stack.is(Items.NETHERITE_SWORD))
+            ItemStack made = Vanilla.mainItems(player.getInventory()).stream().filter(stack -> stack.is(Items.NETHERITE_SWORD))
                 .findFirst().orElse(ItemStack.EMPTY);
             helper.assertTrue(made.is(Items.NETHERITE_SWORD), "a netherite sword given");
             helper.assertTrue(made.getDamageValue() == 100 && "Old Faithful".equals(made.getHoverName().getString())
@@ -324,7 +325,7 @@ public final class MenuTests {
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 6));
         player.getInventory().setItem(1, new ItemStack(Items.STICK, 4));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         helper.assertTrue(reloaded(helper, table).busy(), "a craft under way is saved with the table");
         helper.runAfterDelay(10, () -> {     // past the craft cooldown, still in the draw-in
@@ -345,7 +346,7 @@ public final class MenuTests {
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(4, new ItemStack(Items.DIAMOND, 1));
         Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 2), new ItemStack(Items.STICK, 2));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         helper.assertTrue(chest.isEmpty() && player.getInventory().countItem(Items.DIAMOND) == 0, "the craft took everything");
         helper.destroyBlock(TABLE);
@@ -364,7 +365,7 @@ public final class MenuTests {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
             "clone %d %d %d %d %d %d %d %d %d replace move".formatted(from.getX(), from.getY(), from.getZ(),
                 from.getX(), from.getY(), from.getZ(), at.getX(), at.getY(), at.getZ()));
-        return (MasterworkTableBlockEntity) helper.getBlockEntity(to);
+        return (MasterworkTableBlockEntity) TestVersions.blockEntity(helper, to);
     }
 
     @GameTest(template = ROOM, batch = "craft_moved")
@@ -373,7 +374,7 @@ public final class MenuTests {
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         MasterworkTableBlockEntity copy = moved(helper, new BlockPos(7, 1, 7));
         helper.assertTrue(chest.isEmpty() && copy.busy(), "the moved table goes on crafting; nothing given back");
@@ -391,13 +392,13 @@ public final class MenuTests {
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         MasterworkTableBlockEntity copy = moved(helper, new BlockPos(7, 1, 7));
         // the next run of the game cancels it: the positions it took from may hold other storage now
         CompoundTag tag = copy.saveWithoutMetadata(helper.getLevel().registryAccess());
-        tag.getCompound("Crafting").putUUID("session", UUID.randomUUID());
-        copy.loadWithComponents(tag, helper.getLevel().registryAccess());
+        TestVersions.putUuid(TestVersions.child(tag, "Crafting"), "session", UUID.randomUUID());
+        TestVersions.load(copy, tag, helper.getLevel().registryAccess());
         helper.runAfterDelay(1, () -> {
             helper.assertTrue(!copy.busy(), "cancelled");
             helper.assertTrue(chest.isEmpty() && player.getInventory().countItem(Items.DIAMOND) == 3
@@ -413,7 +414,7 @@ public final class MenuTests {
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
         player.getInventory().setItem(1, new ItemStack(Items.STICK, 2));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.runAfterDelay(120, () -> {
@@ -439,13 +440,13 @@ public final class MenuTests {
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.MILK_BUCKET));
-        menu.select(player, Optional.of(recipe(helper, "bucket").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "bucket"))));
         menu.craft(player);
         helper.assertTrue(chest.isEmpty() && table.busy(), "the craft took the milk");
         // the table as the next run of the game loads it: the craft's session is not this one
         CompoundTag tag = table.saveWithoutMetadata(helper.getLevel().registryAccess());
-        tag.getCompound("Crafting").putUUID("session", UUID.randomUUID());
-        table.loadWithComponents(tag, helper.getLevel().registryAccess());
+        TestVersions.putUuid(TestVersions.child(tag, "Crafting"), "session", UUID.randomUUID());
+        TestVersions.load(table, tag, helper.getLevel().registryAccess());
         helper.runAfterDelay(1, () -> {
             helper.assertTrue(!table.busy() && table.waiting().isEmpty(), "cancelled, not finished");
             helper.assertTrue(chest.getItem(0).is(Items.MILK_BUCKET) && chest.countItem(Items.BUCKET) == 0,
@@ -462,7 +463,7 @@ public final class MenuTests {
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         Container chest = chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.STONE), new ItemStack(Items.MILK_BUCKET));
-        menu.select(player, Optional.of(recipe(helper, "bucket").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "bucket"))));
         menu.craft(player);
         helper.assertTrue(chest.countItem(Items.BUCKET) == 0, "no empty bucket while the table works");
         helper.succeedWhen(() -> {
@@ -478,7 +479,7 @@ public final class MenuTests {
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
         player.getInventory().setItem(1, new ItemStack(Items.STICK, 2));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeedWhen(() -> {
@@ -501,7 +502,7 @@ public final class MenuTests {
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
         player.getInventory().setItem(1, new ItemStack(Items.STICK, 2));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         helper.getLevel().getServer().getPlayerList().remove(player);
         //? if neoforge {
@@ -523,11 +524,11 @@ public final class MenuTests {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
-        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+        for (int slot = 0; slot < Vanilla.mainItems(player.getInventory()).size(); slot++) {
             player.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
         }
         chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));
         menu.craft(player);
         helper.succeedWhen(() -> {
             helper.assertTrue(table.selectedRecipe().isEmpty(), "the craft happened");
@@ -545,7 +546,7 @@ public final class MenuTests {
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(0, new ItemStack(Items.DIRT, 1));
-        menu.select(player, Optional.of(recipe(helper, "locked").id()));
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "locked"))));
         helper.assertTrue(table.selectedRecipe().isPresent(), "a locked recipe can be selected");
         menu.craft(player);
         helper.assertTrue(player.getInventory().countItem(Items.GRASS_BLOCK) == 0
@@ -568,9 +569,9 @@ public final class MenuTests {
         player.getInventory().setItem(2, new ItemStack(Items.LAPIS_LAZULI, 1));
         chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.DIAMOND, 3), new ItemStack(Items.STICK, 2));
         TableState state = menu.state(player);
-        helper.assertTrue(state.locked().equals(Set.of(recipe(helper, "locked").id())), "only the level 30 recipe locked");
+        helper.assertTrue(state.locked().equals(Set.of(Vanilla.id(recipe(helper, "locked")))), "only the level 30 recipe locked");
         helper.assertTrue(Set.copyOf(LockedRecipes.of(player)).equals(state.locked()), "and the same for recipe viewers, table closed");
-        helper.assertTrue(state.craftable().equals(Set.of(recipe(helper, "sword").id(), recipe(helper, "twin_a").id())),
+        helper.assertTrue(state.craftable().equals(Set.of(Vanilla.id(recipe(helper, "sword")), Vanilla.id(recipe(helper, "twin_a")))),
             "the sword from the chest and twin_a from the inventory craftable; twin_b, 9 of each, not; the locked recipe not"
                 + " although its dirt is there");
         helper.succeed();
@@ -594,14 +595,14 @@ public final class MenuTests {
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         helper.assertTrue(table.readyCellsFor(player) == 0, "no recipe: nothing ready");
-        menu.select(player, Optional.of(recipe(helper, "sword").id()));   // diamonds in cell 0, sticks in cell 1
+        menu.select(player, Optional.of(Vanilla.id(recipe(helper, "sword"))));   // diamonds in cell 0, sticks in cell 1
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
         player.getInventory().setItem(1, new ItemStack(Items.STICK, 1));
         helper.assertTrue(table.readyCellsFor(player) == 0b01, "3 of 3 diamonds: cell 0 ready; 1 of 2 sticks: cell 1 not");
         chest(helper, new BlockPos(1, 1, 1), new ItemStack(Items.STICK, 1));
         helper.assertTrue(table.readyCellsFor(player) == 0b11, "the chest's stick makes 2: both ready");
         CompoundTag shown = table.getUpdateTag(helper.getLevel().registryAccess());
-        helper.assertTrue(shown.contains("Items") && shown.getString("Recipe").equals("masterwork_test:sword"),
+        helper.assertTrue(shown.contains("Items") && TestVersions.string(shown, "Recipe").equals("masterwork_test:sword"),
             "players around get the grid and the recipe");
         menu.craft(player);
         helper.assertTrue(table.busy() && !table.getUpdateTag(helper.getLevel().registryAccess()).contains("Crafting"),

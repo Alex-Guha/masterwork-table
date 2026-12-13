@@ -4,6 +4,7 @@
 package com.alexguha.masterwork.gametest;
 
 import com.alexguha.masterwork.MasterworkTable;
+import com.alexguha.masterwork.platform.Vanilla;
 import com.alexguha.masterwork.storage.ItemSource;
 import com.alexguha.masterwork.storage.SourceScanner;
 import java.util.List;
@@ -15,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
-//? if neoforge {
+//? if neoforge && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -29,7 +30,7 @@ import xaero.pac.common.server.claims.api.IServerClaimsManagerAPI;
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
-//? if neoforge {
+//? if neoforge && <1.21.11 {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
 //?}
@@ -57,7 +58,7 @@ public final class ClaimTests {
         helper.assertTrue(counts(player, helper, chest), "an unclaimed chest counts");
 
         IServerClaimsManagerAPI claims = OpenPACServerAPI.get(helper.getLevel().getServer()).getServerClaimsManager();
-        ResourceLocation dimension = helper.getLevel().dimension().location();
+        ResourceLocation dimension = Vanilla.location(helper.getLevel().dimension());
         ChunkPos chunk = new ChunkPos(helper.absolutePos(chest));
         UUID owner = UUID.randomUUID();
         claims.claim(dimension, owner, 0, chunk.x, chunk.z, false);

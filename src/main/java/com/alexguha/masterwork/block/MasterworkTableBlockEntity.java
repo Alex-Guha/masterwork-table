@@ -13,6 +13,15 @@ import com.alexguha.masterwork.storage.Extraction;
 import com.alexguha.masterwork.storage.ItemSource;
 import com.alexguha.masterwork.storage.PlayerInventorySource;
 import com.alexguha.masterwork.storage.SourceScanner;
+import com.alexguha.masterwork.platform.Vanilla;
+import java.util.Collection;
+import net.minecraft.world.item.crafting.RecipeManager;
+//? if >=1.21.11 {
+/*import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+*///?}
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -122,7 +131,7 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
     private void changed() {
         changes++;
         setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             // the grid and recipe to the players around, for the table's top
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
             gridStateDue = true;
@@ -132,12 +141,23 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
     /** What players around see of the table: its grid and recipe, never what a craft took or what waits for whom */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        //? if >=1.21.11 {
+        /*try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(problemPath(), LOGGER)) {
+            TagValueOutput output = TagValueOutput.createWithContext(problems, registries);
+            ContainerHelper.saveAllItems(output, grid.getItems(), true);
+            if (selected != null) {
+                output.putString("Recipe", selected.toString());
+            }
+            return output.buildResult();
+        }
+        *///?} else {
         CompoundTag tag = new CompoundTag();
         ContainerHelper.saveAllItems(tag, grid.getItems(), registries);
         if (selected != null) {
             tag.putString("Recipe", selected.toString());
         }
         return tag;
+        //?}
     }
 
     @Override
@@ -182,11 +202,23 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
         if (selected == null || level == null) {
             return Optional.empty();
         }
-        return MasterworkRecipes.byId(level.getRecipeManager(), selected);
+        return recipeManager().flatMap(recipes -> MasterworkRecipes.byId(recipes, selected));
     }
 
-    private List<RecipeHolder<MasterworkRecipe>> recipes() {
-        return level.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get());
+    private Collection<RecipeHolder<MasterworkRecipe>> recipes() {
+        return recipeManager().map(Vanilla::masterworkRecipes).orElse(List.of());
+    }
+
+    /** The recipes: the server's; on the client none from 1.21.2 on (they aren't sent), the client's copy before */
+    private Optional<RecipeManager> recipeManager() {
+        if (level instanceof ServerLevel server) {
+            return Optional.of(server.getServer().getRecipeManager());
+        }
+        //? if >=1.21.11 {
+        /*return Optional.empty();
+        *///?} else {
+        return level == null ? Optional.empty() : Optional.of(level.getRecipeManager());
+        //?}
     }
 
     /** Selects a recipe from the list (or JEI): its ingredients fill the grid in the recipe's own order */
@@ -195,10 +227,10 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
         // each ingredient in its cell of the recipe's layout
         List<Ingredient> ingredients = recipe.value().ingredients().stream().map(counted -> counted.ingredient()).toList();
         for (int i = 0; i < ingredients.size(); i++) {
-            ItemStack[] items = ingredients.get(i).getItems();
-            grid.setItem(recipe.value().cells().get(i), items.length == 0 ? ItemStack.EMPTY : items[0].copyWithCount(1));
+            List<ItemStack> items = Vanilla.items(ingredients.get(i));
+            grid.setItem(recipe.value().cells().get(i), items.isEmpty() ? ItemStack.EMPTY : items.get(0).copyWithCount(1));
         }
-        selected = recipe.id();
+        selected = Vanilla.id(recipe);
         changed();
     }
 
@@ -224,7 +256,7 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
             List<RecipeHolder<MasterworkRecipe>> fitting = recipes().stream()
                 .filter(recipe -> GridMatch.exactly(ghosts, recipe.value().ingredients()))
                 .toList();
-            selected = fitting.size() == 1 ? fitting.get(0).id() : null;
+            selected = fitting.size() == 1 ? Vanilla.id(fitting.get(0)) : null;
         }
         changed();
     }
@@ -425,6 +457,14 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
     }
 
     /** The table is being broken or replaced: a craft under way is cancelled, and what waits drops */
+    //? if >=1.21.11 {
+    /*/^* The block goes (another block replaces it): {@link #removed} ^/
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        removed();
+    }
+    *///?}
+
     public void removed() {
         if (crafting != null) {
             cancelCraft(true);
@@ -454,6 +494,37 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
         setChanged();
     }
 
+    //? if >=1.21.11 {
+    /*@Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output, grid.getItems(), true);
+        if (selected != null) {
+            output.putString("Recipe", selected.toString());
+        }
+        output.storeNullable("Crafting", TableCraft.CODEC, crafting);
+        if (!waiting.isEmpty()) {
+            output.store("Waiting", TableCraft.CODEC.listOf(), List.copyOf(waiting));
+        }
+        if (!owed.isEmpty()) {
+            output.store("Owed", Owed.CODEC.listOf(), List.copyOf(owed));
+        }
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        Collections.fill(grid.getItems(), ItemStack.EMPTY);   // not clearContent: loading is no change to send anyone
+        ContainerHelper.loadAllItems(input, grid.getItems());
+        readyCells = 0;   // on the client, a new grid: the server tells again which cells are ready
+        selected = input.getString("Recipe").map(ResourceLocation::tryParse).orElse(null);
+        crafting = input.read("Crafting", TableCraft.CODEC).orElse(null);
+        waiting.clear();
+        input.read("Waiting", TableCraft.CODEC.listOf()).ifPresent(waiting::addAll);
+        owed.clear();
+        input.read("Owed", Owed.CODEC.listOf()).ifPresent(owed::addAll);
+    }
+    *///?} else {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -493,4 +564,5 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
             Owed.CODEC.listOf().parse(ops, tag.get("Owed")).resultOrPartial(LOGGER::error).ifPresent(owed::addAll);
         }
     }
+    //?}
 }

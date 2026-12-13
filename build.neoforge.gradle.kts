@@ -9,6 +9,47 @@ plugins {
 }
 
 val modId = property("mod_id").toString()
+// This node's property as a list: comma-separated, blanks dropped
+fun nodeList(key: String): List<String> =
+    findProperty(key)?.toString()?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+// Our integrations this node has (compat.<key>), their compile-only jars, and the sources of those it hasn't
+@Suppress("UNCHECKED_CAST")
+val compatSources = rootProject.extra["compatSources"] as Map<String, List<String>>
+val compatKeys = compatSources.keys.filter { findProperty("compat.$it") != null }
+val compatDependencies = compatKeys.flatMap { nodeList("compat.$it") }.filter { !it.startsWith("file:") }
+val compatFiles = compatKeys.flatMap { nodeList("compat.$it") }.filter { it.startsWith("file:") }
+    .map { rootProject.file(it.removePrefix("file:")) }
+val compatExcluded = compatSources.filterKeys { it !in compatKeys }.values.flatten()
+// Sources and mixin configs of other Minecraft versions (stonecutter.gradle.kts, versionSources): a key is
+// `since:<version>` or `before:<version>`
+fun forThisVersion(key: String): Boolean {
+    val (kind, version) = key.split(":")
+    val atOrAfter = stonecutter.current.parsed >= version
+    return if (kind == "since") atOrAfter else !atOrAfter
+}
+fun forOtherVersions(byVersion: Map<String, List<String>>): List<String> =
+    byVersion.filterKeys { !forThisVersion(it) }.values.flatten()
+@Suppress("UNCHECKED_CAST")
+val versionExcluded = forOtherVersions(rootProject.extra["versionSources"] as Map<String, List<String>>)
+@Suppress("UNCHECKED_CAST")
+val versionMixinConfigs = rootProject.extra["versionMixinConfigs"] as Map<String, List<String>>
+val mixinConfigsExcluded = forOtherVersions(versionMixinConfigs)
+// This node's resource folders that stand in for files of src/<set>/resources (stonecutter.gradle.kts, versionResources)
+@Suppress("UNCHECKED_CAST")
+val versionResourceDirs = (rootProject.extra["versionResources"] as Map<String, String>).filterKeys { forThisVersion(it) }.values.toList()
+/** Puts this node's version resource folders of the source set {@code set} first: their files win (processResources keeps the first) */
+fun SourceSet.versionResourcesFirst(set: String) {
+    val dirs = versionResourceDirs.map { rootProject.file("src/$set/$it") }.filter { it.isDirectory }
+    if (dirs.isNotEmpty()) {
+        resources.setSrcDirs(dirs + resources.srcDirs)
+        // the folders Stonecutter writes stay among them, but the list no longer says which task writes them
+        val generate = if (name == "main") "stonecutterGenerate" else "stonecutterGenerate" + name.replaceFirstChar { it.uppercase() }
+        tasks.named<ProcessResources>(processResourcesTaskName) {
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+            dependsOn(generate)
+        }
+    }
+}
 val node = project.name                                 // e.g. 1.21.1-neoforge
 val minecraftVersion = property("minecraft_version").toString()
 // The jar's name: masterwork-neoforge-1.21.1-<version>.jar, so a node's jars are told apart by their prefix
@@ -26,16 +67,22 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
 
 sourceSets.main {
     java {
-        // other loaders' code
+        // other loaders' code, and integrations with mods this node doesn't have
         exclude("com/alexguha/masterwork/fabric/**")
+        compatExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
+        versionExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
     }
     resources {
         // Resources made by the data generators
         srcDir(rootProject.file("src/generated/resources"))
         exclude("**/*.bbmodel")
         exclude("src/generated/**/.cache")
-        // other loaders' mixins
+        // other loaders' mixins, and other Minecraft versions'
         exclude("masterwork.fabric.mixins.json")
+        mixinConfigsExcluded.forEach { exclude(it) }
+        if ("kubejs" !in compatKeys) {
+            exclude("kubejs.plugins.txt")
+        }
     }
 }
 
@@ -46,6 +93,7 @@ val gametest: SourceSet = sourceSets.create("gametest") {
     runtimeClasspath += sourceSets.main.get().output
     java {
         exclude("com/alexguha/masterwork/gametest/fabric/**")
+        versionExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
     }
     resources {
         exclude("fabric.mod.json")
@@ -83,9 +131,12 @@ repositories {
 neoForge {
     version = property("neo_version").toString()
 
-    parchment {
-        mappingsVersion = property("parchment_mappings_version").toString()
-        minecraftVersion = property("parchment_minecraft_version").toString()
+    // Parameter names on top of Mojang's, where Parchment has a release for this node's Minecraft
+    if (findProperty("parchment_mappings_version") != null) {
+        parchment {
+            mappingsVersion = property("parchment_mappings_version").toString()
+            minecraftVersion = property("parchment_minecraft_version").toString()
+        }
     }
 
     runs {
@@ -130,51 +181,33 @@ val localRuntime = configurations.create("localRuntime")
 configurations.runtimeClasspath { extendsFrom(localRuntime) }
 
 dependencies {
-    // Other mods: compileOnly for optional compat (mixins into them go through compat.OptionalModMixinPlugin),
-    // implementation for a required dependency (also declare it in neoforge.mods.toml). Pin Modrinth version ids:
-    // compileOnly("maven.modrinth:<slug>:<version id>")   // <mod> <version>
-    // Claim mods, asked whether a player may use the storage around a table (compat.claims)
-    compileOnly("maven.modrinth:open-parties-and-claims:ZekDWLzZ")   // Open Parties and Claims 0.34.1
-    compileOnly("dev.ftb.mods:ftb-chunks-neoforge:2101.1.24") { isTransitive = false }
-    compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.39") { isTransitive = false }   // FTB Chunks' ChunkDimPos
-    // Protection mods that guard storage only on a right-click, asked the same way (neoforge.compat.claims)
-    compileOnly("maven.modrinth:mffs:MlUrp3xC")   // Modular Force Field System 5.4.44
-    compileOnly("maven.modrinth:flan:LBSl6w7X")   // Flan 1.21.1-1.12.9
-    compileOnly("maven.modrinth:yawp:HngBli00")   // YAWP 1.21.1-0.6.3-beta4
-    compileOnly("maven.modrinth:structures-tweaker:swSpw8OQ")   // Structures Tweaker 2.1.7
-    // Twilight Forest 4.8.3345 is on neither Modrinth nor a Maven repository: its jar in deps/ (below)
-    // Recipe viewers (compat.jei): JEI's loader-independent API, the oldest JEI we support
-    compileOnly("mezz.jei:jei-1.21.1-common-api:19.19.0.219")
-    compileOnly("dev.emi:emi-neoforge:1.1.24+1.21.1:api")   // EMI 1.1.24 (compat.emi)
-    // Sable's ships (client.compat): the companion API Sable bundles, MIT; never in our jar
-    compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0")
-    // Recipe scripting (neoforge.compat.kubejs): KubeJS's recipe components, for the grid's cell
-    compileOnly("maven.modrinth:kubejs:GDXCpKlp")   // KubeJS 2101.7.2-build.381
-    compileOnly("maven.modrinth:rhino:SqkDvOLG")   // Rhino 2101.2.8-build.91
-    // ./gradlew runGameTestServer -PclaimMods: the claim mods in the run, for the claim GameTests (they pass trivially without)
-    // FTB Chunks can't run there: it sends its data to the mock players as they join, and NeoForge refuses that (they have
-    // no channel), failing every test that makes a player
-    "gametestCompileOnly"("maven.modrinth:open-parties-and-claims:ZekDWLzZ")
+    // Other mods: compile-only, from this node's `compat.<key>` properties (stonecutter.gradle.kts, compatSources);
+    // mixins into them go through compat.OptionalModMixinPlugin
+    // (`alone:` marks one whose own dependencies stay out)
+    compatDependencies.forEach { compileOnly(it.replace("alone:", "")) { isTransitive = "alone:" !in it } }
+    compatFiles.forEach { compileOnly(files(it)) }
+    // ./gradlew runGameTestServer -PclaimMods: the claim mods in the run, for the claim GameTests (they pass trivially
+    // without). FTB Chunks can't run there: it sends its data to the mock players as they join, and NeoForge refuses
+    // that (they have no channel), failing every test that makes a player
+    nodeList("gametest.claim_mods").forEach { "gametestCompileOnly"(it) }
     if (providers.gradleProperty("claimMods").isPresent) {
-        "gametestRuntimeOnly"("maven.modrinth:open-parties-and-claims:ZekDWLzZ")
+        nodeList("gametest.claim_mods").forEach { "gametestRuntimeOnly"(it) }
     }
-    // -PprotectionMods: the protection mods in the run (neoforge.compat.claims), to check their calls link
+    // -PprotectionMods: the protection mods in the run (compat.claims), to check their calls link. Not Twilight Forest:
+    // it sends mock players a payload NeoForge refuses, failing every test that makes one
     if (providers.gradleProperty("protectionMods").isPresent) {
-        "gametestRuntimeOnly"("maven.modrinth:mffs:MlUrp3xC")
-        "gametestRuntimeOnly"("maven.modrinth:flan:LBSl6w7X")
-        "gametestRuntimeOnly"("maven.modrinth:yawp:HngBli00")
-        "gametestRuntimeOnly"("maven.modrinth:structures-tweaker:swSpw8OQ")
-        "gametestRuntimeOnly"("maven.modrinth:forge-config-api-port:tWlsPKJI")   // YAWP's: Forge Config API Port 21.1.6
-        "gametestRuntimeOnly"("maven.modrinth:baguettelib:5RiJQA1Z")   // Structures Tweaker's: BaguetteLib 2.0.7
-        // not Twilight Forest: it sends mock players a payload NeoForge refuses, failing every test that makes one
+        nodeList("gametest.protection_mods").forEach { "gametestRuntimeOnly"(it) }
     }
 
     // Unit tests (./gradlew test, part of build): plain JUnit on classes that need no running game
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    // Jar-in-jar libraries of the mods above, extracted by scripts/extract-nested-deps.sh (deps/ is gitignored)
-    compileOnly(fileTree(rootProject.file("deps")) { include("*.jar") })
+    // Jar-in-jar libraries of the mods above, extracted by scripts/extract-nested-deps.sh (deps/ is gitignored), on the
+    // nodes that ask for them
+    if (findProperty("nested_deps") == "true") {
+        compileOnly(fileTree(rootProject.file("deps")) { include("*.jar") })
+    }
 }
 
 tasks.named<Test>("test") { useJUnitPlatform() }
@@ -243,7 +276,11 @@ val metadataProperties = listOf(
     "mod_description", "issue_tracker_url",
 ).associateWith { property(it).toString() }
 val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata") {
+    // the [[mixins]] entries of the version-only configs this node has
+    val extraMixins = versionMixinConfigs.values.flatten().filter { it !in mixinConfigsExcluded }
+        .joinToString("") { "\n[[mixins]]\nconfig=\"$it\"" }
     val replaceProperties = metadataProperties + mapOf(
+        "extra_mixins" to extraMixins,
         "minecraft_version" to minecraftVersion,
         "mod_id" to modId,
         "mod_version" to builtVersion,
@@ -265,4 +302,13 @@ tasks.withType<Jar>().configureEach {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
+    // every error at once: a new node's first compile lists hundreds
+    options.compilerArgs.addAll(listOf("-Xmaxerrs", "2000"))
+}
+
+// This project: this node's version resource folders before the shared ones (versionResources), once every source
+// directory is set
+afterEvaluate {
+    sourceSets.main.get().versionResourcesFirst("main")
+    gametest.versionResourcesFirst("gametest")
 }

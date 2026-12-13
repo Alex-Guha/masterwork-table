@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SAS",
+    " P ",
+    "SOS"
+  ],
+  "key": {
+    "S": "minecraft:smooth_quartz_slab",
+    "A": "minecraft:amethyst_shard",
+    "P": "minecraft:quartz_pillar",
+    "O": "minecraft:obsidian"
+  },
+  "result": {"id": "masterwork:masterwork_table"}
+}

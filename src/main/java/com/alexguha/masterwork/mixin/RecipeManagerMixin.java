@@ -1,13 +1,10 @@
 /*
  * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
  */
-package com.alexguha.masterwork.fabric.mixin;
+package com.alexguha.masterwork.mixin;
 
-import com.alexguha.masterwork.fabric.MasterworkFabric;
-import com.google.gson.JsonElement;
-import java.util.Map;
+import com.alexguha.masterwork.recipe.RecipesLoaded;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -17,10 +14,17 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//? if >=1.21.11 {
+/*import net.minecraft.world.item.crafting.RecipeMap;
+*///?} else {
+import com.google.gson.JsonElement;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+//?}
 
 /**
- * Exclusivity's early pass on Fabric ({@code Platform.onRecipesLoaded}): right after the manager takes the loaded
- * recipes, which comes before every mod's reload listener (Fabric runs them after vanilla's)
+ * Exclusivity's early pass ({@link RecipesLoaded}): right after the manager takes the loaded recipes, which comes
+ * before every mod's reload listener on every loader
  */
 @Mixin(RecipeManager.class)
 public abstract class RecipeManagerMixin {
@@ -28,10 +32,17 @@ public abstract class RecipeManagerMixin {
     @Final
     private HolderLookup.Provider registries;
 
+    //? if >=1.21.11 {
+    /*@Inject(method = "apply(Lnet/minecraft/world/item/crafting/RecipeMap;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
+        at = @At("TAIL"))
+    private void masterwork$recipesLoaded(RecipeMap recipes, ResourceManager resources, ProfilerFiller profiler,
+                                          CallbackInfo ci) {
+    *///?} else {
     @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
         at = @At("TAIL"))
     private void masterwork$recipesLoaded(Map<ResourceLocation, JsonElement> recipes, ResourceManager resources,
                                           ProfilerFiller profiler, CallbackInfo ci) {
-        MasterworkFabric.platform().recipesLoaded((RecipeManager) (Object) this, registries);
+    //?}
+        RecipesLoaded.fire((RecipeManager) (Object) this, registries);
     }
 }

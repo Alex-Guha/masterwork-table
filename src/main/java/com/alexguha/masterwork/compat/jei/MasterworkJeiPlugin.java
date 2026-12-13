@@ -13,6 +13,12 @@ import com.alexguha.masterwork.network.PlaceGhost;
 import com.alexguha.masterwork.network.SelectRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.alexguha.masterwork.platform.Vanilla;
+//? if >=1.21.11 {
+/*import com.alexguha.masterwork.client.ClientRecipes;
+import com.alexguha.masterwork.network.RecipeView;
+import mezz.jei.api.runtime.IJeiRuntime;
+*///?}
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -32,6 +38,7 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
@@ -59,14 +66,61 @@ public class MasterworkJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        if (Minecraft.getInstance().level == null) {
+        List<RecipeHolder<MasterworkRecipe>> recipes = clientRecipes();
+        if (recipes == null) {
             return;
+        }
+        //? if >=1.21.11 {
+        /*registered = recipes;
+        *///?}
+        registration.addRecipes(MasterworkCategory.TYPE, recipes);
+    }
+
+    /**
+     * The recipes the client knows, in id order: before 1.21.2 the client's recipe manager's (vanilla sends them all);
+     * from then on ours alone send them, with the table's recipe list ({@link ClientRecipes})
+     */
+    private static @Nullable List<RecipeHolder<MasterworkRecipe>> clientRecipes() {
+        //? if >=1.21.11 {
+        /*List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(ClientRecipes.all().stream().map(RecipeView::recipe).toList());
+        *///?} else {
+        if (Minecraft.getInstance().level == null) {
+            return null;
         }
         List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(
             Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()));
-        recipes.sort(Comparator.comparing(holder -> holder.id().toString()));
-        registration.addRecipes(MasterworkCategory.TYPE, recipes);
+        //?}
+        recipes.sort(Comparator.comparing(holder -> Vanilla.id(holder).toString()));
+        return recipes;
     }
+
+    //? if >=1.21.11 {
+    /*/^* The recipes JEI was given, to take back when the server sends others ^/
+    private static List<RecipeHolder<MasterworkRecipe>> registered = List.of();
+    private static @Nullable IJeiRuntime runtime;
+
+    static {
+        // our recipe list can come after JEI has started (it is our own payload, not vanilla's sync): JEI then gets them
+        ClientRecipes.onChange(() -> {
+            if (runtime != null) {
+                List<RecipeHolder<MasterworkRecipe>> recipes = clientRecipes();
+                runtime.getRecipeManager().hideRecipes(MasterworkCategory.TYPE, registered);
+                runtime.getRecipeManager().addRecipes(MasterworkCategory.TYPE, recipes);
+                registered = recipes;
+            }
+        });
+    }
+
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
+        runtime = jeiRuntime;
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        runtime = null;
+    }
+    *///?}
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
@@ -146,7 +200,7 @@ public class MasterworkJeiPlugin implements IModPlugin {
                                                    IRecipeSlotsView slots, Player player, boolean maxTransfer,
                                                    boolean doTransfer) {
             if (doTransfer) {
-                MasterworkTable.platform().sendToServer(new SelectRecipe(menu.containerId, Optional.of(recipe.id())));
+                MasterworkTable.platform().sendToServer(new SelectRecipe(menu.containerId, Optional.of(Vanilla.id(recipe))));
             }
             return null;
         }

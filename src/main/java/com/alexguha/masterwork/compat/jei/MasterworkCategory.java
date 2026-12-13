@@ -10,6 +10,8 @@ import com.alexguha.masterwork.client.MasterworkScreen;
 import com.alexguha.masterwork.network.RecipeView;
 import com.alexguha.masterwork.recipe.CountedIngredient;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
+import com.alexguha.masterwork.client.Gui;
+import com.alexguha.masterwork.platform.Vanilla;
 import java.util.List;
 import java.util.Locale;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -117,26 +119,26 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
         if (cost > 0) {
             // the levels the craft spends, at the right under the result, in the anvil's green
             Component text = Component.translatable(cost == 1 ? "masterwork.menu.xp_cost.one" : "masterwork.menu.xp_cost", cost);
-            graphics.drawString(font, text, WIDTH - font.width(text), STATUS_Y, 0x80FF20, true);
+            graphics.drawString(font, text, WIDTH - font.width(text), STATUS_Y, 0xFF80FF20, true);
         }
-        RecipeView view = ClientRecipes.byId(recipe.id()).orElse(null);
+        RecipeView view = ClientRecipes.byId(Vanilla.id(recipe)).orElse(null);
         if (view == null || view.requirements().isEmpty()) {
             return;
         }
-        boolean locked = ClientRecipes.locked(recipe.id());
+        boolean locked = ClientRecipes.locked(Vanilla.id(recipe));
         Component status = Component.translatable(locked ? "masterwork.jei.locked" : "masterwork.jei.unlocked")
             .withStyle(locked ? ChatFormatting.RED : ChatFormatting.DARK_GREEN);
-        graphics.drawString(font, status, 0, STATUS_Y, 0xFFFFFF, false);
+        graphics.drawString(font, status, 0, STATUS_Y, 0xFFFFFFFF, false);
     }
 
     @Override
     public void getTooltip(ITooltipBuilder tooltip, RecipeHolder<MasterworkRecipe> recipe, IRecipeSlotsView slots,
                            double mouseX, double mouseY) {
-        RecipeView view = ClientRecipes.byId(recipe.id()).orElse(null);
+        RecipeView view = ClientRecipes.byId(Vanilla.id(recipe)).orElse(null);
         if (view == null || view.requirements().isEmpty() || mouseY < STATUS_Y || mouseY >= HEIGHT) {
             return;
         }
-        boolean locked = ClientRecipes.locked(recipe.id());
+        boolean locked = ClientRecipes.locked(Vanilla.id(recipe));
         tooltip.add(Component.translatable(locked ? "masterwork.menu.requires" : "masterwork.menu.requirements_met")
             .withStyle(locked ? ChatFormatting.RED : ChatFormatting.GREEN));
         for (Component requirement : view.requirements()) {
@@ -160,10 +162,9 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
         public void draw(GuiGraphics graphics, int x, int y) {
             Font font = Minecraft.getInstance().font;
             String text = MasterworkScreen.compact(count);
-            graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 200);
-            graphics.drawString(font, text, x + 17 - font.width(text), y + 9, 0xFFFFFF, true);
-            graphics.pose().popPose();
+            Gui.pushInFront(graphics);
+            graphics.drawString(font, text, x + 17 - font.width(text), y + 9, 0xFFFFFFFF, true);
+            Gui.pop(graphics);
         }
     }
 }

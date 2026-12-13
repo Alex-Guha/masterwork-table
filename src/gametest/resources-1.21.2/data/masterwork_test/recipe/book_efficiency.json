@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shapeless", "ingredients": ["minecraft:book", "minecraft:redstone"], "result": {"id": "minecraft:enchanted_book", "components": {"minecraft:stored_enchantments": {"minecraft:efficiency": 1}}}}

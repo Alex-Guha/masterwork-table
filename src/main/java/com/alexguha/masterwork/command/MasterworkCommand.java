@@ -9,6 +9,7 @@ import com.alexguha.masterwork.recipe.Exclusivity;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.alexguha.masterwork.recipe.Requirement;
+import com.alexguha.masterwork.platform.Vanilla;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -48,13 +49,17 @@ public final class MasterworkCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("masterwork")
+            //? if >=1.21.11 {
+            /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            *///?} else {
             .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            //?}
             .then(Commands.literal("recipes").executes(context -> listRecipes(context.getSource())))
             .then(Commands.literal("exclusive").executes(context -> listExclusive(context.getSource())))
             .then(Commands.literal("requirements")
                 .then(Commands.argument("recipe", ResourceLocationArgument.id())
                     .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
-                        recipes(context.getSource().getServer()).stream().map(RecipeHolder::id), builder))
+                        recipes(context.getSource().getServer()).stream().map(Vanilla::id), builder))
                     .executes(context -> checkRequirements(context.getSource(),
                         ResourceLocationArgument.getId(context, "recipe"), context.getSource().getPlayerOrException()))
                     .then(Commands.argument("player", EntityArgument.player())
@@ -64,8 +69,8 @@ public final class MasterworkCommand {
     }
 
     private static List<RecipeHolder<MasterworkRecipe>> recipes(MinecraftServer server) {
-        return server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
-            .sorted(Comparator.comparing(holder -> holder.id().toString()))
+        return Vanilla.masterworkRecipes(server).stream()
+            .sorted(Comparator.comparing(holder -> Vanilla.id(holder).toString()))
             .toList();
     }
 
@@ -82,7 +87,7 @@ public final class MasterworkCommand {
             boolean packed = recipe.cells().equals(IntStream.range(0, recipe.cells().size()).boxed().toList());
             String layout = (packed ? "" : " in cells " + recipe.cells())
                 + (recipe.xpCost() > 0 ? ", costs " + recipe.xpCost() + " levels" : "");
-            source.sendSuccess(() -> Component.literal(holder.id() + ": " + result + " from " + ingredients + layout), false);
+            source.sendSuccess(() -> Component.literal(Vanilla.id(holder) + ": " + result + " from " + ingredients + layout), false);
             for (Component line : recipe.describeRequirements(source.getServer())) {
                 source.sendSuccess(() -> Component.literal("  requires ").append(line), false);
             }
@@ -109,7 +114,7 @@ public final class MasterworkCommand {
     private static int checkRequirements(CommandSourceStack source, ResourceLocation id, ServerPlayer player)
             throws CommandSyntaxException {
         RecipeHolder<MasterworkRecipe> holder = recipes(source.getServer()).stream()
-            .filter(recipe -> recipe.id().equals(id))
+            .filter(recipe -> Vanilla.id(recipe).equals(id))
             .findFirst()
             .orElseThrow(() -> NOT_A_RECIPE.create(id));
         MasterworkRecipe recipe = holder.value();

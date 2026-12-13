@@ -5,6 +5,7 @@ package com.alexguha.masterwork.recipe;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.platform.Platform;
+import com.alexguha.masterwork.platform.Vanilla;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -25,9 +26,9 @@ public final class MasterworkRecipes {
 
     /** The Masterwork recipe with this id, if there is one */
     public static Optional<RecipeHolder<MasterworkRecipe>> byId(RecipeManager recipes, ResourceLocation id) {
-        return recipes.byKey(id)
+        return Vanilla.recipe(recipes, id)
             .filter(recipe -> recipe.value() instanceof MasterworkRecipe)
-            .map(recipe -> new RecipeHolder<>(recipe.id(), (MasterworkRecipe) recipe.value()));
+            .map(recipe -> Vanilla.holder(id, (MasterworkRecipe) recipe.value()));
     }
 
     public static void register(Platform platform) {

@@ -34,7 +34,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.AABB;
-//? if neoforge {
+//? if neoforge && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -45,7 +45,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
-//? if neoforge {
+//? if neoforge && <1.21.11 {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
 //?}
@@ -62,7 +62,7 @@ public final class StorageTests {
     private static Container place(GameTestHelper helper, BlockPos pos, net.minecraft.world.level.block.Block block,
                                    ItemStack... stacks) {
         helper.setBlock(pos, block);
-        Container container = (Container) helper.getBlockEntity(pos);
+        Container container = (Container) TestVersions.blockEntity(helper, pos);
         for (int slot = 0; slot < stacks.length; slot++) {
             container.setItem(slot, stacks[slot]);
         }
@@ -218,8 +218,8 @@ public final class StorageTests {
         // a double chest facing north: the left half, and the right half east of it
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.LEFT));
         helper.setBlock(new BlockPos(2, 1, 1), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.RIGHT));
-        ((Container) helper.getBlockEntity(new BlockPos(1, 1, 1))).setItem(0, new ItemStack(Items.DIAMOND, 10));
-        ((Container) helper.getBlockEntity(new BlockPos(2, 1, 1))).setItem(0, new ItemStack(Items.DIAMOND, 5));
+        ((Container) TestVersions.blockEntity(helper, new BlockPos(1, 1, 1))).setItem(0, new ItemStack(Items.DIAMOND, 10));
+        ((Container) TestVersions.blockEntity(helper, new BlockPos(2, 1, 1))).setItem(0, new ItemStack(Items.DIAMOND, 5));
         expectAvailable(helper, count(helper, player, RADIUS, of(Items.DIAMOND, 1)), 0, 15, "a double chest");
         helper.succeed();
     }
@@ -240,10 +240,10 @@ public final class StorageTests {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         BlockPos pos = new BlockPos(2, 1, 2);
         place(helper, pos, Blocks.CHEST, new ItemStack(Items.DIAMOND, 10));
-        BlockEntity chest = helper.getBlockEntity(pos);
+        BlockEntity chest = TestVersions.blockEntity(helper, pos);
         CompoundTag tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
-        tag.putString("Lock", "key");
-        chest.loadWithComponents(tag, helper.getLevel().registryAccess());
+        TestVersions.lock(tag, "key");
+        TestVersions.load(chest, tag, helper.getLevel().registryAccess());
         // even holding the key: what counts must not change with what the player holds
         ItemStack key = new ItemStack(Items.STICK);
         key.set(DataComponents.CUSTOM_NAME, Component.literal("key"));
@@ -258,7 +258,7 @@ public final class StorageTests {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         BlockPos pos = new BlockPos(2, 1, 2);
         place(helper, pos, Blocks.CHEST, new ItemStack(Items.DIAMOND, 10));
-        ChestBlockEntity chest = (ChestBlockEntity) helper.getBlockEntity(pos);
+        ChestBlockEntity chest = (ChestBlockEntity) TestVersions.blockEntity(helper, pos);
         chest.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
         expectAvailable(helper, count(helper, player, RADIUS, of(Items.DIAMOND, 1)), 0, 0, "a chest with loot to roll");
         helper.assertTrue(chest.getLootTable() != null, "its loot not rolled by the count");
@@ -321,7 +321,7 @@ public final class StorageTests {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Container chest = place(helper, new BlockPos(2, 1, 2), Blocks.CHEST,
             new ItemStack(Items.OAK_PLANKS, 12), new ItemStack(Items.BIRCH_PLANKS, 3));
-        CountedIngredient anyPlanks = new CountedIngredient(Ingredient.of(ItemTags.PLANKS), 10);
+        CountedIngredient anyPlanks = new CountedIngredient(TestVersions.ingredient(ItemTags.PLANKS), 10);
         CountedIngredient oak = of(Items.OAK_PLANKS, 5);
         // listed most general first: oak is still served first, and the planks count what it leaves
         Allocation allocation = count(helper, player, RADIUS, anyPlanks, oak);

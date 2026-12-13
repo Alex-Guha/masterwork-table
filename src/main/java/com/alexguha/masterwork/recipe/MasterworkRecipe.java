@@ -29,6 +29,11 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+//? if >=1.21.11 {
+/*import net.minecraft.world.item.crafting.PlacementInfo;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
+*///?}
 import net.minecraft.world.level.Level;
 
 /**
@@ -219,6 +224,7 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         return result.copy();
     }
 
+    //? if <1.21.11 {
     @Override
     public boolean canCraftInDimensions(int width, int height) {
         return true;
@@ -228,6 +234,7 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
     public ItemStack getResultItem(HolderLookup.Provider registries) {
         return result;
     }
+    //?}
 
     /** Keeps the recipe out of the vanilla recipe book, which has no place for it */
     @Override
@@ -236,14 +243,28 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<MasterworkRecipe> getSerializer() {
         return MasterworkRecipes.SERIALIZER.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<MasterworkRecipe> getType() {
         return MasterworkRecipes.TYPE.get();
     }
+    //? if >=1.21.11 {
+
+    /*/^* Never placed in a crafting grid by the recipe book ^/
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    /^* The recipe book never lists it ({@link #isSpecial}); a category is still asked for ^/
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
+    }
+    *///?}
 
     /** Reads and writes the recipe: from datapack JSON on the server, and over the network to each player */
     public static final class Serializer implements RecipeSerializer<MasterworkRecipe> {

@@ -92,8 +92,11 @@ check_mixins() {
         use_node "$node" || { status=1; continue; }
         configs=$(mixin_configs)
         [ -n "$configs" ] || { echo "  no mixin configs in the jar"; continue; }
+        # the node's own copy of the sources, where Stonecutter wrote one (every node but the active one)
+        local src=$ROOT/versions/$node/build/generated/stonecutter/main/java
+        [ -d "$src" ] || src=$ROOT/src/main/java
         python3 scripts/mixincheck.py "${plugin[@]}" --ours "$PACKAGE." --expected scripts/mixincheck-expected.txt \
-            "$ROOT" "$(cat "$CLASSPATH_FILE"):$ROOT/$JAR" $configs | sed 's/^/  /'
+            --src "$src" "$ROOT" "$(cat "$CLASSPATH_FILE"):$ROOT/$JAR" $configs | sed 's/^/  /'
         [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
     done
     return $status

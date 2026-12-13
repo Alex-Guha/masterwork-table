@@ -7,20 +7,21 @@ package com.alexguha.masterwork.client;
 import com.alexguha.masterwork.block.MasterworkTableBlock;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
 import com.alexguha.masterwork.network.RecipeView;
+import com.alexguha.masterwork.platform.Vanilla;
 import com.alexguha.masterwork.recipe.GridMatch;
 import com.mojang.blaze3d.vertex.PoseStack;
 // import com.mojang.blaze3d.vertex.VertexConsumer;   // the orbiting lights
 import com.mojang.math.Axis;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 // import net.minecraft.client.Minecraft;   // the orbiting lights
 import net.minecraft.client.renderer.LevelRenderer;
 // import net.minecraft.client.renderer.LightTexture;   // the orbiting lights
-import net.minecraft.client.renderer.MultiBufferSource;
 // import net.minecraft.client.renderer.RenderType;   // the orbiting lights
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 // import net.minecraft.resources.ResourceLocation;   // the orbiting lights
@@ -30,6 +31,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+//? if >=1.21.11 {
+/*import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import org.jetbrains.annotations.Nullable;
+*///?} else {
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+//?}
 // import org.joml.Quaternionf;   // the orbiting lights
 
 /**
@@ -38,7 +51,11 @@ import net.minecraft.world.phys.Vec3;
  * the two over half a second. During a craft each cell empties as its items land on it. (Three lights orbiting the
  * table are written but set aside: the commented code below.)
  */
+//? if >=1.21.11 {
+/*public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTableBlockEntity, MasterworkTableRenderer.State> {
+*///?} else {
 public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTableBlockEntity> {
+//?}
     /** An item a cell wide: a cell is 5 pixels of 16 */
     private static final float SCALE = 0.3F;
     /** How far a ready cell's item floats above the top, and how much it bobs */
@@ -67,6 +84,72 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
     // private static final int TRAIL = 10;
     // private static final float TRAIL_STEP = 0.8F;
 
+    /** One cell's item, where it stands this frame and how far between lying and floating it is */
+    private record Placement(ItemStack item, Vec3 centre, float eased, float floating, float spin, Direction facing,
+                             int seed) {
+        /** How high above the table's base the item's middle is: lying, a flat item just above the top, a block's cube by half its height */
+        float height(boolean block) {
+            return 1 + Mth.lerp(eased, block ? 0.08F : 0.01F, floating);
+        }
+
+        void transform(PoseStack pose, boolean block) {
+            pose.translate(centre.x, height(block), centre.z);
+            pose.mulPose(Axis.YP.rotationDegrees(spin));                             // a slow turn while floating
+            pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));            // lying, its top away from the front
+            pose.mulPose(Axis.XP.rotationDegrees(90 * (1 - eased)));                 // flat on the top, upright floating
+            pose.scale(SCALE, SCALE, SCALE);
+        }
+    }
+
+    //? if >=1.21.11 {
+    /*/^* What a frame draws of a table, worked out from it on the render thread ^/
+    public static final class State extends BlockEntityRenderState {
+        List<Placement> placements = List.of();
+        List<ItemStackRenderState> items = List.of();
+        int light;
+    }
+
+    private final ItemModelResolver itemModels;
+
+    public MasterworkTableRenderer(BlockEntityRendererProvider.Context context) {
+        this.itemModels = context.itemModelResolver();
+    }
+
+    @Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(MasterworkTableBlockEntity table, State state, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
+        BlockEntityRenderer.super.extractRenderState(table, state, partialTick, camera, crumbling);
+        Level level = table.getLevel();
+        state.placements = level == null ? List.of() : place(table, level, level.getGameTime() + partialTick);
+        state.light = level == null ? 0 : LevelRenderer.getLightColor(level, table.getBlockPos().above());
+        List<ItemStackRenderState> items = new ArrayList<>(state.placements.size());
+        for (Placement placement : state.placements) {
+            ItemStackRenderState item = new ItemStackRenderState();
+            itemModels.updateForTopItem(item, placement.item(), ItemDisplayContext.FIXED, level, null, placement.seed());
+            items.add(item);
+        }
+        state.items = items;
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        for (int i = 0; i < state.placements.size(); i++) {
+            ItemStackRenderState item = state.items.get(i);
+            if (item.isEmpty()) {
+                continue;
+            }
+            pose.pushPose();
+            state.placements.get(i).transform(pose, item.usesBlockLight());
+            item.submit(pose, collector, state.light, OverlayTexture.NO_OVERLAY, 0);
+            pose.popPose();
+        }
+    }
+    *///?} else {
     private final ItemRenderer itemRenderer;
 
     public MasterworkTableRenderer(BlockEntityRendererProvider.Context context) {
@@ -82,10 +165,26 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
         }
         float time = level.getGameTime() + partialTick;
         // renderLights(table, time, pose, buffers);   // the orbiting lights, set aside
-        if (table.grid().isEmpty()) {
-            return;
-        }
         int light = LevelRenderer.getLightColor(level, table.getBlockPos().above());
+        for (Placement placement : place(table, level, time)) {
+            boolean block = itemRenderer.getModel(placement.item(), level, null, 0).isGui3d();
+            pose.pushPose();
+            placement.transform(pose, block);
+            itemRenderer.renderStatic(placement.item(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose,
+                buffers, level, placement.seed());
+            pose.popPose();
+        }
+    }
+    //?}
+
+    /**
+     * Each cell's item this frame: where it is, how far it has risen or settled (moved on by the time since the last
+     * frame, kept on the table), and how far it has turned
+     */
+    private static List<Placement> place(MasterworkTableBlockEntity table, Level level, float time) {
+        if (table.grid().isEmpty()) {
+            return List.of();
+        }
         int landed = ClientDrawIns.landedCells(level, table.getBlockPos(), time);
         Optional<RecipeView> recipe = Optional.ofNullable(table.selectedId()).flatMap(ClientRecipes::byId);
         int[] ingredientOfCell = ingredientOfCell(table, recipe);
@@ -96,6 +195,7 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
         float step = elapsed * LIFT_PER_TICK;
         table.setLiftTime(time);
         Direction facing = MasterworkTableBlock.facing(table.getBlockState());
+        List<Placement> placements = new ArrayList<>();
         for (int cell = 0; cell < MasterworkTableBlockEntity.CELLS; cell++) {
             ItemStack ghost = table.grid().getItem(cell);
             if (ghost.isEmpty() || (landed & 1 << cell) != 0) {
@@ -112,22 +212,12 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
                 // settling: the turn unwinds the shortest way, reaching its lying angle as it lands
                 spin[cell] = before > 0 ? Mth.wrapDegrees(spin[cell]) * eased / before : 0;
             }
-            ItemStack shown = shown(ghost, ingredientOfCell[cell], recipe, time);
-            boolean block = itemRenderer.getModel(shown, level, null, 0).isGui3d();
-            // lying, an item rests on the top: a flat one just above it, a block's cube by half its height
-            float resting = block ? 0.08F : 0.01F;
             float floating = FLOAT_HEIGHT + BOB * Mth.sin(time * 0.08F + cell);
-            pose.pushPose();
-            Vec3 centre = MasterworkTableBlock.cellCentre(facing, cell);
-            pose.translate(centre.x, 1 + Mth.lerp(eased, resting, floating), centre.z);
-            pose.mulPose(Axis.YP.rotationDegrees(spin[cell]));                       // a slow turn while floating
-            pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));            // lying, its top away from the front
-            pose.mulPose(Axis.XP.rotationDegrees(90 * (1 - eased)));                 // flat on the top, upright floating
-            pose.scale(SCALE, SCALE, SCALE);
-            itemRenderer.renderStatic(shown, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers,
-                level, (int) table.getBlockPos().asLong() + cell);
-            pose.popPose();
+            placements.add(new Placement(shown(ghost, ingredientOfCell[cell], recipe, time),
+                MasterworkTableBlock.cellCentre(facing, cell), eased, floating, spin[cell], facing,
+                (int) table.getBlockPos().asLong() + cell));
         }
+        return placements;
     }
 
     // /** The lights, each followed by a trail of fading, shrinking copies of itself along its path */
@@ -187,9 +277,9 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
     /** A ghost standing for an ingredient that several items fit (a tag) shows each of them in turn, as in the menu */
     private static ItemStack shown(ItemStack ghost, int ingredient, Optional<RecipeView> recipe, float time) {
         if (ingredient >= 0 && recipe.isPresent()) {
-            ItemStack[] items = recipe.get().ingredients().get(ingredient).ingredient().getItems();
-            if (items.length > 1) {
-                return items[(int) (time / 20) % items.length];
+            List<ItemStack> items = Vanilla.items(recipe.get().ingredients().get(ingredient).ingredient());
+            if (items.size() > 1) {
+                return items.get((int) (time / 20) % items.size());
             }
         }
         return ghost;

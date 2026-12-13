@@ -20,7 +20,7 @@ import net.minecraft.world.InteractionHand;
  * claimed one is open to whom the claim's block-interaction policy allows. Not repeated: the world settings that are
  * not in its API (protection switched off, which this check is then stricter than; no-wilderness worlds, laxer).
  */
-final class FtbChunks implements ClaimCheck {
+public final class FtbChunks implements ClaimCheck {
     @Override
     public boolean mayUse(ServerPlayer player, ServerLevel level, BlockPos pos) {
         FTBChunksAPI.API api = FTBChunksAPI.api();

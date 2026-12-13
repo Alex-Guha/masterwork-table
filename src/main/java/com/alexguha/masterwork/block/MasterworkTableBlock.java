@@ -5,6 +5,7 @@ package com.alexguha.masterwork.block;
 
 import com.alexguha.masterwork.advancement.MasterworkTriggers;
 import com.alexguha.masterwork.menu.MasterworkMenu;
+import com.alexguha.masterwork.platform.Vanilla;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,7 +27,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -52,7 +53,7 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
         box(0, 13, 0, 16, 16, 16));  // slab
 
     /** Where the table's front faces: towards the player who placed it. The grid on its top reads from the front. */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** The top's cells are 5.5 pixels apart, centred between the gold lines of its texture */
     private static final double CELL_STEP = 5.5 / 16;
 
@@ -138,7 +139,7 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
                 MasterworkTriggers.OPENED_TABLE.get().trigger(serverPlayer);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return Vanilla.used(level);
     }
 
     /**
@@ -146,19 +147,21 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
      * carry their owner's id, and not all are the loader's fake players
      */
     public static boolean isRealPlayer(ServerPlayer player) {
-        return player.server.getPlayerList().getPlayer(player.getUUID()) == player;
+        return Vanilla.server(player).getPlayerList().getPlayer(player.getUUID()) == player;
     }
 
     /** The server ticks a table to finish its crafts; the client has nothing to tick */
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state,
                                                                            BlockEntityType<T> type) {
-        if (level.isClientSide || type != MasterworkBlocks.TABLE_ENTITY.get()) {
+        if (level.isClientSide() || type != MasterworkBlocks.TABLE_ENTITY.get()) {
             return null;
         }
         return (tickLevel, pos, tickState, table) -> ((MasterworkTableBlockEntity) table).serverTick();
     }
 
+    //? if <1.21.11 {
+    /** The table's block entity is told it goes (from 1.21.5, the block entity's own preRemoveSideEffects) */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof MasterworkTableBlockEntity table) {
@@ -166,4 +169,5 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
+    //?}
 }

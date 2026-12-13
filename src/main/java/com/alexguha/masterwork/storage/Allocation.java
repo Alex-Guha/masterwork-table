@@ -5,6 +5,7 @@ package com.alexguha.masterwork.storage;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.CountedIngredient;
+import com.alexguha.masterwork.platform.Vanilla;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -147,7 +148,7 @@ public final class Allocation {
                 // only the kinds of the items it lists
                 candidates = new ArrayList<>();
                 Set<Item> listed = Collections.newSetFromMap(new IdentityHashMap<>());
-                for (ItemStack item : ingredient.getItems()) {
+                for (ItemStack item : Vanilla.items(ingredient)) {
                     if (listed.add(item.getItem())) {
                         candidates.addAll(kindsByItem.getOrDefault(item.getItem(), List.of()));
                     }
@@ -202,7 +203,7 @@ public final class Allocation {
             draws.add(new ArrayList<>());
         }
         List<Integer> mostSpecificFirst = IntStream.range(0, ingredients.size()).boxed()
-            .sorted(Comparator.comparingInt(i -> ingredients.get(i).ingredient().getItems().length))
+            .sorted(Comparator.comparingInt(i -> Vanilla.items(ingredients.get(i).ingredient()).size()))
             .toList();
         for (int i : mostSpecificFirst) {
             Stock.Usable usable = stock.usable(ingredients.get(i).ingredient(), i == asIs);

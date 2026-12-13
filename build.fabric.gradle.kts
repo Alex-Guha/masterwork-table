@@ -8,6 +8,45 @@ plugins {
 }
 
 val modId = property("mod_id").toString()
+// This node's property as a list: comma-separated, blanks dropped
+fun nodeList(key: String): List<String> =
+    findProperty(key)?.toString()?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+// Our integrations this node has (compat.<key>), their compile-only jars, and the sources of those it hasn't
+@Suppress("UNCHECKED_CAST")
+val compatSources = rootProject.extra["compatSources"] as Map<String, List<String>>
+val compatKeys = compatSources.keys.filter { findProperty("compat.$it") != null }
+val compatDependencies = compatKeys.flatMap { nodeList("compat.$it") }
+val compatExcluded = compatSources.filterKeys { it !in compatKeys }.values.flatten()
+// Sources and mixin configs of other Minecraft versions (stonecutter.gradle.kts, versionSources): a key is
+// `since:<version>` or `before:<version>`
+fun forThisVersion(key: String): Boolean {
+    val (kind, version) = key.split(":")
+    val atOrAfter = stonecutter.current.parsed >= version
+    return if (kind == "since") atOrAfter else !atOrAfter
+}
+fun forOtherVersions(byVersion: Map<String, List<String>>): List<String> =
+    byVersion.filterKeys { !forThisVersion(it) }.values.flatten()
+@Suppress("UNCHECKED_CAST")
+val versionExcluded = forOtherVersions(rootProject.extra["versionSources"] as Map<String, List<String>>)
+@Suppress("UNCHECKED_CAST")
+val versionMixinConfigs = rootProject.extra["versionMixinConfigs"] as Map<String, List<String>>
+val mixinConfigsExcluded = forOtherVersions(versionMixinConfigs)
+// This node's resource folders that stand in for files of src/<set>/resources (stonecutter.gradle.kts, versionResources)
+@Suppress("UNCHECKED_CAST")
+val versionResourceDirs = (rootProject.extra["versionResources"] as Map<String, String>).filterKeys { forThisVersion(it) }.values.toList()
+/** Puts this node's version resource folders of the source set {@code set} first: their files win (processResources keeps the first) */
+fun SourceSet.versionResourcesFirst(set: String) {
+    val dirs = versionResourceDirs.map { rootProject.file("src/$set/$it") }.filter { it.isDirectory }
+    if (dirs.isNotEmpty()) {
+        resources.setSrcDirs(dirs + resources.srcDirs)
+        // the folders Stonecutter writes stay among them, but the list no longer says which task writes them
+        val generate = if (name == "main") "stonecutterGenerate" else "stonecutterGenerate" + name.replaceFirstChar { it.uppercase() }
+        tasks.named<ProcessResources>(processResourcesTaskName) {
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+            dependsOn(generate)
+        }
+    }
+}
 val node = project.name                                 // e.g. 1.21.1-fabric
 val minecraftVersion = property("minecraft_version").toString()
 // The jar's name: masterwork-fabric-1.21.1-<version>.jar, so a node's jars are told apart by their prefix
@@ -29,15 +68,18 @@ java {
 
 sourceSets.main {
     java {
-        // other loaders' code
+        // other loaders' code, and integrations with mods this node doesn't have
         exclude("com/alexguha/masterwork/neoforge/**")
+        compatExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
+        versionExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
     }
     resources {
         srcDir(rootProject.file("src/generated/resources"))
         exclude("**/*.bbmodel")
         exclude("src/generated/**/.cache")
-        // KubeJS is not on Fabric
+        // KubeJS is not on Fabric; NeoForge's own mixins
         exclude("kubejs.plugins.txt")
+        exclude("masterwork.neoforge.mixins.json")
     }
 }
 
@@ -47,6 +89,7 @@ val gametest: SourceSet = sourceSets.create("gametest") {
     runtimeClasspath += sourceSets.main.get().output
     java {
         exclude("com/alexguha/masterwork/gametest/neoforge/**")
+        versionExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
     }
 }
 configurations.named(gametest.compileClasspathConfigurationName) { extendsFrom(configurations.compileClasspath.get()) }
@@ -98,28 +141,21 @@ dependencies {
     // Fabric API, which every Fabric mod pack has: a required dependency (fabric.mod.json)
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
 
-    // Other mods: modCompileOnly for optional compat, with their Fabric builds. Pin Modrinth version ids.
-    // Claim mods, asked whether a player may use the storage around a table (compat.claims)
-    modCompileOnly("maven.modrinth:open-parties-and-claims:FkGpTyjL")   // Open Parties and Claims fabric-1.21.1-0.34.1
-    modCompileOnly("dev.ftb.mods:ftb-chunks-fabric:2101.1.24") { isTransitive = false }
-    modCompileOnly("dev.ftb.mods:ftb-library-fabric:2101.1.40") { isTransitive = false }   // FTB Chunks' ChunkDimPos
-    // Protection mods that guard storage only on a right-click, asked the same way (compat.claims)
-    modCompileOnly("maven.modrinth:flan:OUFv1zwF")   // Flan 1.21.1-1.12.9-fabric
-    modCompileOnly("maven.modrinth:yawp:RzUa033K")   // YAWP 1.21.1-0.6.3-beta3
-    modCompileOnly("curse.maven:the-twilight-forest-227639:9348759")   // Twilight Forest fabric-1.21.1-4.8.796
-    // Fabric's common protection API, which its claim mods implement (fabric.compat.claims)
-    modCompileOnly("eu.pb4:common-protection-api:1.0.0") { isTransitive = false }
-    // Recipe viewers (compat.jei, compat.emi)
-    modCompileOnly("mezz.jei:jei-1.21.1-fabric-api:19.19.0.219")
-    modCompileOnly("dev.emi:emi-fabric:1.1.24+1.21.1:api")   // EMI 1.1.24
-    // Sable's ships (client.compat): the companion API Sable bundles, MIT; never in our jar
-    compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0")
+    // Other mods: compile-only, from this node's `compat.<key>` properties (stonecutter.gradle.kts, compatSources), their
+    // Fabric builds remapped by Loom; `plain:` marks a jar that is no mod (an API in Mojang's names), `alone:` one whose
+    // own dependencies stay out
+    compatDependencies.forEach {
+        val alone = "alone:" in it
+        val coordinates = it.replace("plain:", "").replace("alone:", "")
+        if ("plain:" in it) compileOnly(coordinates) { isTransitive = !alone } else modCompileOnly(coordinates) { isTransitive = !alone }
+    }
 
     // ./gradlew runGameTestServer -PprotectionMods: the protection mods in the run, to check their calls link. Not YAWP
     // (its Forge Config API Port nests libraries a dev run doesn't load) nor Twilight Forest (a dozen libraries)
     if (providers.gradleProperty("protectionMods").isPresent) {
-        modLocalRuntime("maven.modrinth:flan:OUFv1zwF")
-        modLocalRuntime("eu.pb4:common-protection-api:1.0.0") { isTransitive = false }
+        nodeList("gametest.protection_mods").forEach {
+            modLocalRuntime(it.replace("alone:", "")) { isTransitive = "alone:" !in it }
+        }
     }
 
     // Unit tests (./gradlew test, part of build): plain JUnit on classes that need no running game
@@ -218,5 +254,14 @@ tasks.withType<Jar>().configureEach {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
+    // every error at once: a new node's first compile lists hundreds
+    options.compilerArgs.addAll(listOf("-Xmaxerrs", "2000"))
     options.release = javaVersion
+}
+
+// This project: this node's version resource folders before the shared ones (versionResources), once every source
+// directory is set
+afterEvaluate {
+    sourceSets.main.get().versionResourcesFirst("main")
+    gametest.versionResourcesFirst("gametest")
 }

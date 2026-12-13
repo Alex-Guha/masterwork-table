@@ -13,6 +13,7 @@ import com.alexguha.masterwork.network.PlaceGhost;
 import com.alexguha.masterwork.network.SelectRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.alexguha.masterwork.platform.Vanilla;
 import dev.emi.emi.api.EmiDragDropHandler;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
@@ -55,7 +56,7 @@ public class MasterworkEmiPlugin implements EmiPlugin {
         registry.addWorkstation(CATEGORY, EmiStack.of(MasterworkBlocks.TABLE_ITEM.get()));
         List<RecipeHolder<MasterworkRecipe>> recipes =
             new ArrayList<>(registry.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()));
-        recipes.sort(Comparator.comparing(holder -> holder.id().toString()));
+        recipes.sort(Comparator.comparing(holder -> Vanilla.id(holder).toString()));
         recipes.forEach(holder -> registry.addRecipe(new MasterworkEmiRecipe(holder)));
 
         registry.addRecipeHandler(MasterworkMenus.TABLE.get(), new Select());

@@ -11,7 +11,9 @@ import com.alexguha.masterwork.network.MasterworkNetwork;
 import com.alexguha.masterwork.platform.ClientHooks;
 import com.alexguha.masterwork.platform.Platform;
 import com.alexguha.masterwork.recipe.Exclusivity;
+import com.alexguha.masterwork.recipe.RecipesLoaded;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import net.minecraft.resources.ResourceLocation;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
@@ -27,6 +29,11 @@ public final class MasterworkTable {
     private static ClientHooks clientHooks = ClientHooks.NONE;
 
     private MasterworkTable() {
+    }
+
+    /** {@code masterwork:<path>} */
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
     }
 
     /** The loader's side of the platform layer, for common code that runs after startup */
@@ -55,7 +62,7 @@ public final class MasterworkTable {
         MasterworkBlocks.register(platform);
         MasterworkRecipes.register(platform);
         MasterworkTriggers.register(platform);
-        platform.onRecipesLoaded((recipes, registries) -> Exclusivity.applyEarly(recipes, registries, platform.config().exclusiveMode()));
+        RecipesLoaded.listen((recipes, registries) -> Exclusivity.applyEarly(recipes, registries, platform.config().exclusiveMode()));
         MasterworkMenus.register(platform);
         MasterworkNetwork.register(platform);
         platform.registerCommands(MasterworkCommand::register);

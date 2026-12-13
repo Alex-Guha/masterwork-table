@@ -15,7 +15,7 @@ import xaero.pac.common.server.api.OpenPACServerAPI;
  * Open Parties and Claims: its own check for a right click on the block, with an empty hand (the answer must not
  * change with what the player holds) and its messages off.
  */
-final class OpenPartiesAndClaims implements ClaimCheck {
+public final class OpenPartiesAndClaims implements ClaimCheck {
     @Override
     public boolean mayUse(ServerPlayer player, ServerLevel level, BlockPos pos) {
         return !OpenPACServerAPI.get(level.getServer()).getChunkProtection()

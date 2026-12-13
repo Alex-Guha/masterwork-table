@@ -8,6 +8,7 @@ import com.alexguha.masterwork.client.MasterworkScreen;
 import com.alexguha.masterwork.network.RecipeView;
 import com.alexguha.masterwork.recipe.CountedIngredient;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
+import com.alexguha.masterwork.platform.Vanilla;
 import dev.emi.emi.api.recipe.BasicEmiRecipe;
 import dev.emi.emi.api.render.EmiTexture;
 import dev.emi.emi.api.stack.EmiIngredient;
@@ -39,7 +40,7 @@ final class MasterworkEmiRecipe extends BasicEmiRecipe {
     private final RecipeHolder<MasterworkRecipe> holder;
 
     MasterworkEmiRecipe(RecipeHolder<MasterworkRecipe> holder) {
-        super(MasterworkEmiPlugin.CATEGORY, holder.id(), WIDTH, HEIGHT);
+        super(MasterworkEmiPlugin.CATEGORY, Vanilla.id(holder), WIDTH, HEIGHT);
         this.holder = holder;
         for (CountedIngredient ingredient : holder.value().ingredients()) {
             inputs.add(EmiIngredient.of(ingredient.ingredient(), ingredient.count()));
@@ -80,11 +81,11 @@ final class MasterworkEmiRecipe extends BasicEmiRecipe {
                 recipe.xpCost());
             widgets.addText(cost, WIDTH - Minecraft.getInstance().font.width(cost), STATUS_Y, 0x80FF20, true);
         }
-        RecipeView view = ClientRecipes.byId(holder.id()).orElse(null);
+        RecipeView view = ClientRecipes.byId(Vanilla.id(holder)).orElse(null);
         if (view != null && !view.requirements().isEmpty()) {
             // locked or not as the server last told, which changes while EMI is open: drawn each frame
             widgets.addDrawable(0, STATUS_Y, 60, 9, (graphics, mouseX, mouseY, delta) -> {
-                boolean locked = ClientRecipes.locked(holder.id());
+                boolean locked = ClientRecipes.locked(Vanilla.id(holder));
                 graphics.drawString(Minecraft.getInstance().font, Component.translatable(
                     locked ? "masterwork.jei.locked" : "masterwork.jei.unlocked")
                     .withStyle(locked ? ChatFormatting.RED : ChatFormatting.DARK_GREEN), 0, 0, 0xFFFFFF, false);

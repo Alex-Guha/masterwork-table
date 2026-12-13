@@ -20,9 +20,9 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
-import net.minecraft.world.level.GameType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.block.Blocks;
-//? if neoforge {
+//? if neoforge && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /** Recipe requirements: each kind read from JSON and tested against a mock player, before and after it is met. */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
-//? if neoforge {
+//? if neoforge && <1.21.11 {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
 //?}
@@ -126,20 +126,21 @@ public final class RequirementTests {
     @GameTest(template = EMPTY)
     public static void predicate(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        // the object form, and the list of loot conditions an advancement trigger also takes
+        // the object form, and the list of loot conditions an advancement trigger also takes. Sneaking, not a game mode:
+        // the mock player of 1.21.5 and later is always in creative
         Requirement object = requirement(helper, """
-            {"type": "predicate", "description": "Be in creative mode",
-             "predicate": {"type_specific": {"type": "minecraft:player", "gamemode": ["creative"]}}}""");
+            {"type": "predicate", "description": "Be sneaking",
+             "predicate": {"flags": {"is_sneaking": true}}}""");
         Requirement conditions = requirement(helper, """
             {"type": "predicate", "predicate": [{"condition": "minecraft:entity_properties", "entity": "this",
-              "predicate": {"type_specific": {"type": "minecraft:player", "gamemode": ["creative"]}}}]}""");
-        player.setGameMode(GameType.SURVIVAL);
-        check(helper, object, player, false, "in survival (object form)");
-        check(helper, conditions, player, false, "in survival (condition list)");
-        player.setGameMode(GameType.CREATIVE);
-        check(helper, object, player, true, "in creative (object form)");
-        check(helper, conditions, player, true, "in creative (condition list)");
-        helper.assertTrue(object.describe(helper.getLevel().getServer()).getString().equals("Be in creative mode"),
+              "predicate": {"flags": {"is_sneaking": true}}}]}""");
+        player.setPose(Pose.STANDING);
+        check(helper, object, player, false, "standing (object form)");
+        check(helper, conditions, player, false, "standing (condition list)");
+        player.setPose(Pose.CROUCHING);   // what sneaking is, to a predicate
+        check(helper, object, player, true, "sneaking (object form)");
+        check(helper, conditions, player, true, "sneaking (condition list)");
+        helper.assertTrue(object.describe(helper.getLevel().getServer()).getString().equals("Be sneaking"),
             "a predicate should be shown as its description");
         helper.succeed();
     }

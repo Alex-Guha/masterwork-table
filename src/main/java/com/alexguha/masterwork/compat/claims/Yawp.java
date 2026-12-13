@@ -4,7 +4,11 @@
 package com.alexguha.masterwork.compat.claims;
 
 import de.z0rdak.yawp.api.FlagEvaluator;
+//? if >=1.21.11 {
+/*import de.z0rdak.yawp.api.events.region.FlagCheckEvent;
+*///?} else {
 import de.z0rdak.yawp.api.events.flag.FlagCheckRequest;
+//?}
 import de.z0rdak.yawp.core.flag.FlagState;
 import de.z0rdak.yawp.core.flag.RegionFlag;
 import net.minecraft.core.BlockPos;
@@ -24,6 +28,11 @@ public final class Yawp implements ClaimCheck {
     }
 
     private static boolean denied(ServerPlayer player, ServerLevel level, BlockPos pos, RegionFlag flag) {
+        // YAWP's 1.21.11 build (0.6.2) names the request as its earlier versions did
+        //? if >=1.21.11 {
+        /*return FlagEvaluator.evaluate(new FlagCheckEvent(pos, flag, level.dimension(), player)).getFlagState() == FlagState.DENIED;
+        *///?} else {
         return FlagEvaluator.evaluate(new FlagCheckRequest(pos, flag, level.dimension(), player)).getFlagState() == FlagState.DENIED;
+        //?}
     }
 }

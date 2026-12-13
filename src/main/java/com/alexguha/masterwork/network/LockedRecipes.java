@@ -5,6 +5,7 @@ package com.alexguha.masterwork.network;
 
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
+import com.alexguha.masterwork.platform.Vanilla;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +37,9 @@ public record LockedRecipes(List<ResourceLocation> locked) implements CustomPack
 
     /** The recipes {@code player} can't craft yet, in id order */
     public static List<ResourceLocation> of(ServerPlayer player) {
-        return player.server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
+        return Vanilla.masterworkRecipes(Vanilla.server(player)).stream()
             .filter(holder -> !holder.value().requirementsMet(player))
-            .map(RecipeHolder::id)
+            .map(Vanilla::id)
             .sorted(Comparator.comparing(ResourceLocation::toString))
             .toList();
     }
@@ -55,7 +56,7 @@ public record LockedRecipes(List<ResourceLocation> locked) implements CustomPack
         if (server.getTickCount() % CHECK_EVERY != 0) {
             return;
         }
-        boolean anyRequirements = server.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream()
+        boolean anyRequirements = Vanilla.masterworkRecipes(server).stream()
             .anyMatch(holder -> !holder.value().requirements().isEmpty());
         if (!anyRequirements) {
             return;

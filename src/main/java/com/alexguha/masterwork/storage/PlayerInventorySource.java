@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.storage;
 
+import com.alexguha.masterwork.platform.Vanilla;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -12,12 +13,12 @@ import org.jetbrains.annotations.Nullable;
 public record PlayerInventorySource(Inventory inventory) implements ItemSource {
     @Override
     public int slots() {
-        return inventory.items.size();
+        return Vanilla.mainItems(inventory).size();
     }
 
     @Override
     public ItemStack peek(int slot) {
-        return inventory.items.get(slot);
+        return Vanilla.mainItems(inventory).get(slot);
     }
 
     @Override
@@ -27,7 +28,7 @@ public record PlayerInventorySource(Inventory inventory) implements ItemSource {
 
     @Override
     public ItemStack putBack(int slot, ItemStack stack) {
-        ItemStack inSlot = inventory.items.get(slot);
+        ItemStack inSlot = Vanilla.mainItems(inventory).get(slot);
         if (inSlot.isEmpty()) {
             int fits = Math.min(stack.getCount(), stack.getMaxStackSize());
             inventory.setItem(slot, stack.copyWithCount(fits));

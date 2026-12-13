@@ -3,7 +3,7 @@
  */
 package com.alexguha.masterwork.gametest.fabric;
 
-import com.alexguha.masterwork.fabric.MasterworkFabric;
+import com.alexguha.masterwork.recipe.RecipesLoaded;
 import com.alexguha.masterwork.gametest.RecipeWatchers;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
@@ -15,14 +15,14 @@ import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
  * The GameTest mod's own entry point on Fabric (test scaffolding): {@link RecipeWatchers}' hooks. The manager of the
- * load under way comes from our own recipes-loaded call (registered after the mod's, so it runs after exclusivity's
- * early pass); a mod reload listener runs after vanilla's, and the tags-loaded event after tags are bound.
+ * load under way comes from our recipes-loaded hook; a mod reload listener runs after vanilla's, and the tags-loaded
+ * event after tags are bound.
  */
 public final class FabricTestHooks implements ModInitializer {
     @Override
     public void onInitialize() {
-        // the platform itself: this entry point may run before the mod's own (RecipeWatchers reads the manager later)
-        MasterworkFabric.platform().onRecipesLoaded((recipes, registries) -> RecipeWatchers.loading(() -> recipes));
+        // RecipeWatchers reads the manager later, in the listeners below
+        RecipesLoaded.listen((recipes, registries) -> RecipeWatchers.loading(() -> recipes));
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override
             public ResourceLocation getFabricId() {

@@ -2,6 +2,7 @@
  * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
  */
 package com.alexguha.masterwork.recipe;
+import com.alexguha.masterwork.platform.Vanilla;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
@@ -19,7 +20,7 @@ import net.minecraft.world.item.crafting.Ingredient;
  */
 public record CountedIngredient(Ingredient ingredient, int count) {
     public static final Codec<CountedIngredient> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-        Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(CountedIngredient::ingredient),
+        Vanilla.NON_EMPTY_INGREDIENT.fieldOf("ingredient").forGetter(CountedIngredient::ingredient),
         ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(CountedIngredient::count)
     ).apply(instance, CountedIngredient::new));
 
@@ -30,6 +31,6 @@ public record CountedIngredient(Ingredient ingredient, int count) {
 
     /** The ingredient as a recipe writes it, e.g. {@code {"tag": "c:gems/diamond"}}: to compare and to show it */
     public JsonElement ingredientJson() {
-        return Ingredient.CODEC_NONEMPTY.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow();
+        return Vanilla.NON_EMPTY_INGREDIENT.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow();
     }
 }

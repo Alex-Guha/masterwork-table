@@ -13,10 +13,9 @@
   "mixins": [
     "BaseContainerBlockEntityAccessor",
     "RecipeManagerAccessor",
+    "RecipeManagerMixin",
     "ReloadableServerResourcesMixin"
   ],
-  "client": [
-  ],
-  "server": [
-  ]
+  "client": [],
+  "server": []
 }

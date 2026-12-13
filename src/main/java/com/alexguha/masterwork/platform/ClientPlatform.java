@@ -4,7 +4,15 @@
 package com.alexguha.masterwork.platform;
 
 import com.alexguha.masterwork.client.BlockParticles;
+import com.alexguha.masterwork.client.compat.Ships;
 import java.util.function.Supplier;
+//? if >=1.21.11 {
+/*import java.util.function.Function;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleGroup;
+import net.minecraft.client.particle.ParticleRenderType;
+*///?}
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -23,9 +31,19 @@ public interface ClientPlatform {
         Supplier<MenuType<M>> type, MenuScreens.ScreenConstructor<M, S> screen);
 
     /** Draws block entities of {@code type} with the renderer {@code provider} makes, once the type is registered */
+    //? if >=1.21.11 {
+    /*<T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
+        Supplier<BlockEntityType<T>> type, BlockEntityRendererProvider<T, S> provider);
+    *///?} else {
     <T extends BlockEntity> void registerBlockEntityRenderer(Supplier<BlockEntityType<T>> type,
                                                              BlockEntityRendererProvider<T> provider);
+    //?}
 
+    //? if >=1.21.11 {
+    /*/^* Particles of {@code type} are drawn by the group {@code factory} makes (1.21.9: the engine draws per group) ^/
+    void registerParticleGroup(ParticleRenderType type, Function<ParticleEngine, ParticleGroup<?>> factory);
+
+    *///?}
     /** Breaking {@code block} spawns a full block's particles, whatever its shape ({@link BlockParticles}) */
     void destroyParticlesAsFullBlock(Supplier<? extends Block> block);
 
@@ -34,6 +52,6 @@ public interface ClientPlatform {
      * sit far from where players see them
      */
     default Vec3 seenAt(Vec3 pos, float partialTick) {
-        return pos;
+        return Ships.seenAt(pos, partialTick);
     }
 }

@@ -6,6 +6,26 @@ stonecutter parameters {
     val loader = current.project.substringAfter('-')
     // `//? if neoforge {` ... `//?}` and `//? if fabric {` ... `//?}`
     constants { match(loader, "neoforge", "fabric") }
+    // NeoForge's GameTests from 1.21.5: vanilla's @GameTest is gone, ours stands in (gametest.MasterworkGameTest)
+    replacements {
+        string(current.parsed >= "1.21.11" && loader == "neoforge") {
+            replace("import net.minecraft.gametest.framework.GameTest;", "import com.alexguha.masterwork.gametest.MasterworkGameTest;")
+            replace("@GameTest(", "@MasterworkGameTest(")
+        }
+    }
+    // Classes and packages Mojang renamed: the source keeps the 1.21.1 names. A replacement also runs backwards on
+    // older nodes, so each must be a name no other text contains
+    replacements {
+        string(current.parsed >= "1.21.11") {
+            replace("ResourceLocation", "Identifier")
+            replace("net.minecraft.advancements.critereon.", "net.minecraft.advancements.criterion.")
+            replace("net.minecraft.client.ParticleStatus", "net.minecraft.server.level.ParticleStatus")
+            replace("import net.minecraft.Util;", "import net.minecraft.util.Util;")
+            // NeoForge's transfer API (1.21.9): the item capability and the stack-aware crafting remainder
+            replace("Capabilities.ItemHandler.BLOCK", "Capabilities.Item.BLOCK")
+            replace("getCraftingRemainingItem()", "getCraftingRemainder()")
+        }
+    }
 }
 
 // The version only moves at a release (mod_version, tagged v<mod_version>). A build of a later commit gets
@@ -63,6 +83,45 @@ val builtVersion = buildVersion()
 version = builtVersion
 extra["builtVersion"] = builtVersion
 extra["builtFromTree"] = sourceTree()
+
+// Our integrations with other mods, by key: the sources (under src/main/java/com/alexguha/masterwork/) that need that mod
+// to compile. A node names the integrations it has in its gradle.properties, `compat.<key>=<coordinates>[,...]`, the mod's
+// compile-only jars for that node (`file:<path>` for a jar in the checkout); a node without a key leaves its sources
+// out. The code reaches them only when the mod is loaded, by class name (compat.claims.Claims, client.compat.Ships).
+extra["compatSources"] = mapOf(
+    "jei" to listOf("compat/jei/**"),
+    "emi" to listOf("compat/emi/**"),
+    "kubejs" to listOf("neoforge/compat/kubejs/**"),
+    "opac" to listOf("compat/claims/OpenPartiesAndClaims.java"),
+    "ftbchunks" to listOf("compat/claims/FtbChunks.java"),
+    "flan" to listOf("compat/claims/Flan.java"),
+    "yawp" to listOf("compat/claims/Yawp.java"),
+    "twilightforest" to listOf("compat/claims/TwilightForest.java"),
+    "mffs" to listOf("neoforge/compat/claims/Mffs.java"),
+    "structures_tweaker" to listOf("neoforge/compat/claims/StructuresTweaker.java"),
+    "cpa" to listOf("fabric/compat/claims/CommonProtectionCheck.java"),
+    "sable" to listOf("client/compat/SableShips.java"),
+)
+
+// Sources that exist only from (`since:<version>`) or only before (`before:<version>`) a Minecraft version, under
+// src/main/java/com/alexguha/masterwork/: whole files whose subject changed too much for a Stonecutter comment
+extra["versionSources"] = mapOf(
+    // NeoForge's transfer API (1.21.9), particles drawn by groups that submit render states (1.21.9), and GameTests
+    // registered as functions and instances (1.21.5)
+    "since:1.21.11" to listOf("neoforge/ResourceHandlerSource.java", "neoforge/mixin/**", "client/DrawInParticleGroup.java",
+        "gametest/neoforge/GameTestRegistrar.java"),
+    // NeoForge's item handlers; the profile cache our claim GameTests gave vanilla's GameTest server
+    "before:1.21.11" to listOf("neoforge/ItemHandlerSource.java", "gametest/neoforge/GameTestServerProfiles.java"),
+)
+// Resource folders read before src/<set>/resources from a Minecraft version on (`since:<version>`): a file there stands
+// in for the one of the same path, for data in vanilla's formats that changed (1.21.2: ingredients, item components)
+extra["versionResources"] = mapOf(
+    "since:1.21.11" to "resources-1.21.2",
+)
+// Mixin configs a node has only from or before a Minecraft version, under src/main/resources
+extra["versionMixinConfigs"] = mapOf(
+    "since:1.21.11" to listOf("masterwork.neoforge.mixins.json"),
+)
 
 // The version this build gave the jars, for the scripts that look for them (every node's jar task runs it)
 tasks.register("writeBuildVersion") {
