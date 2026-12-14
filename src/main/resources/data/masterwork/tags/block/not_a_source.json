@@ -2529,6 +2529,418 @@
     {
       "id": "create_enchantment_industry:grindstone_drain",
       "required": false
+    },
+    {
+      "id": "farmingforblockheads:shipping_bin",
+      "required": false
+    },
+    {
+      "id": "techreborn:nuclear_reactor",
+      "required": false
+    },
+    {
+      "id": "betterend:end_stone_smelter",
+      "required": false
+    },
+    {
+      "id": "betterend:azure_jadestone_furnace",
+      "required": false
+    },
+    {
+      "id": "betterend:end_stone_furnace",
+      "required": false
+    },
+    {
+      "id": "betterend:flavolite_furnace",
+      "required": false
+    },
+    {
+      "id": "betterend:sandy_jadestone_furnace",
+      "required": false
+    },
+    {
+      "id": "betterend:sulphuric_rock_furnace",
+      "required": false
+    },
+    {
+      "id": "betterend:umbralith_furnace",
+      "required": false
+    },
+    {
+      "id": "betterend:violecite_furnace",
+      "required": false
+    },
+    {
+      "id": "betterend:virid_jadestone_furnace",
+      "required": false
+    },
+    {
+      "id": "betterend:andesite_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:azure_jadestone_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:diorite_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:flavolite_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:granite_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:purple_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:quartz_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:sandy_jadestone_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:smaragdant_crystal_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:sulphuric_rock_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:umbralith_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:violecite_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:virid_jadestone_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:infusion_pedestal",
+      "required": false
+    },
+    {
+      "id": "betterend:eternal_pedestal",
+      "required": false
+    },
+    {
+      "id": "betternether:basalt_furnace",
+      "required": false
+    },
+    {
+      "id": "betternether:blackstone_furnace",
+      "required": false
+    },
+    {
+      "id": "betternether:netherrack_furnace",
+      "required": false
+    },
+    {
+      "id": "betternether:cincinnasite_forge",
+      "required": false
+    },
+    {
+      "id": "betternether:nether_brewing_stand",
+      "required": false
+    },
+    {
+      "id": "computercraft:turtle_normal",
+      "required": false
+    },
+    {
+      "id": "computercraft:turtle_advanced",
+      "required": false
+    },
+    {
+      "id": "computercraft:printer",
+      "required": false
+    },
+    {
+      "id": "computercraft:disk_drive",
+      "required": false
+    },
+    {
+      "id": "fastitemframes:item_frame",
+      "required": false
+    },
+    {
+      "id": "fastitemframes:glow_item_frame",
+      "required": false
+    },
+    {
+      "id": "#c:player_workstations/crafting_tables",
+      "required": false
+    },
+    {
+      "id": "#c:player_workstations/furnaces",
+      "required": false
+    },
+    {
+      "id": "villagersplus:alchemist_table",
+      "required": false
+    },
+    {
+      "id": "avaritia:sculk_crafting_table",
+      "required": false
+    },
+    {
+      "id": "avaritia:nether_crafting_table",
+      "required": false
+    },
+    {
+      "id": "avaritia:end_crafting_table",
+      "required": false
+    },
+    {
+      "id": "avaritia:extreme_crafting_table",
+      "required": false
+    },
+    {
+      "id": "culturaldelights:vat",
+      "required": false
+    },
+    {
+      "id": "alloyed:forge",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:stone_oven",
+      "required": false
+    },
+    {
+      "id": "ae2:me_chest",
+      "required": false
+    },
+    {
+      "id": "moderndynamics:machine_extender",
+      "required": false
+    },
+    {
+      "id": "theurgy:logistics_capability_proxy",
+      "required": false
+    },
+    {
+      "id": "theurgy:calcination_oven",
+      "required": false
+    },
+    {
+      "id": "theurgy:distiller",
+      "required": false
+    },
+    {
+      "id": "theurgy:liquefaction_cauldron",
+      "required": false
+    },
+    {
+      "id": "theurgy:fermentation_vat",
+      "required": false
+    },
+    {
+      "id": "theurgy:digestion_vat",
+      "required": false
+    },
+    {
+      "id": "theurgy:incubator_mercury_vessel",
+      "required": false
+    },
+    {
+      "id": "theurgy:incubator_salt_vessel",
+      "required": false
+    },
+    {
+      "id": "theurgy:incubator_sulfur_vessel",
+      "required": false
+    },
+    {
+      "id": "theurgy:reformation_source_pedestal",
+      "required": false
+    },
+    {
+      "id": "theurgy:reformation_target_pedestal",
+      "required": false
+    },
+    {
+      "id": "theurgy:pyromantic_brazier",
+      "required": false
+    },
+    {
+      "id": "theurgy:mercury_catalyst",
+      "required": false
+    },
+    {
+      "id": "theurgy:sal_ammoniac_accumulator",
+      "required": false
+    },
+    {
+      "id": "evilcraft:blood_infuser",
+      "required": false
+    },
+    {
+      "id": "evilcraft:blood_chest",
+      "required": false
+    },
+    {
+      "id": "evilcraft:spirit_furnace",
+      "required": false
+    },
+    {
+      "id": "evilcraft:spirit_reanimator",
+      "required": false
+    },
+    {
+      "id": "evilcraft:environmental_accumulator",
+      "required": false
+    },
+    {
+      "id": "evilcraft:sanguinary_environmental_accumulator",
+      "required": false
+    },
+    {
+      "id": "evilcraft:display_stand",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/white_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/orange_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/magenta_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/light_blue_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/yellow_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/lime_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/pink_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/gray_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/light_gray_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/cyan_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/purple_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/blue_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/brown_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/green_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/red_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/black_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/white_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/orange_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/magenta_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/light_blue_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/yellow_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/lime_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/pink_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/gray_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/light_gray_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/cyan_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/purple_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/blue_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/brown_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/green_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/red_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:pedestals/passive/black_passive_pedestal",
+      "required": false
+    },
+    {
+      "id": "reliquary:apothecary_mortar",
+      "required": false
     }
   ]
 }

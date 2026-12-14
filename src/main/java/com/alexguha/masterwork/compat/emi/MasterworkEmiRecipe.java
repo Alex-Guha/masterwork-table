@@ -45,7 +45,7 @@ final class MasterworkEmiRecipe extends BasicEmiRecipe {
         for (CountedIngredient ingredient : holder.value().ingredients()) {
             inputs.add(EmiIngredient.of(ingredient.ingredient(), ingredient.count()));
         }
-        outputs.add(EmiStack.of(holder.value().result()));
+        outputs.add(EmiStack.of(holder.value().resultStack()));
     }
 
     @Override

@@ -10,7 +10,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -97,6 +101,33 @@ public final class TestVersions {
         /*return Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(tag));
         *///?} else {
         return Ingredient.of(tag);
+        //?}
+    }
+
+    /** What a crafting recipe makes of this grid */
+    public static ItemStack assemble(Recipe<CraftingInput> recipe, CraftingInput grid, GameTestHelper helper) {
+        //? if >=26.1 {
+        /*return recipe.assemble(grid);
+        *///?} else {
+        return recipe.assemble(grid, helper.getLevel().registryAccess());
+        //?}
+    }
+
+    /** A crossbow's load of one item */
+    public static ChargedProjectiles chargedWith(Item item) {
+        //? if >=26.1 {
+        /*return ChargedProjectiles.of(new net.minecraft.world.item.ItemStackTemplate(item));
+        *///?} else {
+        return ChargedProjectiles.of(new ItemStack(item));
+        //?}
+    }
+
+    /** The registries recipes are read with: from 26.1 recipes are a registry's, among the server's reloadable ones */
+    public static HolderLookup.Provider recipeRegistries(GameTestHelper helper) {
+        //? if >=26.1 {
+        /*return helper.getLevel().getServer().reloadableRegistries().lookup();
+        *///?} else {
+        return helper.getLevel().registryAccess();
         //?}
     }
 }

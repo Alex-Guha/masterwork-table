@@ -302,7 +302,7 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
     /** Tells each player within {@link #GRID_STATE_RANGE} which cells they have enough for, when that changed */
     private void sendGridStates() {
         List<ServerPlayer> near = ((ServerLevel) level).players().stream()
-            .filter(player -> player.distanceToSqr(worldPosition.getCenter()) < GRID_STATE_RANGE * GRID_STATE_RANGE)
+            .filter(player -> player.distanceToSqr(Vec3.atCenterOf(worldPosition)) < GRID_STATE_RANGE * GRID_STATE_RANGE)
             .toList();
         // a player who left is told again when they come back: their client may have dropped the table meanwhile
         readySent.keySet().retainAll(near.stream().map(ServerPlayer::getUUID).toList());
@@ -428,7 +428,7 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
         if (removed) {
             Extraction.drop(serverLevel, worldPosition, rest);
         } else if (crafter != null) {
-            crafter.drop(rest, false);
+            Vanilla.drop(crafter, rest);
         } else {
             owed.add(new Owed(craft.crafter(), rest, 0));
         }
@@ -450,7 +450,7 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
             }
             ItemStack rest = Extraction.giveBack(null, 0, one.stack(), player);
             if (!rest.isEmpty()) {
-                player.drop(rest, false);
+                Vanilla.drop(player, rest);
             }
         }
         changed();

@@ -79,6 +79,7 @@ sourceSets.main {
         // Resources made by the data generators
         srcDir(rootProject.file("src/generated/resources"))
         exclude("**/*.bbmodel")
+        exclude("README.md")   // the version resource folders' notes (versionResources)
         exclude("src/generated/**/.cache")
         // other loaders' mixins, and other Minecraft versions'
         exclude("masterwork.fabric.mixins.json")

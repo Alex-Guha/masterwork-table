@@ -89,24 +89,30 @@ public final class ExclusivityTests {
     @GameTest(template = Templates.EMPTY)
     public void recipesOthersHideAreKept(GameTestHelper helper) {
         ResourceLocation hidden = ResourceLocation.withDefaultNamespace("bread");
-        RecipeManager filtered = new RecipeManager(helper.getLevel().registryAccess()) {
+        RecipeManager filtered = new RecipeManager(TestVersions.recipeRegistries(helper)) {
             @Override
             public Collection<RecipeHolder<?>> getRecipes() {
                 return super.getRecipes().stream().filter(recipe -> !Vanilla.id(recipe).equals(hidden)).toList();
             }
         };
-        List<RecipeHolder<?>> recipes = new ArrayList<>(helper.getLevel().getServer().getRecipeManager().getRecipes());
+        //? if >=26.1 {
+        /*// recipes are a registry's elements from 26.1: a manager made of them holds vanilla's sword recipe, which only the
+        // server's manager lost
+        ResourceLocation sword = ResourceLocation.withDefaultNamespace("diamond_sword");
+        *///?} else if >=1.21.11 {
+        /*List<RecipeHolder<?>> recipes = new ArrayList<>(helper.getLevel().getServer().getRecipeManager().getRecipes());
         ResourceLocation sword = ResourceLocation.fromNamespaceAndPath("masterwork_test", "another_sword");
-        //? if >=1.21.11 {
-        /*recipes.add(Vanilla.holder(sword, new ShapelessRecipe("", CraftingBookCategory.EQUIPMENT,
+        recipes.add(Vanilla.holder(sword, new ShapelessRecipe("", CraftingBookCategory.EQUIPMENT,
             new ItemStack(Items.DIAMOND_SWORD), List.of(Ingredient.of(Items.STICK)))));
         ((RecipeManagerAccessor) filtered).masterwork$setRecipes(RecipeMap.create(recipes));
         *///?} else {
+        List<RecipeHolder<?>> recipes = new ArrayList<>(helper.getLevel().getServer().getRecipeManager().getRecipes());
+        ResourceLocation sword = ResourceLocation.fromNamespaceAndPath("masterwork_test", "another_sword");
         recipes.add(new RecipeHolder<>(sword, new ShapelessRecipe("", CraftingBookCategory.EQUIPMENT,
             new ItemStack(Items.DIAMOND_SWORD), NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.STICK)))));
         filtered.replaceRecipes(recipes);
         //?}
-        Exclusivity.removeFrom(filtered, helper.getLevel().registryAccess(), ExclusiveMode.PER_RECIPE);
+        Exclusivity.removeFrom(filtered, TestVersions.recipeRegistries(helper), ExclusiveMode.PER_RECIPE);
         helper.assertTrue(Vanilla.recipe(filtered, sword).isEmpty(), "the other diamond sword recipe removed");
         helper.assertTrue(Vanilla.recipe(filtered, hidden).isPresent(), "the hidden bread recipe kept");
         helper.succeed();
@@ -132,7 +138,7 @@ public final class ExclusivityTests {
             ItemStack.EMPTY, new ItemStack(Items.QUARTZ_PILLAR), ItemStack.EMPTY,
             slab, new ItemStack(Items.OBSIDIAN), slab));
         ItemStack made = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
-            .map(recipe -> recipe.value().assemble(grid, helper.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+            .map(recipe -> TestVersions.assemble(recipe.value(), grid, helper)).orElse(ItemStack.EMPTY);
         helper.assertTrue(made.is(MasterworkBlocks.TABLE_ITEM.get()),
             "the crafting table makes the Masterwork Table: quartz slabs at the corners, an amethyst shard, a quartz pillar"
                 + " and obsidian down the middle; got " + made);

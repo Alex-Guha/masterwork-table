@@ -14,8 +14,12 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapLike;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.Optional;
@@ -27,7 +31,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -42,6 +48,14 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 /*import com.alexguha.masterwork.mixin.RecipeManagerAccessor;
 import java.util.Set;
 *///?}
+//? if >=26.1 {
+/*import net.minecraft.core.Holder;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+*///?} else {
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
+import net.minecraft.advancements.critereon.EntityPredicate;
+//?}
 //? if fabric && >=1.21.11 {
 /*import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 *///?}
@@ -104,6 +118,85 @@ public final class Vanilla {
         }
         //?}
         return input;
+    }
+
+    /**
+     * A predicate on the player (the {@code predicate} requirement), read in either form vanilla has written: before
+     * 26.1 an entity predicate's object, or a list of loot conditions keyed {@code "condition"}; from 26.1 one loot
+     * condition keyed {@code "type"}, or a predicate file's id. The other form is turned into this version's before
+     * vanilla's codec reads it, so a Masterwork recipe loads on every version whichever it was written for; written in
+     * this version's.
+     */
+    //? if >=26.1 {
+    /*public static final Codec<Holder<LootItemCondition>> PLAYER_PREDICATE = Codec.of(LootItemCondition.CODEC, new Decoder<>() {
+        @Override
+        public <T> DataResult<Pair<Holder<LootItemCondition>, T>> decode(DynamicOps<T> ops, T input) {
+            return LootItemCondition.CODEC.decode(ops, predicateForThisVersion(ops, input));
+        }
+    });
+    private static final String CONDITION_TYPE = "type";
+    private static final String OTHER_CONDITION_TYPE = "condition";
+    *///?} else {
+    public static final Codec<ContextAwarePredicate> PLAYER_PREDICATE = Codec.of(EntityPredicate.ADVANCEMENT_CODEC, new Decoder<>() {
+        @Override
+        public <T> DataResult<Pair<ContextAwarePredicate, T>> decode(DynamicOps<T> ops, T input) {
+            return EntityPredicate.ADVANCEMENT_CODEC.decode(ops, predicateForThisVersion(ops, input));
+        }
+    });
+    private static final String CONDITION_TYPE = "condition";
+    private static final String OTHER_CONDITION_TYPE = "type";
+    //?}
+
+    private static <T> T predicateForThisVersion(DynamicOps<T> ops, T input) {
+        Optional<MapLike<T>> map = ops.getMap(input).result();
+        Optional<Stream<T>> list = map.isPresent() ? Optional.empty() : ops.getStream(input).result();
+        //? if >=26.1 {
+        /*// a list of conditions is all of them; an object that is no condition is an entity predicate on the player
+        if (list.isPresent()) {
+            return ops.createMap(Map.of(ops.createString("type"), ops.createString("minecraft:all_of"),
+                ops.createString("terms"), ops.createList(list.get().map(term -> conditionForThisVersion(ops, term)))));
+        }
+        if (map.isPresent() && !isCondition(ops, map.get())) {
+            return ops.createMap(Map.of(ops.createString("type"), ops.createString("minecraft:entity_properties"),
+                ops.createString("entity"), ops.createString("this"), ops.createString("predicate"), input));
+        }
+        *///?} else {
+        // one condition is a list of it
+        if (map.isPresent() && isCondition(ops, map.get())) {
+            return ops.createList(Stream.of(conditionForThisVersion(ops, input)));
+        }
+        //?}
+        return conditionForThisVersion(ops, input);
+    }
+
+    /** Whether an object is a loot condition, in either form: what it names as its type is a loot condition type */
+    private static <T> boolean isCondition(DynamicOps<T> ops, MapLike<T> map) {
+        for (String key : List.of(CONDITION_TYPE, OTHER_CONDITION_TYPE)) {
+            T type = map.get(key);
+            ResourceLocation id = type == null ? null
+                : ops.getStringValue(type).result().map(ResourceLocation::tryParse).orElse(null);
+            if (id != null && BuiltInRegistries.LOOT_CONDITION_TYPE.containsKey(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The loot conditions in {@code input}, at any depth, with their type under this version's key */
+    private static <T> T conditionForThisVersion(DynamicOps<T> ops, T input) {
+        Optional<MapLike<T>> map = ops.getMap(input).result();
+        if (map.isEmpty()) {
+            Optional<Stream<T>> list = ops.getStream(input).result();
+            return list.isPresent() ? ops.createList(list.get().map(element -> conditionForThisVersion(ops, element))) : input;
+        }
+        boolean condition = isCondition(ops, map.get()) && map.get().get(CONDITION_TYPE) == null;
+        Map<T, T> converted = new LinkedHashMap<>();
+        map.get().entries().forEach(entry -> {
+            boolean typeKey = condition && ops.getStringValue(entry.getFirst()).result().orElse("").equals(OTHER_CONDITION_TYPE);
+            converted.put(typeKey ? ops.createString(CONDITION_TYPE) : entry.getFirst(),
+                conditionForThisVersion(ops, entry.getSecond()));
+        });
+        return ops.createMap(converted);
     }
 
     private Vanilla() {
@@ -210,6 +303,24 @@ public final class Vanilla {
         /*CriteriaTriggers.RECIPE_CRAFTED.trigger(player, ResourceKey.create(Registries.RECIPE, recipe), ingredients);
         *///?} else {
         CriteriaTriggers.RECIPE_CRAFTED.trigger(player, recipe, ingredients);
+        //?}
+    }
+
+    /** Drops a stack at the player's feet, as a crafting grid does with what a full inventory can't take */
+    public static void drop(ServerPlayer player, ItemStack stack) {
+        //? if >=26.1 {
+        /*player.drop(stack, false, Prediction.SERVER_ONLY);
+        *///?} else {
+        player.drop(stack, false);
+        //?}
+    }
+
+    /** A message over the player's hotbar */
+    public static void actionBar(Player player, Component message) {
+        //? if >=26.1 {
+        /*player.sendOverlayMessage(message);
+        *///?} else {
+        player.displayClientMessage(message, true);
         //?}
     }
 

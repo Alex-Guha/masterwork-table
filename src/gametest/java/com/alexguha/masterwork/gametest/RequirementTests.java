@@ -132,20 +132,26 @@ public final class RequirementTests {
     @GameTest(template = EMPTY)
     public void predicate(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        // the object form, and the list of loot conditions an advancement trigger also takes. Sneaking, not a game mode:
-        // the mock player of 1.21.5 and later is always in creative
+        // the object form, and the list of loot conditions an advancement trigger also takes before 26.1; from 26.1 one
+        // loot condition, keyed "type". Every form on every version. Sneaking, not a game mode: the mock player of 1.21.5
+        // and later is always in creative
         Requirement object = requirement(helper, """
             {"type": "predicate", "description": "Be sneaking",
              "predicate": {"flags": {"is_sneaking": true}}}""");
         Requirement conditions = requirement(helper, """
             {"type": "predicate", "predicate": [{"condition": "minecraft:entity_properties", "entity": "this",
               "predicate": {"flags": {"is_sneaking": true}}}]}""");
+        Requirement condition = requirement(helper, """
+            {"type": "predicate", "predicate": {"type": "minecraft:entity_properties", "entity": "this",
+              "predicate": {"flags": {"is_sneaking": true}}}}""");
         player.setPose(Pose.STANDING);
         check(helper, object, player, false, "standing (object form)");
         check(helper, conditions, player, false, "standing (condition list)");
+        check(helper, condition, player, false, "standing (one condition)");
         player.setPose(Pose.CROUCHING);   // what sneaking is, to a predicate
         check(helper, object, player, true, "sneaking (object form)");
         check(helper, conditions, player, true, "sneaking (condition list)");
+        check(helper, condition, player, true, "sneaking (one condition)");
         helper.assertTrue(object.describe(helper.getLevel().getServer()).getString().equals("Be sneaking"),
             "a predicate should be shown as its description");
         helper.succeed();

@@ -6,7 +6,9 @@ package com.alexguha.masterwork.block;
 import com.alexguha.masterwork.advancement.MasterworkTriggers;
 import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.alexguha.masterwork.platform.Vanilla;
+//? if <26.1 {
 import com.mojang.serialization.MapCodec;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -40,7 +42,9 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
     private static final Component TITLE = Component.translatable("container.masterwork.masterwork_table");
     private static final Component BUSY = Component.translatable("masterwork.table.busy");
 
+    //? if <26.1 {
     public static final MapCodec<MasterworkTableBlock> CODEC = simpleCodec(MasterworkTableBlock::new);
+    //?}
 
     /** The model's seven elements (assets/masterwork/models/block/masterwork_table.json), bottom to top */
     private static final VoxelShape SHAPE = Shapes.or(
@@ -103,10 +107,12 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
             0.5 + (away.getStepZ() * (1 - row) + right.getStepZ() * (column - 1)) * CELL_STEP);
     }
 
+    //? if <26.1 {
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
     }
+    //?}
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -133,7 +139,7 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
             }
             table.deliverWaiting(serverPlayer);
             if (table.busy()) {
-                player.displayClientMessage(BUSY, true);
+                Vanilla.actionBar(player, BUSY);
             } else if (player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new MasterworkMenu(id, inventory, table), TITLE))
                 .isPresent()) {
                 MasterworkTriggers.OPENED_TABLE.get().trigger(serverPlayer);

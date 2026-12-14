@@ -30,6 +30,41 @@ stonecutter parameters {
             replace("getCraftingRemainingItem()", "getCraftingRemainder()")
         }
     }
+    // Fabric API's names from 26.1, Mojang's where it had its own
+    replacements {
+        string(current.parsed >= "26.1" && loader == "fabric") {
+            replace("InventoryStorage", "ContainerStorage")
+            replace("ParticleRendererRegistry", "ParticleGroupRegistry")
+            replace("import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;", "import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;")
+            replace("ItemGroupEvents.modifyEntriesEvent(", "CreativeModeTabEvents.modifyOutputEvent(")
+            replace("entries.addAfter(", "entries.insertAfter(")
+            replace("PayloadTypeRegistry.playS2C()", "PayloadTypeRegistry.clientboundPlay()")
+            replace("PayloadTypeRegistry.playC2S()", "PayloadTypeRegistry.serverboundPlay()")
+        }
+    }
+    // 26.1 renamed these, and drew the GUI as render states extracted each frame (`extract*` in place of `render*`)
+    replacements {
+        string(current.parsed >= "26.1") {
+            replace("ClickType", "ContainerInput")
+            replace("DisplayInfo::getTitle", "DisplayInfo::title")
+            replace(".orElseThrow().getTitle()", ".orElseThrow().title()")
+            replace("import net.minecraft.advancements.CriteriaTriggers;", "import net.minecraft.advancements.triggers.CriteriaTriggers;")
+            replace("import net.minecraft.client.renderer.LevelRenderer;", "import net.minecraft.util.LightCoordsUtil;")
+            replace("LevelRenderer.getLightColor(", "LightCoordsUtil.getLightCoords(")
+            replace(".mulPose(Axis.", ".rotate(Axis.")
+            replace("net.minecraft.client.renderer.state.CameraRenderState", "net.minecraft.client.renderer.state.level.CameraRenderState")
+            replace("net.minecraft.client.renderer.state.ParticleGroupRenderState", "net.minecraft.client.renderer.state.level.ParticleGroupRenderState")
+            replace("GuiGraphics", "GuiGraphicsExtractor")
+            replace("graphics.drawString(", "graphics.text(")
+            replace("graphics.drawWordWrap(", "graphics.textWithWordWrap(")
+            replace("graphics.renderFakeItem(", "graphics.fakeItem(")
+            replace("graphics.renderItem(", "graphics.item(")
+            replace("graphics.renderOutline(", "graphics.outline(")
+            replace("renderLabels(", "extractLabels(")
+            replace("renderSlot(", "extractSlot(")
+            replace("renderTooltip(", "extractTooltip(")
+        }
+    }
 }
 
 // The version only moves at a release (mod_version, tagged v<mod_version>). A build of a later commit gets
@@ -119,8 +154,10 @@ extra["versionSources"] = mapOf(
     "before:1.21.11" to listOf("neoforge/ItemHandlerSource.java", "gametest/neoforge/GameTestServerProfiles.java"),
 )
 // Resource folders read before src/<set>/resources from a Minecraft version on (`since:<version>`): a file there stands
-// in for the one of the same path, for data in vanilla's formats that changed (1.21.2: ingredients, item components)
+// in for the one of the same path, for data in vanilla's formats that changed (1.21.2: ingredients, item components;
+// 26.1: advancements' recipe conditions). Newest first: of two folders with the same file, the first listed wins
 extra["versionResources"] = mapOf(
+    "since:26.1" to "resources-26.1",
     "since:1.21.11" to "resources-1.21.2",
 )
 // Mixin configs a node has only from or before a Minecraft version, under src/main/resources

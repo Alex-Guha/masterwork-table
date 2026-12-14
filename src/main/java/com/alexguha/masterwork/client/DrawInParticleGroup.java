@@ -29,7 +29,11 @@ import net.minecraft.world.phys.Vec3;
  * particle draws its item. Not culled: a draw-in reaches far from where it stands.
  */
 public final class DrawInParticleGroup extends ParticleGroup<DrawInParticle> {
+    //? if >=26.1 {
+    /*public static final ParticleRenderType TYPE = new ParticleRenderType("masterwork:draw_in", "MWDI");
+    *///?} else {
     public static final ParticleRenderType TYPE = new ParticleRenderType("masterwork:draw_in");
+    //?}
 
     public DrawInParticleGroup(ParticleEngine engine) {
         super(engine);

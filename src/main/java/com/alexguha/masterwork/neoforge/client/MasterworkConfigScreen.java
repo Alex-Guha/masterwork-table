@@ -61,7 +61,10 @@ public final class MasterworkConfigScreen {
             if (minecraft != null && minecraft.level != null && !NeoForgeConfig.onReloadValues().equals(before)) {
                 String key = minecraft.isLocalServer()
                     ? "masterwork.configuration.on_reload.toast" : "masterwork.configuration.remote.toast";
-                //? if >=1.21.11 {
+                //? if >=26.1 {
+                /*SystemToast.add(minecraft.gui.toastManager(), TOAST,
+                    Component.translatable("masterwork.configuration.title"), Component.translatable(key));
+                *///?} else if >=1.21.11 {
                 /*minecraft.getToastManager().addToast(SystemToast.multiline(minecraft, TOAST,
                     Component.translatable("masterwork.configuration.title"), Component.translatable(key)));
                 *///?} else {

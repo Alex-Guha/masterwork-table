@@ -106,7 +106,7 @@ public class MasterworkCategory implements IRecipeCategory<RecipeHolder<Masterwo
                 }
             }
         }
-        builder.addOutputSlot(RESULT_X, RESULT_Y).setOutputSlotBackground().addItemStack(recipe.value().result());
+        builder.addOutputSlot(RESULT_X, RESULT_Y).setOutputSlotBackground().addItemStack(recipe.value().resultStack());
         builder.setShapeless();
     }
 

@@ -179,7 +179,12 @@ final class NeoForgePlatform implements Platform {
 
     @Override
     public ItemStack craftingRemainder(ItemStack item) {
+        //? if >=26.1 {
+        /*net.minecraft.world.item.ItemStackTemplate remainder = item.getCraftingRemainingItem();
+        return remainder != null ? remainder.create() : ItemStack.EMPTY;
+        *///?} else {
         return item.getCraftingRemainingItem();
+        //?}
     }
 
     @Override

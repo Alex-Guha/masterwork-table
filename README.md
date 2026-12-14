@@ -32,19 +32,21 @@ Masterwork recipes are datapack recipes of type `masterwork:crafting`, in `data/
 ```
 
 - `ingredients`: the grid's cells in reading order, at most 9. Each is an ingredient (in either of vanilla's forms, whichever Minecraft version the recipe was written for: `{"item": "minecraft:glass"}` or `"minecraft:glass"`, `{"tag": "c:ingots/iron"}` or `"#c:ingots/iron"`, or a list of them; the table reads both on every version) with a `count` (1 if left out, up to 2,147,483,647), or `{}` for an empty cell. The cells only lay the recipe out in the table's book and in JEI: players may place the ingredients in any cell. List an item once per cell it should fill, as vanilla's recipes do.
-- `result`: an item stack, components included.
+- `result`: an item stack, components included. A result over the item's stack size, or with components the item can't have, keeps the recipe from loading.
 - `requirements` (optional): all must be met to craft. Recipes that a player doesn't meet yet still show, locked, with the requirements listed.
   - `{"type": "advancement", "advancement": "minecraft:story/enter_the_end"}`
   - `{"type": "stat", "stat_type": "minecraft:custom", "stat": "minecraft:play_time", "min": 72000}`
   - `{"type": "dimension", "dimension": "minecraft:the_nether"}`
   - `{"type": "xp_level", "min": 30}`
-  - `{"type": "predicate", "predicate": {...}, "description": "Stand in the rain"}`: any entity predicate, as in advancements.
+  - `{"type": "predicate", "predicate": {...}, "description": "Stand in the rain"}`: a predicate on the player, as an advancement trigger's `player` is written: an entity predicate or a list of loot conditions, or from Minecraft 26.1 one loot condition or a predicate file's id. Either form loads on every version; what is inside the predicate follows the format of the version it loads on.
 - `requirements_description` (optional): a text component shown instead of the requirements' own lines.
 - `exclusive` (optional, default `true`): every other recipe that makes the result (crafting, smelting, other mods' machines) is removed when recipes load, so the table is the only way to make it. Set `false` to add the table as one more way. When the result has components, only recipes for exactly that item are removed. `/masterwork exclusive` lists what was removed. Best effort: secondary outputs, recipes a mod makes on the fly or adds after every datapack and script has loaded (Create Dragons Plus's sandpaper recipes), and crafting outside the recipe system are out of its reach.
 - `copy_components_from` (optional): a cell, counted as in `ingredients` (from 0, empty cells included), whose item's components carry over to the result: contents, energy, enchantments, damage, name, as vanilla's smithing upgrades do. The result's own components are applied on top. That cell must hold an ingredient of count 1, and it takes the item as it is (the table otherwise never draws enchanted, damaged, renamed or filled items). The item is drawn from the player's inventory first. For example, a diamond sword in cell 1 and a netherite ingot in cell 4, `"copy_components_from": 1`, make a netherite sword that keeps the sword's enchantments.
 - `xp_cost` (optional, default 0): experience levels spent when the craft starts, as at the anvil (nothing in creative), and given back if the craft is cancelled.
 
 Load conditions work as for any recipe (`neoforge:conditions` on NeoForge, `fabric:load_conditions` on Fabric; a recipe may carry both). `{"type": "masterwork:config", "conversion": "beacon"}` (on Fabric `{"condition": "masterwork:config", "conversion": "beacon"}`) follows one of the config's conversion switches.
+
+A recipe that fails to load is named in the log with what to change. Before Minecraft 26.1 it is left out and everything else loads; from 26.1, as for vanilla's own recipes, one recipe that fails to load stops the world or server from loading.
 
 ### Config
 
@@ -105,7 +107,7 @@ CraftTweaker, with the same JSON as a datapack recipe:
 
 ## Building from source
 
-You need JDK 21 (Minecraft 1.21.1 and the mod) and JDK 25 (Gradle itself runs on it, for Stonecutter: `gradle/gradle-daemon-jvm.properties`; Gradle finds an installed one, or downloads it), and Python 3.
+You need JDK 21 (Minecraft 1.21.1 to 1.21.11 and the mod there) and JDK 25 (Minecraft 26.1 and later, and Gradle itself, for Stonecutter: `gradle/gradle-daemon-jvm.properties`; Gradle finds an installed one, or downloads it), and Python 3.
 
 ```bash
 export JAVA_HOME=/path/to/jdk-21

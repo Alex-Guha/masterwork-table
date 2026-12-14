@@ -23,26 +23,32 @@ import net.minecraft.resources.ResourceLocation;
 //?}
 
 /**
- * Exclusivity's early pass ({@link RecipesLoaded}): right after the manager takes the loaded recipes, which comes
- * before every mod's reload listener on every loader
+ * Exclusivity's early pass ({@link RecipesLoaded}) before 26.1: right after the manager takes the loaded recipes, which
+ * comes before every mod's reload listener on every loader
  */
 @Mixin(RecipeManager.class)
 public abstract class RecipeManagerMixin {
+    // from 26.1 recipes are a registry's elements, and the manager is made from them when the server's resources are:
+    // the early pass is fired there (ReloadableServerResourcesMixin), not by any manager made
+    //? if <26.1 {
     @Shadow
     @Final
     private HolderLookup.Provider registries;
+    //?}
 
-    //? if >=1.21.11 {
+    //? if >=1.21.11 && <26.1 {
     /*@Inject(method = "apply(Lnet/minecraft/world/item/crafting/RecipeMap;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
         at = @At("TAIL"))
     private void masterwork$recipesLoaded(RecipeMap recipes, ResourceManager resources, ProfilerFiller profiler,
                                           CallbackInfo ci) {
-    *///?} else {
+        RecipesLoaded.fire((RecipeManager) (Object) this, registries);
+    }
+    *///?} else if <1.21.11 {
     @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
         at = @At("TAIL"))
     private void masterwork$recipesLoaded(Map<ResourceLocation, JsonElement> recipes, ResourceManager resources,
                                           ProfilerFiller profiler, CallbackInfo ci) {
-    //?}
         RecipesLoaded.fire((RecipeManager) (Object) this, registries);
     }
+    //?}
 }

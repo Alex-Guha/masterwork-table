@@ -31,7 +31,14 @@ public final class RecipeWatcherHooks {
     private RecipeWatcherHooks() {
     }
 
-    //? if >=1.21.11 {
+    //? if >=26.1 {
+    /*// recipes are a registry from 26.1, loaded before every reload listener
+    @SubscribeEvent
+    public static void addListener(AddServerReloadListenersEvent event) {
+        event.addListener(MasterworkTable.id("test_recipe_watcher"),
+            (ResourceManagerReloadListener) manager -> RecipeWatchers.reloadListenerRuns());
+    }
+    *///?} else if >=1.21.11 {
     /*@SubscribeEvent
     public static void addListener(AddServerReloadListenersEvent event) {
         var id = MasterworkTable.id("test_recipe_watcher");
@@ -47,7 +54,11 @@ public final class RecipeWatcherHooks {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void tagsUpdated(TagsUpdatedEvent event) {
+        //? if >=26.1 {
+        /*if (event instanceof TagsUpdatedEvent.ServerDataLoad) {
+        *///?} else {
         if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
+        //?}
             RecipeWatchers.tagsUpdated();
         }
     }

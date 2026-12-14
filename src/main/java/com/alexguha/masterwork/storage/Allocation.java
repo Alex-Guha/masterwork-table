@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -254,8 +255,8 @@ public final class Allocation {
         if (stack.isDamaged() || stack.isEnchanted() || stack.has(DataComponents.CUSTOM_NAME)) {
             return false;
         }
-        for (Map.Entry<DataComponentType<?>, Optional<?>> entry : stack.getComponentsPatch().entrySet()) {
-            if (entry.getValue().isPresent() && holdsSomething(entry.getKey(), entry.getValue().get())) {
+        for (TypedDataComponent<?> component : stack.getComponentsPatch().split().added()) {
+            if (holdsSomething(component.type(), component.value())) {
                 return false;
             }
         }
@@ -287,7 +288,7 @@ public final class Allocation {
             return true;
         }
         if (type == DataComponents.CONTAINER) {
-            return ((ItemContainerContents) value).nonEmptyStream().findAny().isPresent();
+            return ((ItemContainerContents) value).nonEmptyItems().iterator().hasNext();
         }
         if (type == DataComponents.BUNDLE_CONTENTS) {
             return !((BundleContents) value).isEmpty();

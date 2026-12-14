@@ -12,6 +12,7 @@ import com.alexguha.masterwork.network.TableState;
 import com.alexguha.masterwork.platform.Vanilla;
 import com.alexguha.masterwork.recipe.CountedIngredient;
 import com.alexguha.masterwork.recipe.GridMatch;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Arrays;
@@ -37,7 +38,6 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 //? if >=1.21.11 {
 /*import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -128,9 +128,13 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private final Set<Integer> draggedCells = new HashSet<>();
 
     public MasterworkScreen(MasterworkMenu menu, Inventory inventory, Component title) {
+        //? if >=26.1 {
+        /*super(menu, inventory, title, PANEL_X + PANEL_WIDTH, PANEL_HEIGHT);
+        *///?} else {
         super(menu, inventory, title);
         imageWidth = PANEL_X + PANEL_WIDTH;
         imageHeight = PANEL_HEIGHT;
+        //?}
         titleLabelX = PANEL_X + 8;
         inventoryLabelX = MasterworkMenu.INVENTORY_X;
         inventoryLabelY = MasterworkMenu.INVENTORY_Y - 11;
@@ -376,18 +380,30 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         return ingredient < available.size() ? available.get(ingredient) : 0;
     }
 
+    //? if >=26.1 {
+    /*@Override
+    public void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);   // the hovered slot's tooltip included
+    *///?} else {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+    //?}
         List<Component> tooltip = tooltipAt(mouseX - leftPos, mouseY - topPos);
         if (!tooltip.isEmpty()) {
             Gui.tooltip(graphics, font, tooltip, mouseX, mouseY);
         }
     }
 
+    //? if >=26.1 {
+    /*@Override
+    public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);   // the dimmed world behind
+    *///?} else {
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    //?}
         Gui.push(graphics, leftPos, topPos);
         panel(graphics, PANEL_X, 0, PANEL_WIDTH, imageHeight);
         for (Slot slot : menu.slots) {
@@ -563,7 +579,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     //? if >=1.21.11 {
     /*@Override
     public boolean keyPressed(KeyEvent event) {
-        if (searchBox != null && searchBox.isFocused() && event.key() != GLFW.GLFW_KEY_ESCAPE) {
+        if (searchBox != null && searchBox.isFocused() && event.key() != InputConstants.KEY_ESCAPE) {
             searchBox.keyPressed(event);
             return true;
         }
@@ -572,7 +588,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     *///?} else {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (searchBox != null && searchBox.isFocused() && keyCode != GLFW.GLFW_KEY_ESCAPE) {
+        if (searchBox != null && searchBox.isFocused() && keyCode != InputConstants.KEY_ESCAPE) {
             searchBox.keyPressed(keyCode, scanCode, modifiers);
             return true;
         }

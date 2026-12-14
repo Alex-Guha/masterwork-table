@@ -82,11 +82,15 @@ public final class GameTestRegistrar {
 
     @SubscribeEvent
     public static void registerTests(RegisterGameTestsEvent event) {
+        //? if >=26.1 {
+        /*Map<String, Holder<TestEnvironmentDefinition<?>>> environments = new HashMap<>();
+        *///?} else {
         Map<String, Holder<TestEnvironmentDefinition>> environments = new HashMap<>();
+        //?}
         for (Class<?> type : CLASSES) {
             for (Method method : tests(type)) {
                 GameTest test = method.getAnnotation(GameTest.class);
-                Holder<TestEnvironmentDefinition> environment = environments.computeIfAbsent(test.batch(), batch ->
+                var environment = environments.computeIfAbsent(test.batch(), batch ->
                     event.registerEnvironment(MasterworkTable.id(batch.isEmpty() ? "default" : "batch_" + batch),
                         new TestEnvironmentDefinition.AllOf(List.of())));
                 ResourceLocation id = id(method);

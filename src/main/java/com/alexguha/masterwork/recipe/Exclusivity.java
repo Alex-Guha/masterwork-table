@@ -9,12 +9,17 @@ import com.alexguha.masterwork.platform.Vanilla;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.CampfireCookingRecipe;
@@ -22,7 +27,13 @@ import net.minecraft.world.item.crafting.RecipeManager;
 //? if >=1.21.11 {
 /*import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.crafting.RecipeMap;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+*///?}
+//? if >=26.1 {
+/*import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.crafting.Recipe;
 *///?}
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
@@ -75,7 +86,7 @@ public final class Exclusivity {
         early = false;
         if (!removed.isEmpty()) {
             LOGGER.info("Masterwork recipes are the only way to make {}: removed {} other recipe(s) ({} to list them)",
-                removed.stream().flatMap(recipe -> results(recipe, registries).stream()).map(result -> result.getItem().toString())
+                removed.stream().flatMap(recipe -> results(recipe, registries).stream()).map(result -> result.item().toString())
                     .distinct().sorted()
                     .collect(Collectors.joining(", ")),
                 removed.size(), "/masterwork exclusive");
@@ -97,7 +108,7 @@ public final class Exclusivity {
             : recipes, registries, mode);
         if (!remove.isEmpty()) {
             Set<RecipeHolder<?>> gone = Set.copyOf(remove);
-            replace(manager, recipes.stream().filter(recipe -> !gone.contains(recipe)).toList());
+            replace(manager, recipes.stream().filter(recipe -> !gone.contains(recipe)).toList(), registries);
         }
         return remove;
     }
@@ -112,8 +123,17 @@ public final class Exclusivity {
     }
 
     /** The manager holds these recipes instead (on 1.21.2 and later before it builds what the recipe book shows) */
-    private static void replace(RecipeManager manager, List<RecipeHolder<?>> recipes) {
-        //? if >=1.21.11 {
+    static void replace(RecipeManager manager, List<RecipeHolder<?>> recipes, HolderLookup.Provider registries) {
+        //? if >=26.1 {
+        /*// recipes are a registry's elements from 26.1, and the manager's map is built from its lookup: the same lookup,
+        // with only these recipes in it
+        Set<Recipe<?>> kept = Collections.newSetFromMap(new IdentityHashMap<>());
+        recipes.forEach(recipe -> kept.add(recipe.value()));
+        RecipeMap map = RecipeMap.create(registries.lookupOrThrow(Registries.RECIPE).filterElements(kept::contains));
+        ((RecipeManagerAccessor) manager).masterwork$setRecipes(map);
+        ((RecipeManagerAccessor) manager).masterwork$setLearnableRecipes(
+            map.values().stream().filter(recipe -> !recipe.value().isSpecial()).toList());
+        *///?} else if >=1.21.11 {
         /*((RecipeManagerAccessor) manager).masterwork$setRecipes(RecipeMap.create(recipes));
         *///?} else {
         manager.replaceRecipes(recipes);
@@ -131,10 +151,14 @@ public final class Exclusivity {
         if (mode == ExclusiveMode.NEVER) {
             return List.of();
         }
-        List<ItemStack> exclusive = new ArrayList<>();
+        List<Made> exclusive = new ArrayList<>();
         for (RecipeHolder<?> holder : recipes) {
             if (holder.value() instanceof MasterworkRecipe recipe && (mode == ExclusiveMode.ALWAYS || recipe.exclusive())) {
-                exclusive.add(recipe.result());
+                //? if >=26.1 {
+                /*exclusive.add(new Made(recipe.result().item().value(), recipe.result().components()));
+                *///?} else {
+                exclusive.add(Made.of(recipe.result()));
+                //?}
             }
         }
         if (exclusive.isEmpty()) {
@@ -145,37 +169,77 @@ public final class Exclusivity {
             if (holder.value() instanceof MasterworkRecipe) {
                 continue;
             }
-            List<ItemStack> results = results(holder, registries);
-            if (results.stream().anyMatch(result -> exclusive.stream().anyMatch(ours -> makes(ours, result)))) {
+            List<Made> results = results(holder, registries);
+            if (results.stream().anyMatch(result -> exclusive.stream().anyMatch(ours -> ours.madeBy(result)))) {
                 remove.add(holder);
             }
         }
         return remove;
     }
 
-    /** Whether a recipe making {@code result} makes what our recipe's {@code ours} is */
-    private static boolean makes(ItemStack ours, ItemStack result) {
-        return ours.getComponentsPatch().isEmpty() ? result.is(ours.getItem()) : ItemStack.isSameItemSameComponents(ours, result);
+    /** What a recipe makes, as exclusivity compares it: the item, and the components set on top of the item's own */
+    private record Made(Item item, DataComponentPatch components) {
+        static Made of(ItemStack stack) {
+            return new Made(stack.getItem(), stack.getComponentsPatch());
+        }
+
+        /** Whether a recipe making {@code result} makes what this, our recipe's result, is */
+        boolean madeBy(Made result) {
+            return result.item == item && (components.isEmpty() || components.equals(result.components));
+        }
     }
 
     /**
      * A recipe's results, none when it has none to tell or fails to (some mods' recipes throw). From 1.21.2 a recipe
      * tells its result only through its displays (what the recipe book shows), and a recipe without one tells none
      */
-    private static List<ItemStack> results(RecipeHolder<?> holder, HolderLookup.Provider registries) {
+    private static List<Made> results(RecipeHolder<?> holder, HolderLookup.Provider registries) {
         try {
-            //? if >=1.21.11 {
+            //? if >=26.1 {
+            /*ContextMap.Builder builder = ContextMap.builder();
+            if (registries instanceof RegistryAccess access) {
+                builder.set(SlotDisplayContext.REGISTRIES, access);
+            }
+            ContextMap context = builder.buildAndValidate(SlotDisplayContext.CONTEXT);
+            *///?} else if >=1.21.11 {
             /*ContextMap context = new ContextMap.Builder().withParameter(SlotDisplayContext.REGISTRIES, registries)
                 .create(SlotDisplayContext.CONTEXT);
-            return holder.value().display().stream()
-                .flatMap(display -> display.result().resolveForStacks(context).stream())
-                .filter(result -> !result.isEmpty()).toList();
+            *///?}
+            //? if >=1.21.11 {
+            /*List<Made> results = new ArrayList<>();
+            holder.value().display().forEach(display -> resolve(display.result(), context, results));
+            return results.stream().filter(result -> result.item() != Items.AIR).toList();
             *///?} else {
             ItemStack result = holder.value().getResultItem(registries);
-            return result == null || result.isEmpty() ? List.of() : List.of(result);
+            return result == null || result.isEmpty() ? List.of() : List.of(Made.of(result));
             //?}
         } catch (RuntimeException e) {
             return List.of();
         }
     }
+    //? if >=26.1 {
+
+    /*/^*
+     * What a recipe's result display stands for. A fixed result is read as it is written: a stack can't be made of it
+     * before items get their components, which comes after exclusivity's passes when a world loads. Other displays (a
+     * mod's own) are asked for their stacks, which may fail then.
+     ^/
+    private static void resolve(SlotDisplay display, ContextMap context, List<Made> results) {
+        if (display instanceof SlotDisplay.ItemStackSlotDisplay stack) {
+            results.add(new Made(stack.stack().item().value(), stack.stack().components()));
+        } else if (display instanceof SlotDisplay.ItemSlotDisplay item) {
+            results.add(new Made(item.item().value(), DataComponentPatch.EMPTY));
+        } else if (display instanceof SlotDisplay.Composite composite) {
+            composite.contents().forEach(content -> resolve(content, context, results));
+        } else {
+            display.resolveForStacks(context).forEach(stack -> results.add(Made.of(stack)));
+        }
+    }
+    *///?} else if >=1.21.11 {
+
+    /*/^* What a recipe's result display stands for ^/
+    private static void resolve(SlotDisplay display, ContextMap context, List<Made> results) {
+        display.resolveForStacks(context).forEach(stack -> results.add(Made.of(stack)));
+    }
+    *///?}
 }

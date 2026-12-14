@@ -297,7 +297,7 @@ public final class StorageTests {
         ItemStack rare = new ItemStack(Items.DIAMOND, 2);
         rare.set(DataComponents.RARITY, Rarity.EPIC);
         ItemStack loaded = new ItemStack(Items.CROSSBOW);
-        loaded.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+        loaded.set(DataComponents.CHARGED_PROJECTILES, TestVersions.chargedWith(Items.ARROW));
         place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, withData, rare, new ItemStack(Items.DIAMOND, 3), loaded,
             new ItemStack(Items.CROSSBOW));
         Allocation allocation = count(helper, player, RADIUS, of(Items.DIAMOND, 1), of(Items.CROSSBOW, 1));

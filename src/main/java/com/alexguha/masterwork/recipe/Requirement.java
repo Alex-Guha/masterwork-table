@@ -11,8 +11,14 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
+//? if >=26.1 {
+/*import net.minecraft.advancements.predicates.entity.EntityPredicate;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+*///?} else {
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
+//?}
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -195,12 +201,21 @@ public sealed interface Requirement {
 
     /**
      * Vanilla's entity predicate, for anything the other kinds can't say: the same format as an advancement trigger's
-     * {@code "player"}, an object or a list of loot conditions. Shown as its {@code "description"}, if it has one.
+     * {@code "player"}, an object or a list of loot conditions (from 26.1 one loot condition, or a predicate file's id;
+     * either form loads on every version: {@link Vanilla#PLAYER_PREDICATE}). Shown as its {@code "description"}, if it
+     * has one.
      */
+    //? if >=26.1 {
+    /*record MatchesPredicate(Holder<LootItemCondition> predicate, Optional<Component> description) implements Requirement {
+        static final String TYPE = "predicate";
+        static final MapCodec<MatchesPredicate> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Vanilla.PLAYER_PREDICATE.fieldOf("predicate").forGetter(MatchesPredicate::predicate),
+    *///?} else {
     record MatchesPredicate(ContextAwarePredicate predicate, Optional<Component> description) implements Requirement {
         static final String TYPE = "predicate";
         static final MapCodec<MatchesPredicate> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            EntityPredicate.ADVANCEMENT_CODEC.fieldOf("predicate").forGetter(MatchesPredicate::predicate),
+            Vanilla.PLAYER_PREDICATE.fieldOf("predicate").forGetter(MatchesPredicate::predicate),
+    //?}
             ComponentSerialization.CODEC.optionalFieldOf("description").forGetter(MatchesPredicate::description)
         ).apply(instance, MatchesPredicate::new));
 
@@ -211,7 +226,11 @@ public sealed interface Requirement {
 
         @Override
         public boolean test(ServerPlayer player) {
+            //? if >=26.1 {
+            /*return predicate.value().test(EntityPredicate.createContext(player, player));
+            *///?} else {
             return predicate.matches(EntityPredicate.createContext(player, player));
+            //?}
         }
 
         @Override

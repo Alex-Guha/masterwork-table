@@ -1,0 +1,1 @@
+Data in vanilla's formats as Minecraft 26.1 and later write them (an advancement's `recipe_unlocked` condition names `recipes`), for the nodes from 26.1 on: their build reads this folder before `src/main/resources-1.21.2` and `src/main/resources`, so a file here stands in for the one of the same path there (stonecutter.gradle.kts, versionResources).

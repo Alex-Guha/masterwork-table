@@ -14,7 +14,12 @@ import net.neoforged.fml.config.ModConfig;
 @Mod(MasterworkTable.MODID)
 public final class MasterworkNeoForge {
     public MasterworkNeoForge(IEventBus modEventBus, ModContainer modContainer) {
+        //? if >=26.1 {
+        /*// LOCAL is FML's COMMON renamed (loaded on both sides, not synced); the file keeps its name
+        modContainer.registerConfig(ModConfig.Type.LOCAL, NeoForgeConfig.SPEC, MasterworkTable.MODID + "-common.toml");
+        *///?} else {
         modContainer.registerConfig(ModConfig.Type.COMMON, NeoForgeConfig.SPEC);
+        //?}
         // protection mods on NeoForge only, asked as the claim mods are
         Claims.register("mffs", "com.alexguha.masterwork.neoforge.compat.claims.Mffs");
         Claims.register("structures_tweaker", "com.alexguha.masterwork.neoforge.compat.claims.StructuresTweaker");

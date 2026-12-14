@@ -18,7 +18,36 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ReloadableServerResources.class)
 public abstract class ReloadableServerResourcesMixin {
-    //? if >=1.21.11 {
+    //? if >=26.1 {
+    /*/^*
+     * Exclusivity's early pass ({@link com.alexguha.masterwork.recipe.RecipesLoaded}) from 26.1: recipes are a
+     * registry's elements, loaded with the other reloadable registries, and the manager is made from them here, before
+     * every reload listener
+     ^/
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void masterwork$recipesLoaded(CallbackInfo ci) {
+        ReloadableServerResources resources = (ReloadableServerResources) (Object) this;
+        com.alexguha.masterwork.recipe.RecipesLoaded.fire(resources.getRecipeManager(), resources.fullRegistries().lookup());
+    }
+
+    /^* Masterwork recipes whose result can't be made, once items have their components (the method's second forEach) ^/
+    @Inject(method = "updateComponentsAndStaticRegistryTags()V",
+        at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V", ordinal = 1,
+            shift = At.Shift.AFTER))
+    private void masterwork$checkResults(CallbackInfo ci) {
+        ReloadableServerResources resources = (ReloadableServerResources) (Object) this;
+        com.alexguha.masterwork.recipe.MasterworkRecipes.dropUnmakeable(resources.getRecipeManager(),
+            resources.fullRegistries().lookup());
+    }
+
+    *///?}
+    //? if >=26.1 {
+    /*// right after the tags are bound (the method's first line), before the loader is told and before items get their
+    // components (the second forEach): exclusivity reads results without making stacks
+    @Inject(method = "updateComponentsAndStaticRegistryTags()V",
+        at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V", ordinal = 0,
+            shift = At.Shift.AFTER))
+    *///?} else if >=1.21.11 {
     /*// right after the tags are bound (the method's first line), before the loader is told
     @Inject(method = "updateStaticRegistryTags()V",
         at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V", shift = At.Shift.AFTER))

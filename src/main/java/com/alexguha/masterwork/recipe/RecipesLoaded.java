@@ -11,8 +11,9 @@ import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * Right after the recipe manager takes the loaded recipes (startup and every /reload), before any mod's reload listener
- * runs: a mixin at the end of {@code RecipeManager.apply} ({@code mixin.RecipeManagerMixin}), the same on every loader.
- * Item tags aren't bound yet.
+ * runs: a mixin at the end of {@code RecipeManager.apply} ({@code mixin.RecipeManagerMixin}), the same on every loader;
+ * from 26.1, when recipes are a registry's elements, at the end of {@code ReloadableServerResources}' constructor, which
+ * makes the manager. Item tags aren't bound yet (nor, from 26.1, items' components).
  */
 public final class RecipesLoaded {
     private static final List<BiConsumer<RecipeManager, HolderLookup.Provider>> LISTENERS = new CopyOnWriteArrayList<>();

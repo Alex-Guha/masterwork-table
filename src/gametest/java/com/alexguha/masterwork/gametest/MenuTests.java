@@ -49,6 +49,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 //? if neoforge {
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -124,7 +125,7 @@ public final class MenuTests {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         // mock players all stand near the world's origin, where other tests drop items at their feet: this one checks
         // the ground around itself, so it stands in its own room
-        TestVersions.moveTo(player, helper.absoluteVec(TABLE.east(2).getCenter()));
+        TestVersions.moveTo(player, helper.absoluteVec(Vec3.atCenterOf(TABLE.east(2))));
         MasterworkTableBlockEntity table = table(helper);
         MasterworkMenu menu = new MasterworkMenu(1, player.getInventory(), table);
         player.getInventory().setItem(0, new ItemStack(Items.STONE, 10));          // hotbar

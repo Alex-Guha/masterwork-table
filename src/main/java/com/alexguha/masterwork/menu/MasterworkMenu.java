@@ -267,7 +267,7 @@ public class MasterworkMenu extends AbstractContainerMenu {
         Optional<List<Extraction.Taken>> taken =
             Extraction.extract(recipe.allocate(stock(player)), player, table.getBlockPos());
         if (taken.isEmpty()) {
-            player.displayClientMessage(Component.translatable("masterwork.craft.storage_changed"), true);
+            Vanilla.actionBar(player, Component.translatable("masterwork.craft.storage_changed"));
             ticksToUpdate = 0;   // the right counts at once
             return;
         }

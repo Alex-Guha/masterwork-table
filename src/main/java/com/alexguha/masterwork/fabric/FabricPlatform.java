@@ -144,7 +144,12 @@ public final class FabricPlatform implements com.alexguha.masterwork.platform.Pl
 
     @Override
     public ItemStack craftingRemainder(ItemStack item) {
+        //? if >=26.1 {
+        /*net.minecraft.world.item.ItemStackTemplate remainder = item.getCraftingRemainder();
+        return remainder != null ? remainder.create() : ItemStack.EMPTY;
+        *///?} else {
         return item.getRecipeRemainder();
+        //?}
     }
 
     @Override

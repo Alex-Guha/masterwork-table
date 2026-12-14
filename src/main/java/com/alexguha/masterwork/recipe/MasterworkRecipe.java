@@ -25,6 +25,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+//? if >=26.1 {
+/*import net.minecraft.world.item.ItemStackTemplate;
+*///?}
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -59,7 +62,12 @@ import net.minecraft.world.level.Level;
  * enchantments, name) over to the result, as vanilla's smithing upgrade does, and lets the item be drawn as it is. The table does its own counting and matching, so vanilla's
  * crafting methods ({@link #matches}) never match.
  */
-public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer> cells, ItemStack result,
+public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer> cells,
+                               //? if >=26.1 {
+                               /*ItemStackTemplate result,
+                               *///?} else {
+                               ItemStack result,
+                               //?}
                                List<Requirement> requirements, Optional<Component> requirementsDescription,
                                boolean exclusive, int xpCost, Optional<Integer> copyComponentsFrom)
         implements Recipe<RecipeInput> {
@@ -111,7 +119,11 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
     private static final MapCodec<MasterworkRecipe> FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
         CELL.listOf().validate(MasterworkRecipe::checkIngredients).xmap(Layout::of, Layout::grid).fieldOf("ingredients")
             .forGetter(recipe -> new Layout(recipe.ingredients(), recipe.cells())),
+        //? if >=26.1 {
+        /*ItemStackTemplate.CODEC.fieldOf("result").forGetter(MasterworkRecipe::result),
+        *///?} else {
         ItemStack.STRICT_CODEC.fieldOf("result").forGetter(MasterworkRecipe::result),
+        //?}
         Requirement.CODEC.listOf().optionalFieldOf("requirements", List.of()).forGetter(MasterworkRecipe::requirements),
         ComponentSerialization.CODEC.optionalFieldOf("requirements_description")
             .forGetter(MasterworkRecipe::requirementsDescription),
@@ -132,7 +144,11 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
     public static final StreamCodec<RegistryFriendlyByteBuf, MasterworkRecipe> STREAM_CODEC = StreamCodec.composite(
         CountedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), MasterworkRecipe::ingredients,
         ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), MasterworkRecipe::cells,
+        //? if >=26.1 {
+        /*ItemStackTemplate.STREAM_CODEC, MasterworkRecipe::result,
+        *///?} else {
         ItemStack.STREAM_CODEC, MasterworkRecipe::result,
+        //?}
         ByteBufCodecs.VAR_INT, MasterworkRecipe::xpCost,
         ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), MasterworkRecipe::copyComponentsFrom,
         (ingredients, cells, result, xpCost, copyFrom) -> new MasterworkRecipe(ingredients, cells, result, List.of(),
@@ -187,11 +203,28 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
      */
     public ItemStack resultFrom(ItemStack source) {
         if (copyComponentsFrom.isEmpty() || source.isEmpty()) {
-            return result.copy();
+            return resultStack();
         }
+        //? if >=26.1 {
+        /*ItemStack made = source.transmuteCopy(result.item().value(), result.count());
+        made.applyComponents(result.components());
+        *///?} else {
         ItemStack made = source.transmuteCopy(result.getItem(), result.getCount());
         made.applyComponents(result.getComponentsPatch());
+        //?}
         return made;
+    }
+
+    /**
+     * A new stack of the result. From 26.1 a recipe holds its result as a template: items get their components after
+     * recipes load, and again at every reload
+     */
+    public ItemStack resultStack() {
+        //? if >=26.1 {
+        /*return result.create();
+        *///?} else {
+        return result.copy();
+        //?}
     }
 
     /** Whether {@code player} has the levels the craft spends (any, in creative) */
@@ -220,8 +253,12 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
     }
 
     @Override
+    //? if >=26.1 {
+    /*public ItemStack assemble(RecipeInput input) {
+    *///?} else {
     public ItemStack assemble(RecipeInput input, HolderLookup.Provider registries) {
-        return result.copy();
+    //?}
+        return resultStack();
     }
 
     //? if <1.21.11 {
@@ -242,6 +279,19 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         return true;
     }
 
+    //? if >=26.1 {
+    /*/^* No toast when the recipe is unlocked: the recipe book never lists it ^/
+    @Override
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
+    }
+
+    *///?}
     @Override
     public RecipeSerializer<MasterworkRecipe> getSerializer() {
         return MasterworkRecipes.SERIALIZER.get();
@@ -267,7 +317,16 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
     *///?}
 
     /** Reads and writes the recipe: from datapack JSON on the server, and over the network to each player */
-    public static final class Serializer implements RecipeSerializer<MasterworkRecipe> {
+    public static RecipeSerializer<MasterworkRecipe> serializer() {
+        //? if >=26.1 {
+        /*return new RecipeSerializer<>(CODEC, STREAM_CODEC);
+        *///?} else {
+        return new Serializer();
+        //?}
+    }
+    //? if <26.1 {
+
+    private static final class Serializer implements RecipeSerializer<MasterworkRecipe> {
         @Override
         public MapCodec<MasterworkRecipe> codec() {
             return CODEC;
@@ -278,4 +337,5 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
             return STREAM_CODEC;
         }
     }
+    //?}
 }

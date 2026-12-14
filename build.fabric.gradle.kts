@@ -79,6 +79,7 @@ sourceSets.main {
     resources {
         srcDir(rootProject.file("src/generated/resources"))
         exclude("**/*.bbmodel")
+        exclude("README.md")   // the version resource folders' notes (versionResources)
         exclude("src/generated/**/.cache")
         // KubeJS is not on Fabric; NeoForge's own mixins
         exclude("kubejs.plugins.txt")

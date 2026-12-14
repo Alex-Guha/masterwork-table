@@ -20,7 +20,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.Blocks;
 //? if neoforge && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -65,13 +65,14 @@ public final class ClaimTests {
 
         IServerClaimsManagerAPI claims = OpenPACServerAPI.get(helper.getLevel().getServer()).getServerClaimsManager();
         ResourceLocation dimension = Vanilla.location(helper.getLevel().dimension());
-        ChunkPos chunk = new ChunkPos(helper.absolutePos(chest));
+        int chunkX = SectionPos.blockToSectionCoord(helper.absolutePos(chest).getX());
+        int chunkZ = SectionPos.blockToSectionCoord(helper.absolutePos(chest).getZ());
         UUID owner = UUID.randomUUID();
-        claims.claim(dimension, owner, 0, chunk.x, chunk.z, false);
+        claims.claim(dimension, owner, 0, chunkX, chunkZ, false);
         helper.assertFalse(counts(player, helper, chest), "in someone else's claim, it doesn't");
-        claims.claim(dimension, player.getUUID(), 0, chunk.x, chunk.z, false);
+        claims.claim(dimension, player.getUUID(), 0, chunkX, chunkZ, false);
         helper.assertTrue(counts(player, helper, chest), "in the player's own claim, it does");
-        claims.unclaim(dimension, chunk.x, chunk.z);
+        claims.unclaim(dimension, chunkX, chunkZ);
         helper.assertTrue(counts(player, helper, chest), "unclaimed again, it does");
         helper.succeed();
     }

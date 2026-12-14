@@ -34,7 +34,12 @@ public class FabricStorageTests {
 
         Faced() {
             super(2);
-            addListener(container -> changes++);
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            changes++;
         }
 
         @Override

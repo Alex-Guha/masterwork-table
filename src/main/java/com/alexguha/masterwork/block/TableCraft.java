@@ -102,7 +102,7 @@ public record TableCraft(UUID crafter, UUID session, ResourceLocation recipe, It
         player.level().playSound(null, table, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
         ItemStack rest = new PlayerInventorySource(player.getInventory()).insert(given);
         if (!rest.isEmpty()) {
-            player.drop(rest, false);   // at the player's feet, as a crafting table does with a full inventory
+            Vanilla.drop(player, rest);   // at the player's feet, as a crafting table does with a full inventory
         }
     }
 }

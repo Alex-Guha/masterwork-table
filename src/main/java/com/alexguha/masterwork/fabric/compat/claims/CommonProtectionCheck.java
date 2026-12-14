@@ -17,6 +17,10 @@ import net.minecraft.server.level.ServerPlayer;
 public final class CommonProtectionCheck implements ClaimCheck {
     @Override
     public boolean mayUse(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        //? if >=26.1 {
+        /*return CommonProtection.canInteractBlock(level, pos, player.nameAndId(), player);   // 2.0.0
+        *///?} else {
         return CommonProtection.canInteractBlock(level, pos, player.getGameProfile(), player);
+        //?}
     }
 }

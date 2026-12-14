@@ -10,6 +10,10 @@ import net.minecraft.world.item.crafting.RecipeManager;
 //? if >=1.21.11 {
 /*import net.minecraft.world.item.crafting.RecipeMap;
 *///?}
+//? if >=26.1 {
+/*import java.util.Collection;
+import org.spongepowered.asm.mixin.Mutable;
+*///?}
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
@@ -19,7 +23,19 @@ import org.spongepowered.asm.mixin.gen.Accessor;
  */
 @Mixin(RecipeManager.class)
 public interface RecipeManagerAccessor {
-    //? if >=1.21.11 {
+    //? if >=26.1 {
+    /*@Accessor("recipes")
+    RecipeMap masterwork$recipes();
+
+    @Accessor("recipes")
+    @Mutable
+    void masterwork$setRecipes(RecipeMap recipes);
+
+    /^* What the recipe book may unlock: every recipe but special ones, worked out with the map ^/
+    @Accessor("learnableRecipes")
+    @Mutable
+    void masterwork$setLearnableRecipes(Collection<RecipeHolder<?>> recipes);
+    *///?} else if >=1.21.11 {
     /*@Accessor("recipes")
     RecipeMap masterwork$recipes();
 

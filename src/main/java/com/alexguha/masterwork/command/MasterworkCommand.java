@@ -29,6 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 /**
@@ -82,7 +83,8 @@ public final class MasterworkCommand {
             String ingredients = recipe.ingredients().stream()
                 .map(MasterworkCommand::describe)
                 .collect(Collectors.joining(", "));
-            String result = recipe.result().getCount() + " × " + BuiltInRegistries.ITEM.getKey(recipe.result().getItem());
+            ItemStack made = recipe.resultStack();
+            String result = made.getCount() + " × " + BuiltInRegistries.ITEM.getKey(made.getItem());
             // the layout, when it leaves cells empty
             boolean packed = recipe.cells().equals(IntStream.range(0, recipe.cells().size()).boxed().toList());
             String layout = (packed ? "" : " in cells " + recipe.cells())

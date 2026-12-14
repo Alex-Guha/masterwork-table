@@ -43,7 +43,7 @@ public record RecipeView(ResourceLocation id, List<CountedIngredient> ingredient
 
     public static RecipeView of(RecipeHolder<MasterworkRecipe> holder, MinecraftServer server) {
         MasterworkRecipe recipe = holder.value();
-        return new RecipeView(Vanilla.id(holder), recipe.ingredients(), recipe.cells(), recipe.result(),
+        return new RecipeView(Vanilla.id(holder), recipe.ingredients(), recipe.cells(), recipe.resultStack(),
             recipe.describeRequirements(server), recipe.xpCost(), recipe.copyIngredient());
     }
 
@@ -52,7 +52,13 @@ public record RecipeView(ResourceLocation id, List<CountedIngredient> ingredient
      * never leave the server; the view's lines describe them)
      */
     public RecipeHolder<MasterworkRecipe> recipe() {
+        //? if >=26.1 {
+        /*return Vanilla.holder(id, new MasterworkRecipe(ingredients, cells, net.minecraft.world.item.ItemStackTemplate.fromStack(result),
+            List.of(), Optional.empty(), true, xpCost,
+        *///?} else {
         return Vanilla.holder(id, new MasterworkRecipe(ingredients, cells, result, List.of(), Optional.empty(), true,
-            xpCost, copyIngredient >= 0 ? Optional.of(cells.get(copyIngredient)) : Optional.empty()));
+            xpCost,
+        //?}
+            copyIngredient >= 0 ? Optional.of(cells.get(copyIngredient)) : Optional.empty()));
     }
 }
