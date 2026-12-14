@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -46,6 +47,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.wrapper.InvWrapper;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
@@ -189,7 +191,13 @@ final class ForgePlatform implements Platform {
             }
             return null;
         }
-        return handler == null ? null : new ItemHandlerSource(handler, pos.immutable());
+        if (handler == null) {
+            return null;
+        }
+        // Forge's plain wrapper of a container that says per face what it gives: the faces decide (ItemHandlerSource)
+        WorldlyContainer faces = handler.getClass() == InvWrapper.class && entity instanceof WorldlyContainer worldly
+            && ((InvWrapper) handler).getInv() == worldly ? worldly : null;
+        return new ItemHandlerSource(handler, pos.immutable(), faces);
     }
 
     @Override

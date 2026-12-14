@@ -68,9 +68,10 @@ public abstract class ReloadableServerResourcesMixin {
             MasterworkTable.platform().config().exclusiveMode());
     }
     //?} else {
-    /*// 1.20.1: right after the tags are bound, before Blocks.rebuildCache (where Lychee caches) and Forge's tags-updated
+    /*// 1.20.1: right after the tags are bound, before Forge's tags-updated event and before Lychee's cache, which injects
+    // before Blocks.rebuildCache, the next call: after the tags' forEach, ours comes first whichever mixin applies first
     @Inject(method = "updateRegistryTags(Lnet/minecraft/core/RegistryAccess;)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Blocks;rebuildCache()V"))
+        at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V", shift = At.Shift.AFTER))
     private void masterwork$exclusivity(net.minecraft.core.RegistryAccess registries, CallbackInfo ci) {
         Exclusivity.apply(((ReloadableServerResources) (Object) this).getRecipeManager(), registries,
             MasterworkTable.platform().config().exclusiveMode());

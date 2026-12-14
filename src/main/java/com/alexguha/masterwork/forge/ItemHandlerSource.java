@@ -9,17 +9,23 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
  * A block's item storage on Forge (its block entity's {@code ForgeCapabilities.ITEM_HANDLER}, asked with no side). Another mod's
  * handler that throws is taken as holding and giving nothing and refusing what is returned (which then goes to the
  * player), and is named in the log once, so one broken block can't break the table's menu or lose a craft's items.
+ * {@code faces} is the container when the handler is Forge's own wrapper of one that says per face which slots it gives
+ * ({@link WorldlyContainer}): Forge gives every block entity on a vanilla container base that wrapper for any side,
+ * so with no side it gives every slot, a machine's inputs and fuel included, whatever its faces allow.
  */
-record ItemHandlerSource(IItemHandler handler, BlockPos pos) implements ItemSource {
+record ItemHandlerSource(IItemHandler handler, BlockPos pos, @Nullable WorldlyContainer faces) implements ItemSource {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Set<Class<?>> FAILED = ConcurrentHashMap.newKeySet();
 
@@ -37,8 +43,28 @@ record ItemHandlerSource(IItemHandler handler, BlockPos pos) implements ItemSour
     public boolean gives(int slot) {
         return guard(() -> {
             ItemStack one = handler.extractItem(slot, 1, true);
-            return !one.isEmpty() && ItemStack.isSameItemSameComponents(one, handler.getStackInSlot(slot));
+            return !one.isEmpty() && ItemStack.isSameItemSameComponents(one, handler.getStackInSlot(slot))
+                && facesGive(slot, handler.getStackInSlot(slot));
         }, false);
+    }
+
+    /** Whether some face lists the slot and lets this stack out of it */
+    private boolean facesGive(int slot, ItemStack stack) {
+        if (faces == null) {
+            return true;
+        }
+        for (Direction face : Direction.values()) {
+            int[] listed = faces.getSlotsForFace(face);
+            if (listed == null) {
+                continue;   // some mods' containers answer null for a face that lists nothing
+            }
+            for (int slotOfFace : listed) {
+                if (slotOfFace == slot && faces.canTakeItemThroughFace(slot, stack, face)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @Override

@@ -183,6 +183,28 @@ public final class StorageTests {
         helper.succeed();
     }
 
+    //? if !neoforge {
+    // A container that says per face what it gives: only what some face lets out counts. A brewing stand gives its
+    // potions but never its ingredient (Forge's and Fabric's wrappers asked with no side give every slot otherwise).
+    // Not on NeoForge, whose own wrapper of a vanilla machine gives every slot with no side: there they are tagged
+    /*@GameTest(template = ROOM)
+    public void onlyWhatSomeFaceGivesCounts(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        Container stand = place(helper, pos, Blocks.BREWING_STAND);
+        stand.setItem(0, new ItemStack(Items.GLASS_BOTTLE));
+        stand.setItem(3, new ItemStack(Items.NETHER_WART, 5));
+        ItemSource source = MasterworkTable.platform().itemSource(helper.getLevel(), helper.absolutePos(pos));
+        boolean bottleGiven = false;
+        for (int slot = 0; slot < source.slots(); slot++) {
+            ItemStack there = source.peek(slot);
+            helper.assertTrue(!(there.is(Items.NETHER_WART) && source.gives(slot)), "the ingredient is not given");
+            bottleGiven |= there.is(Items.GLASS_BOTTLE) && source.gives(slot);
+        }
+        helper.assertTrue(bottleGiven, "the bottle is");
+        helper.succeed();
+    }
+    *///?}
+
     /** A creative storage still holds what was taken: nothing goes back, and nothing to the player either */
     @GameTest(template = ROOM)
     public void endlessStorageGetsNothingBack(GameTestHelper helper) {

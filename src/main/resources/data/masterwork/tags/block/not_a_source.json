@@ -3640,6 +3640,522 @@
     {
       "id": "wormhole:coal_generator",
       "required": false
+    },
+    {
+      "id": "thermal:machine_furnace",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_sawmill",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_pulverizer",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_smelter",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_insolator",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_centrifuge",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_press",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_crucible",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_chiller",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_refinery",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_pyrolyzer",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_bottler",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_brewer",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_crystallizer",
+      "required": false
+    },
+    {
+      "id": "thermal:machine_crafter",
+      "required": false
+    },
+    {
+      "id": "thermal:dynamo_stirling",
+      "required": false
+    },
+    {
+      "id": "thermal:dynamo_compression",
+      "required": false
+    },
+    {
+      "id": "thermal:dynamo_magmatic",
+      "required": false
+    },
+    {
+      "id": "thermal:dynamo_numismatic",
+      "required": false
+    },
+    {
+      "id": "thermal:dynamo_lapidary",
+      "required": false
+    },
+    {
+      "id": "thermal:dynamo_disenchantment",
+      "required": false
+    },
+    {
+      "id": "thermal:dynamo_gourmand",
+      "required": false
+    },
+    {
+      "id": "thermal:device_composter",
+      "required": false
+    },
+    {
+      "id": "thermal:device_fisher",
+      "required": false
+    },
+    {
+      "id": "thermal:device_nullifier",
+      "required": false
+    },
+    {
+      "id": "thermal:device_tree_extractor",
+      "required": false
+    },
+    {
+      "id": "thermal:device_potion_diffuser",
+      "required": false
+    },
+    {
+      "id": "thermal:charge_bench",
+      "required": false
+    },
+    {
+      "id": "thermal:tinker_bench",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:air_compressor",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:advanced_air_compressor",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:liquid_compressor",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:advanced_liquid_compressor",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:air_cannon",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:assembly_controller",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:charging_station",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:display_table",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:display_shelf",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:etching_tank",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:fluid_mixer",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:gas_lift",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:kerosene_lamp",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:omnidirectional_hopper",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:pressure_chamber_interface",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:pressurized_spawner",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:programmable_controller",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:programmer",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:security_station",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:sentry_turret",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:tag_workbench",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:thermopneumatic_processing_plant",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:universal_sensor",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:uv_light_box",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:vacuum_trap",
+      "required": false
+    },
+    {
+      "id": "pneumaticcraft:aerial_interface",
+      "required": false
+    },
+    {
+      "id": "botania:crafty_crate",
+      "required": false
+    },
+    {
+      "id": "botania:mana_spreader",
+      "required": false
+    },
+    {
+      "id": "botania:redstone_spreader",
+      "required": false
+    },
+    {
+      "id": "botania:elven_spreader",
+      "required": false
+    },
+    {
+      "id": "botania:gaia_spreader",
+      "required": false
+    },
+    {
+      "id": "botania:prism",
+      "required": false
+    },
+    {
+      "id": "botania:spark_changer",
+      "required": false
+    },
+    {
+      "id": "botania:red_string_container",
+      "required": false
+    },
+    {
+      "id": "botania:red_string_dispenser",
+      "required": false
+    },
+    {
+      "id": "tconstruct:seared_melter",
+      "required": false
+    },
+    {
+      "id": "tconstruct:smeltery_controller",
+      "required": false
+    },
+    {
+      "id": "tconstruct:foundry_controller",
+      "required": false
+    },
+    {
+      "id": "tconstruct:seared_heater",
+      "required": false
+    },
+    {
+      "id": "tconstruct:seared_chute",
+      "required": false
+    },
+    {
+      "id": "tconstruct:scorched_chute",
+      "required": false
+    },
+    {
+      "id": "aether:altar",
+      "required": false
+    },
+    {
+      "id": "aether:freezer",
+      "required": false
+    },
+    {
+      "id": "aether:incubator",
+      "required": false
+    },
+    {
+      "id": "aether:treasure_chest",
+      "required": false
+    },
+    {
+      "id": "vampirism:alchemical_cauldron",
+      "required": false
+    },
+    {
+      "id": "vampirism:alchemy_table",
+      "required": false
+    },
+    {
+      "id": "vampirism:potion_table",
+      "required": false
+    },
+    {
+      "id": "vampirism:altar_infusion",
+      "required": false
+    },
+    {
+      "id": "vampirism:blood_grinder",
+      "required": false
+    },
+    {
+      "id": "mysticalagriculture:inferium_furnace",
+      "required": false
+    },
+    {
+      "id": "mysticalagriculture:prudentium_furnace",
+      "required": false
+    },
+    {
+      "id": "mysticalagriculture:tertium_furnace",
+      "required": false
+    },
+    {
+      "id": "mysticalagriculture:imperium_furnace",
+      "required": false
+    },
+    {
+      "id": "mysticalagriculture:supremium_furnace",
+      "required": false
+    },
+    {
+      "id": "mysticalagriculture:awakened_supremium_furnace",
+      "required": false
+    },
+    {
+      "id": "nethersdelight:blackstone_furnace",
+      "required": false
+    },
+    {
+      "id": "nethersdelight:blackstone_blast_furnace",
+      "required": false
+    },
+    {
+      "id": "nethersdelight:nether_brick_smoker",
+      "required": false
+    },
+    {
+      "id": "blue_skies:snowcap_oven",
+      "required": false
+    },
+    {
+      "id": "blue_skies:horizonite_forge",
+      "required": false
+    },
+    {
+      "id": "toughasnails:thermoregulator",
+      "required": false
+    },
+    {
+      "id": "villagersplus:ore_grinder",
+      "required": false
+    },
+    {
+      "id": "bakery:crafting_bowl",
+      "required": false
+    },
+    {
+      "id": "cookingforblockheads:oven",
+      "required": false
+    },
+    {
+      "id": "quark:crafter",
+      "required": false
+    },
+    {
+      "id": "expatternprovider:ex_drive",
+      "required": false
+    },
+    {
+      "id": "expatternprovider:ex_io_port",
+      "required": false
+    },
+    {
+      "id": "expatternprovider:ex_molecular_assembler",
+      "required": false
+    },
+    {
+      "id": "expatternprovider:crystal_fixer",
+      "required": false
+    },
+    {
+      "id": "expatternprovider:ex_inscriber",
+      "required": false
+    },
+    {
+      "id": "expatternprovider:ex_charger",
+      "required": false
+    },
+    {
+      "id": "expatternprovider:circuit_cutter",
+      "required": false
+    },
+    {
+      "id": "expatternprovider:caner",
+      "required": false
+    },
+    {
+      "id": "refinedstorage:disk_manipulator",
+      "required": false
+    },
+    {
+      "id": "storagedrawers:controller_slave",
+      "required": false
+    },
+    {
+      "id": "toms_storage:ts.inventory_connector",
+      "required": false
+    },
+    {
+      "id": "toms_storage:ts.inventory_proxy",
+      "required": false
+    },
+    {
+      "id": "toms_storage:ts.open_crate",
+      "required": false
+    },
+    {
+      "id": "toms_storage:ts.inventory_cable_connector",
+      "required": false
+    },
+    {
+      "id": "toms_storage:ts.inventory_cable_connector_filtered",
+      "required": false
+    },
+    {
+      "id": "toms_storage:ts.inventory_cable_connector_framed",
+      "required": false
+    },
+    {
+      "id": "forcecraft:infuser",
+      "required": false
+    },
+    {
+      "id": "forcecraft:white_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:orange_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:magenta_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:light_blue_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:yellow_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:lime_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:pink_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:gray_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:light_gray_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:cyan_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:purple_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:blue_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:brown_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:green_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:red_force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:black_force_furnace",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:auto_crafter",
+      "required": false
     }
   ]
 }

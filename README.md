@@ -83,7 +83,7 @@ Two triggers:
 
 ### On Minecraft 1.20.1
 
-The same recipes, triggers and tags, in 1.20.1's formats: recipes in `data/<namespace>/recipes/` and tags in `tags/blocks/`; a result is `{"item": "minecraft:beacon", "count": 1, "nbt": "{...}"}` (an `id` works too, components don't); predicates (`predicate` requirements, the triggers' `player` and `item`) are 1.20.1's. Items keep their data in NBT there, not components: `copy_components_from` carries the item's NBT over, an item with NBT of another mod counts as holding something, and `masterwork:not_contents` has no effect. There is no mace, so no mace conversion, and no KubeJS integration (KubeJS 6).
+The same recipes, triggers and tags, in 1.20.1's formats: recipes in `data/<namespace>/recipes/` and tags in `tags/blocks/`; a result is `{"item": "minecraft:beacon", "count": 1, "nbt": "{...}"}` (an `id` works too, components don't); predicates (`predicate` requirements, the triggers' `player` and `item`) are 1.20.1's. Items keep their data in NBT there, not components: `copy_components_from` carries the item's NBT over, an item with NBT of another mod counts as holding something (but for a few keys known to hold nothing, those of the mods `masterwork:not_contents` names elsewhere), and that tag has no effect. There is no mace, so no mace conversion, and no KubeJS integration (KubeJS 6).
 
 ### KubeJS and CraftTweaker
 
