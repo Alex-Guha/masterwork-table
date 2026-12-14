@@ -525,11 +525,13 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     /** A click on a tile of the book selects its recipe; true if the click was the book's */
     private boolean clicked(double mouseX, double mouseY, int button) {
         draggedCells.clear();
-        if (searchBox != null && !searchBox.isMouseOver(mouseX, mouseY)) {
-            searchBox.setFocused(false);
+        if (searchBox != null && getFocused() == searchBox && !searchBox.isMouseOver(mouseX, mouseY)) {
+            // through the screen, which keeps which child has the focus: unfocused behind its back, the box would
+            // count as focused still, and a click back on it would not give it the focus again
+            setFocused(null);
         }
         Optional<RecipeView> tile = tileAt((int) mouseX - leftPos, (int) mouseY - topPos);
-        if (button == 0 && tile.isPresent()) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && tile.isPresent()) {
             ResourceLocation id = tile.get().id();
             // clicking the selected recipe again deselects it and empties the grid
             select(state().selected().equals(Optional.of(id)) ? Optional.empty() : Optional.of(id));
@@ -569,7 +571,9 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     //?}
 
     private void dragged(int button) {
-        if ((button == 0 || button == 1) && !menu.getCarried().isEmpty() && hoveredSlot instanceof MasterworkMenu.GhostSlot
+        // the button's number, never a literal: from 26.1 mouse buttons are numbered from 1, left being 1 and right 3
+        boolean placing = button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT;
+        if (placing && !menu.getCarried().isEmpty() && hoveredSlot instanceof MasterworkMenu.GhostSlot
                 && draggedCells.add(hoveredSlot.index)) {
             slotClicked(hoveredSlot, hoveredSlot.index, 0, ClickType.PICKUP);
         }
