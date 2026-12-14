@@ -8,7 +8,7 @@ package com.alexguha.masterwork.gametest;
  * holder's namespace ({@code @PrefixGameTestTemplate(false)}); Fabric, and NeoForge from 1.21.5, take the full id
  */
 public final class Templates {
-    //? if neoforge && <1.21.11 {
+    //? if !fabric && <1.21.11 {
     /** 1×1×1 */
     public static final String EMPTY = "empty";
     /** 9×4×9, nothing in it */

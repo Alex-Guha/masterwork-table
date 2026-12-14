@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.network;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.recipe.CountedIngredient;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.platform.Vanilla;
@@ -29,7 +30,7 @@ public record RecipeView(ResourceLocation id, List<CountedIngredient> ingredient
     /** Written field by field: more fields than vanilla's composite takes on 1.21.1 */
     public static final StreamCodec<RegistryFriendlyByteBuf, RecipeView> STREAM_CODEC = StreamCodec.of(
         (buf, view) -> {
-            ResourceLocation.STREAM_CODEC.encode(buf, view.id());
+            Ids.STREAM_CODEC.encode(buf, view.id());
             INGREDIENTS.encode(buf, view.ingredients());
             CELLS.encode(buf, view.cells());
             ItemStack.STREAM_CODEC.encode(buf, view.result());
@@ -37,7 +38,7 @@ public record RecipeView(ResourceLocation id, List<CountedIngredient> ingredient
             ByteBufCodecs.VAR_INT.encode(buf, view.xpCost());
             ByteBufCodecs.VAR_INT.encode(buf, view.copyIngredient());
         },
-        buf -> new RecipeView(ResourceLocation.STREAM_CODEC.decode(buf), INGREDIENTS.decode(buf), CELLS.decode(buf),
+        buf -> new RecipeView(Ids.STREAM_CODEC.decode(buf), INGREDIENTS.decode(buf), CELLS.decode(buf),
             ItemStack.STREAM_CODEC.decode(buf), LINES.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
             ByteBufCodecs.VAR_INT.decode(buf)));
 
@@ -52,13 +53,16 @@ public record RecipeView(ResourceLocation id, List<CountedIngredient> ingredient
      * never leave the server; the view's lines describe them)
      */
     public RecipeHolder<MasterworkRecipe> recipe() {
+        Optional<Integer> copyFrom = copyIngredient >= 0 ? Optional.of(cells.get(copyIngredient)) : Optional.empty();
         //? if >=26.1 {
-        /*return Vanilla.holder(id, new MasterworkRecipe(ingredients, cells, net.minecraft.world.item.ItemStackTemplate.fromStack(result),
-            List.of(), Optional.empty(), true, xpCost,
-        *///?} else {
-        return Vanilla.holder(id, new MasterworkRecipe(ingredients, cells, result, List.of(), Optional.empty(), true,
-            xpCost,
-        //?}
-            copyIngredient >= 0 ? Optional.of(cells.get(copyIngredient)) : Optional.empty()));
+        /*return Vanilla.holder(id, new MasterworkRecipe(ingredients, cells,
+            net.minecraft.world.item.ItemStackTemplate.fromStack(result), List.of(), Optional.empty(), true, xpCost, copyFrom));
+        *///?} else if >=1.21 {
+        return Vanilla.holder(id, new MasterworkRecipe(ingredients, cells, result, List.of(), Optional.empty(), true, xpCost,
+            copyFrom));
+        //?} else {
+        /*return Vanilla.holder(id, new MasterworkRecipe(ingredients, cells, result, List.of(), Optional.empty(), true, xpCost,
+            copyFrom, id));
+        *///?}
     }
 }

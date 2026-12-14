@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.network;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -16,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  * ingredient this player has enough of (bit {@code n} for cell {@code n}), so that those float above the table's top.
  */
 public record GridState(BlockPos table, int readyCells) implements CustomPacketPayload {
-    public static final Type<GridState> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "grid_state"));
+    public static final Type<GridState> TYPE = new Type<>(Ids.of(MasterworkTable.MODID, "grid_state"));
     public static final StreamCodec<RegistryFriendlyByteBuf, GridState> STREAM_CODEC = StreamCodec.composite(
         BlockPos.STREAM_CODEC, GridState::table,
         ByteBufCodecs.VAR_INT, GridState::readyCells,

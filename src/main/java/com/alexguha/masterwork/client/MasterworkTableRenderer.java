@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.client;
 
+import com.alexguha.masterwork.platform.Ids;
 // import com.alexguha.masterwork.MasterworkTable;   // the orbiting lights
 import com.alexguha.masterwork.block.MasterworkTableBlock;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
@@ -70,7 +71,7 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
     // table, each on a helix winding up and down its height. To bring them back, uncomment these constants, the call
     // in render, renderLights with quad and vertex, the culling box and the imports.
     // private static final ResourceLocation LIGHT =
-    //     ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "textures/misc/orbit_light.png");
+    //     Ids.of(MasterworkTable.MODID, "textures/misc/orbit_light.png");
     // private static final int LIGHTS = 3;
     // /** How far from the table's middle the lights circle, and the height they wind through */
     // private static final float ORBIT_RADIUS = 0.8F;

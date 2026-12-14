@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.storage;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.compat.claims.Claims;
 import com.alexguha.masterwork.mixin.BaseContainerBlockEntityAccessor;
@@ -22,7 +23,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+//? if >=1.21 {
 import net.minecraft.world.RandomizableContainer;
+//?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
@@ -35,7 +38,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 public final class SourceScanner {
     /** Blocks never drawn from, though they hold items: machines and the like. Pack makers can add to it. */
     public static final TagKey<Block> NOT_A_SOURCE =
-        TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "not_a_source"));
+        TagKey.create(Registries.BLOCK, Ids.of(MasterworkTable.MODID, "not_a_source"));
 
     private SourceScanner() {
     }
@@ -131,7 +134,12 @@ public final class SourceScanner {
      * someone opens it.
      */
     private static boolean unopenedLoot(ServerLevel level, BlockPos pos) {
+        //? if <1.21 {
+        /*return level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity container
+            && ((com.alexguha.masterwork.mixin.RandomizableContainerAccessor) container).masterwork$lootTable() != null;
+        *///?} else {
         return level.getBlockEntity(pos) instanceof RandomizableContainer container && container.getLootTable() != null;
+        //?}
     }
 
     /**

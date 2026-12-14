@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.network;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.MasterworkRecipes;
 import com.alexguha.masterwork.platform.Vanilla;
@@ -27,9 +28,9 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  */
 public record LockedRecipes(List<ResourceLocation> locked) implements CustomPacketPayload {
     public static final Type<LockedRecipes> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "locked_recipes"));
+        new Type<>(Ids.of(MasterworkTable.MODID, "locked_recipes"));
     public static final StreamCodec<RegistryFriendlyByteBuf, LockedRecipes> STREAM_CODEC =
-        ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()).map(LockedRecipes::new, LockedRecipes::locked).cast();
+        Ids.STREAM_CODEC.apply(ByteBufCodecs.list()).map(LockedRecipes::new, LockedRecipes::locked).cast();
 
     private static final int CHECK_EVERY = 20;
     /** What each player was last sent */

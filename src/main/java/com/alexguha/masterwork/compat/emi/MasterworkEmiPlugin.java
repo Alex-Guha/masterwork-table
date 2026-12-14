@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.compat.emi;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
@@ -47,15 +48,20 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 @EmiEntrypoint
 public class MasterworkEmiPlugin implements EmiPlugin {
     static final EmiRecipeCategory CATEGORY = new EmiRecipeCategory(
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "crafting"),
+        Ids.of(MasterworkTable.MODID, "crafting"),
         EmiStack.of(MasterworkBlocks.TABLE_ITEM.get()));
 
     @Override
     public void register(EmiRegistry registry) {
         registry.addCategory(CATEGORY);
         registry.addWorkstation(CATEGORY, EmiStack.of(MasterworkBlocks.TABLE_ITEM.get()));
+        //? if >=1.21 {
         List<RecipeHolder<MasterworkRecipe>> recipes =
             new ArrayList<>(registry.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()));
+        //?} else {
+        /*List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(registry.getRecipeManager()
+            .getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream().map(RecipeHolder::of).toList());
+        *///?}
         recipes.sort(Comparator.comparing(holder -> Vanilla.id(holder).toString()));
         recipes.forEach(holder -> registry.addRecipe(new MasterworkEmiRecipe(holder)));
 

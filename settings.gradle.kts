@@ -27,6 +27,7 @@ stonecutter {
             for (loader in loaders) version("$minecraft-$loader", minecraft).buildscript("build.$loader.gradle.kts")
         }
 
+        match("1.20.1", "forge")
         match("1.21.1", "neoforge", "fabric")
         match("1.21.11", "neoforge", "fabric")
         match("26.3", "neoforge", "fabric")

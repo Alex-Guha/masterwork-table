@@ -36,7 +36,9 @@ public final class Gui {
 
     /** A sprite of the GUI atlas */
     public static void sprite(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
-        //? if >=1.21.11 {
+        //? if <1.21 {
+        /*com.alexguha.masterwork.legacy.WidgetSprites.draw(graphics, sprite, x, y, width, height);   // no GUI atlas yet
+        *///?} else if >=1.21.11 {
         /*graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height);
         *///?} else {
         graphics.blitSprite(sprite, x, y, width, height);

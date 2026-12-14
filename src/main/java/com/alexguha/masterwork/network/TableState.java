@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.network;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import java.util.HashSet;
 import java.util.List;
@@ -23,13 +24,13 @@ public record TableState(int containerId, Optional<ResourceLocation> selected, L
                          Set<ResourceLocation> locked, Set<ResourceLocation> craftable) implements CustomPacketPayload {
     public static final TableState NONE = new TableState(-1, Optional.empty(), List.of(), Set.of(), Set.of());
     public static final Type<TableState> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "table_state"));
+        new Type<>(Ids.of(MasterworkTable.MODID, "table_state"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TableState> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VAR_INT, TableState::containerId,
-        ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), TableState::selected,
+        ByteBufCodecs.optional(Ids.STREAM_CODEC), TableState::selected,
         ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), TableState::available,
-        ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.collection(HashSet::new)), TableState::locked,
-        ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.collection(HashSet::new)), TableState::craftable,
+        Ids.STREAM_CODEC.apply(ByteBufCodecs.collection(HashSet::new)), TableState::locked,
+        Ids.STREAM_CODEC.apply(ByteBufCodecs.collection(HashSet::new)), TableState::craftable,
         TableState::new);
 
     @Override

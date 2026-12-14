@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shapeless", "ingredients": [{"item": "minecraft:book"}, {"item": "minecraft:redstone"}], "result": {"item": "minecraft:enchanted_book", "nbt": "{StoredEnchantments:[{id:\"minecraft:efficiency\",lvl:1s}]}"}}

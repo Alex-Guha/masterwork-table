@@ -4,8 +4,17 @@ stonecutter active "1.21.1-neoforge"
 
 stonecutter parameters {
     val loader = current.project.substringAfter('-')
-    // `//? if neoforge {` ... `//?}` and `//? if fabric {` ... `//?}`
-    constants { match(loader, "neoforge", "fabric") }
+    // `//? if neoforge {` ... `//?}`, `//? if fabric {`, `//? if forge {`; `//? if !fabric {` for NeoForge and Forge alike
+    constants { match(loader, "neoforge", "fabric", "forge") }
+    // Forge's packages where NeoForge kept Forge's classes under its own name (FakePlayer, GameTestHolder, the mod list)
+    replacements {
+        string(loader == "forge") {
+            replace("net.neoforged.neoforge.", "net.minecraftforge.")
+            replace("net.neoforged.fml.", "net.minecraftforge.fml.")
+            replace("net.neoforged.bus.api.", "net.minecraftforge.eventbus.api.")
+            replace("import net.neoforged.fml.common.EventBusSubscriber;", "import net.minecraftforge.fml.common.Mod.EventBusSubscriber;")
+        }
+    }
     // GameTests from 1.21.5, when vanilla's @GameTest is gone: each test file imports the loader's (NeoForge: ours,
     // gametest.neoforge.GameTest, with vanilla's attributes). Fabric's has its own attributes (structure, maxTicks with a
     // default of 20, an environment for a batch: data/masterwork/test_environment in src/gametest/resources-1.21.2); a
@@ -15,6 +24,67 @@ stonecutter parameters {
             replace("@GameTest(template = ", "@GameTest(maxTicks = 100, structure = ")
             replace("@GameTest(timeoutTicks = 200, template = ", "@GameTest(maxTicks = 200, structure = ")
             replace("batch = \"", "environment = \"masterwork:batch_")
+        }
+    }
+    // Minecraft 1.20.1 (Forge): what came later is stood in for by our own classes of the same names (legacy/). Targets
+    // no other text contains (a replacement runs backwards too), sources no other replacement's overlap (the longest
+    // match wins, across every node's rules: ResourceLocation's factories go through platform.Ids for that reason)
+    replacements {
+        string(current.parsed < "1.21") {
+            replace("import net.minecraft.network.codec.StreamCodec;", "import com.alexguha.masterwork.legacy.StreamCodec;")
+            replace("import net.minecraft.network.codec.ByteBufCodecs;", "import com.alexguha.masterwork.legacy.ByteBufCodecs;")
+            replace("import net.minecraft.network.RegistryFriendlyByteBuf;", "import com.alexguha.masterwork.legacy.RegistryFriendlyByteBuf;")
+            replace("import net.minecraft.network.protocol.common.custom.CustomPacketPayload;", "import com.alexguha.masterwork.legacy.CustomPacketPayload;")
+            replace("import net.minecraft.network.chat.ComponentSerialization;", "import com.alexguha.masterwork.legacy.ComponentSerialization;")
+            replace("import net.minecraft.world.item.crafting.RecipeHolder;", "import com.alexguha.masterwork.legacy.RecipeHolder;")
+            replace("import net.minecraft.world.item.crafting.RecipeInput;", "import com.alexguha.masterwork.legacy.RecipeInput;")
+            replace("ItemStack.STRICT_CODEC", "com.alexguha.masterwork.legacy.Codecs.RECIPE_RESULT")
+            replace("EntityPredicate.ADVANCEMENT_CODEC", "com.alexguha.masterwork.legacy.Codecs.PLAYER_PREDICATE")
+            replace("import net.minecraft.client.gui.components.WidgetSprites;", "import com.alexguha.masterwork.legacy.WidgetSprites;")
+            replace("import net.minecraft.client.gui.components.ImageButton;", "import com.alexguha.masterwork.legacy.ImageButton;")
+            replace("RecipeBookComponent.RECIPE_BUTTON_SPRITES", "com.alexguha.masterwork.legacy.WidgetSprites.RECIPE_BUTTON")
+            replace("Math.clamp(", "net.minecraft.util.Mth.clamp(")
+            // JEI 15's screen properties: getters
+            replace("public Class<? extends Screen> screenClass()", "public Class<? extends Screen> getScreenClass()")
+            replace("public int guiLeft()", "public int getGuiLeft()")
+            replace("public int guiTop()", "public int getGuiTop()")
+            replace("public int guiXSize()", "public int getGuiXSize()")
+            replace("public int guiYSize()", "public int getGuiYSize()")
+            replace("public int screenWidth()", "public int getScreenWidth()")
+            replace("public int screenHeight()", "public int getScreenHeight()")
+            // the recipe's optional fields: strict, as from 1.20.5 (Codecs.strict)
+            replace("Requirement.CODEC.listOf().optionalFieldOf(\"requirements\", List.of())", "com.alexguha.masterwork.legacy.Codecs.strict(Requirement.CODEC.listOf(), \"requirements\", List.of())")
+            replace("ComponentSerialization.CODEC.optionalFieldOf(\"requirements_description\")", "com.alexguha.masterwork.legacy.Codecs.strict(ComponentSerialization.CODEC, \"requirements_description\")")
+            replace("Codec.BOOL.optionalFieldOf(\"exclusive\", true)", "com.alexguha.masterwork.legacy.Codecs.strict(Codec.BOOL, \"exclusive\", true)")
+            replace("ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf(\"xp_cost\", 0)", "com.alexguha.masterwork.legacy.Codecs.strict(ExtraCodecs.NON_NEGATIVE_INT, \"xp_cost\", 0)")
+            replace("ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf(\"copy_components_from\")", "com.alexguha.masterwork.legacy.Codecs.strict(ExtraCodecs.NON_NEGATIVE_INT, \"copy_components_from\")")
+            replace("ExtraCodecs.POSITIVE_INT.optionalFieldOf(\"count\", 1)", "com.alexguha.masterwork.legacy.Codecs.strict(ExtraCodecs.POSITIVE_INT, \"count\", 1)")
+            replace("ComponentSerialization.CODEC.optionalFieldOf(\"description\")", "com.alexguha.masterwork.legacy.Codecs.strict(ComponentSerialization.CODEC, \"description\")")
+            replace("Requirement::codecOf);", "type -> codecOf(type).map(codec -> codec.codec()));")
+            replace("StatAtLeast::codecOf);", "type -> codecOf(type).codec());")
+            replace("ItemEntityRenderer.renderMultipleFromCount(", "com.alexguha.masterwork.legacy.ItemClusters.render(")
+            replace("ItemStack.isSameItemSameComponents(", "ItemStack.isSameItemSameTags(")
+            replace("ItemStack.hashItemAndComponents(", "com.alexguha.masterwork.legacy.Items.hash(")
+            replace("ItemStack.listMatches(", "com.alexguha.masterwork.legacy.Items.listMatches(")
+            replace("stack.getComponentsPatch().isEmpty()", "com.alexguha.masterwork.legacy.Items.ownTag(stack) == null")
+            replace(".getOrThrow()", ".getOrThrow(false, error -> { })")
+            replace(".ifSuccess(", ".result().ifPresent(")
+            replace(".validate(MasterworkRecipe::checkIngredients)", ".flatXmap(MasterworkRecipe::checkIngredients, MasterworkRecipe::checkIngredients)")
+            replace(".validate(MasterworkRecipe::checkCopy)", ".flatXmap(MasterworkRecipe::checkCopy, MasterworkRecipe::checkCopy)")
+            replace(".withColor(canPay(recipe) ? XP_GREEN : XP_RED)", ".withStyle(style -> style.withColor(canPay(recipe) ? XP_GREEN : XP_RED))")
+            replace("protected BlockState rotate(", "public BlockState rotate(")
+            replace("protected BlockState mirror(", "public BlockState mirror(")
+            replace("protected VoxelShape getShape(", "public VoxelShape getShape(")
+            replace("protected void onRemove(", "public void onRemove(")
+            replace("table.grid().getItems()", "com.alexguha.masterwork.legacy.Items.of(table.grid())")
+            replace("grid.getItems()", "com.alexguha.masterwork.legacy.Items.of(grid)")
+            replace("ItemStack.OPTIONAL_CODEC", "com.alexguha.masterwork.legacy.Codecs.OPTIONAL_ITEM_STACK")
+            replace("Ingredient.CODEC_NONEMPTY", "com.alexguha.masterwork.legacy.Codecs.INGREDIENT")
+            replace("getResultItem(HolderLookup.Provider registries)", "getResultItem(net.minecraft.core.RegistryAccess registries)")
+            replace("ItemStack.STREAM_CODEC", "com.alexguha.masterwork.legacy.ByteBufCodecs.ITEM_STACK")
+            replace("ItemStack.OPTIONAL_STREAM_CODEC", "com.alexguha.masterwork.legacy.ByteBufCodecs.OPTIONAL_ITEM_STACK")
+            replace("BlockPos.STREAM_CODEC", "com.alexguha.masterwork.legacy.ByteBufCodecs.BLOCK_POS")
+            replace("Ingredient.CONTENTS_STREAM_CODEC", "com.alexguha.masterwork.legacy.ByteBufCodecs.INGREDIENT")
         }
     }
     // Classes and packages Mojang renamed: the source keeps the 1.21.1 names. A replacement also runs backwards on
@@ -157,8 +227,8 @@ extra["compatSources"] = mapOf(
     "flan" to listOf("compat/claims/Flan.java"),
     "yawp" to listOf("compat/claims/Yawp.java"),
     "twilightforest" to listOf("compat/claims/TwilightForest.java"),
-    "mffs" to listOf("neoforge/compat/claims/Mffs.java"),
-    "structures_tweaker" to listOf("neoforge/compat/claims/StructuresTweaker.java"),
+    "mffs" to listOf("compat/claims/Mffs.java"),
+    "structures_tweaker" to listOf("compat/claims/StructuresTweaker.java"),
     "cpa" to listOf("fabric/compat/claims/CommonProtectionCheck.java"),
     "htm" to listOf("fabric/compat/claims/HtmLocks.java"),
     "sable" to listOf("client/compat/SableShips.java"),
@@ -167,6 +237,11 @@ extra["compatSources"] = mapOf(
 // Sources that exist only from (`since:<version>`) or only before (`before:<version>`) a Minecraft version, under
 // src/main/java/com/alexguha/masterwork/: whole files whose subject changed too much for a Stonecutter comment
 extra["versionSources"] = mapOf(
+    // the 1.20.1 stand-ins for vanilla classes of later versions (stonecutter replacements above), and 1.20.1's own
+    // advancement triggers (legacy/advancement: the same classes, written for triggers that read JSON)
+    "before:1.21" to listOf("legacy/**"),
+    "since:1.21" to listOf("advancement/OpenedTableTrigger.java", "advancement/CraftedAtTableTrigger.java",
+        "gametest/neoforge/GameTestServerProfiles.java"),
     // NeoForge's transfer API (1.21.9), particles drawn by groups that submit render states (1.21.9), and GameTests
     // registered as functions and instances (1.21.5)
     "since:1.21.11" to listOf("neoforge/ResourceHandlerSource.java", "neoforge/mixin/**", "client/DrawInParticleGroup.java",
@@ -182,6 +257,7 @@ extra["versionSources"] = mapOf(
 extra["versionResources"] = mapOf(
     "since:26.1" to "resources-26.1",
     "since:1.21.11" to "resources-1.21.2",
+    "before:1.21" to "resources-1.20.1",
 )
 // Mixin configs a node has only from or before a Minecraft version, under src/main/resources
 extra["versionMixinConfigs"] = mapOf(

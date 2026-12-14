@@ -42,7 +42,7 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
     private static final Component TITLE = Component.translatable("container.masterwork.masterwork_table");
     private static final Component BUSY = Component.translatable("masterwork.table.busy");
 
-    //? if <26.1 {
+    //? if >=1.21 && <26.1 {
     public static final MapCodec<MasterworkTableBlock> CODEC = simpleCodec(MasterworkTableBlock::new);
     //?}
 
@@ -107,7 +107,7 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
             0.5 + (away.getStepZ() * (1 - row) + right.getStepZ() * (column - 1)) * CELL_STEP);
     }
 
-    //? if <26.1 {
+    //? if >=1.21 && <26.1 {
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
@@ -131,8 +131,13 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
      * menu, and what waits for the owner must not go into the machine.
      */
     @Override
+    //? if <1.21 {
+    /*public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+    *///?} else {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
+    //?}
         if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof MasterworkTableBlockEntity table) {
             if (!isRealPlayer(serverPlayer)) {
                 return InteractionResult.PASS;
@@ -156,6 +161,14 @@ public class MasterworkTableBlock extends Block implements EntityBlock {
         return Vanilla.server(player).getPlayerList().getPlayer(player.getUUID()) == player;
     }
 
+    //? if forge {
+    /*/^* Forge 1.20.1 asks a block for its client extensions as it is made (later loaders register them by event) ^/
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientBlockExtensions> consumer) {
+        consumer.accept(com.alexguha.masterwork.forge.client.TableClientExtensions.INSTANCE);
+    }
+
+    *///?}
     /** The server ticks a table to finish its crafts; the client has nothing to tick */
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state,

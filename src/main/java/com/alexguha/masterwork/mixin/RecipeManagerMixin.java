@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 public abstract class RecipeManagerMixin {
     // from 26.1 recipes are a registry's elements, and the manager is made from them when the server's resources are:
     // the early pass is fired there (ReloadableServerResourcesMixin), not by any manager made
-    //? if <26.1 {
+    //? if >=1.21 && <26.1 {
     @Shadow
     @Final
     private HolderLookup.Provider registries;
@@ -43,12 +43,20 @@ public abstract class RecipeManagerMixin {
                                           CallbackInfo ci) {
         RecipesLoaded.fire((RecipeManager) (Object) this, registries);
     }
-    *///?} else if <1.21.11 {
+    *///?} else if >=1.21 && <1.21.11 {
     @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
         at = @At("TAIL"))
     private void masterwork$recipesLoaded(Map<ResourceLocation, JsonElement> recipes, ResourceManager resources,
                                           ProfilerFiller profiler, CallbackInfo ci) {
         RecipesLoaded.fire((RecipeManager) (Object) this, registries);
     }
-    //?}
+    //?} else if <1.21 {
+    /*// 1.20.1's manager keeps no registries: the early pass asks only vanilla's own recipe classes, which need none
+    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
+        at = @At("TAIL"))
+    private void masterwork$recipesLoaded(Map<ResourceLocation, JsonElement> recipes, ResourceManager resources,
+                                          ProfilerFiller profiler, CallbackInfo ci) {
+        RecipesLoaded.fire((RecipeManager) (Object) this, net.minecraft.core.RegistryAccess.EMPTY);
+    }
+    *///?}
 }

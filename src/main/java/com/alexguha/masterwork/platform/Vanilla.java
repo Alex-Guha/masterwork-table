@@ -251,18 +251,22 @@ public final class Vanilla {
     public static Optional<RecipeHolder<?>> recipe(RecipeManager recipes, ResourceLocation id) {
         //? if >=1.21.11 {
         /*return recipes.byKey(ResourceKey.create(Registries.RECIPE, id));
-        *///?} else {
+        *///?} else if >=1.21 {
         return recipes.byKey(id);
-        //?}
+        //?} else {
+        /*return recipes.byKey(id).map(RecipeHolder::of);
+        *///?}
     }
 
     /** Every Masterwork recipe the manager holds */
     public static Collection<RecipeHolder<MasterworkRecipe>> masterworkRecipes(RecipeManager recipes) {
         //? if >=1.21.11 {
         /*return ((RecipeManagerAccessor) recipes).masterwork$recipes().byType(MasterworkRecipes.TYPE.get());
-        *///?} else {
+        *///?} else if >=1.21 {
         return recipes.getAllRecipesFor(MasterworkRecipes.TYPE.get());
-        //?}
+        //?} else {
+        /*return recipes.getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream().map(RecipeHolder::of).toList();
+        *///?}
     }
 
     /** Every Masterwork recipe on the server */
@@ -322,6 +326,28 @@ public final class Vanilla {
         *///?} else {
         player.displayClientMessage(message, true);
         //?}
+    }
+
+    /** Whether the player has done the advancement; one that doesn't exist is never done */
+    public static boolean advancementDone(ServerPlayer player, ResourceLocation id) {
+        //? if <1.21 {
+        /*net.minecraft.advancements.Advancement advancement = server(player).getAdvancements().getAdvancement(id);
+        *///?} else {
+        net.minecraft.advancements.AdvancementHolder advancement = server(player).getAdvancements().get(id);
+        //?}
+        return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
+    }
+
+    /** An advancement's title, if it exists and has one */
+    public static Optional<Component> advancementTitle(MinecraftServer server, ResourceLocation id) {
+        //? if <1.21 {
+        /*return Optional.ofNullable(server.getAdvancements().getAdvancement(id))
+            .map(net.minecraft.advancements.Advancement::getDisplay)
+        *///?} else {
+        return Optional.ofNullable(server.getAdvancements().get(id))
+            .flatMap(found -> found.value().display())
+        //?}
+            .map(net.minecraft.advancements.DisplayInfo::getTitle);
     }
 
     /** A block click that did something, and swings the arm */

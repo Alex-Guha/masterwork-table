@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.network;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.storage.Extraction;
 import java.util.ArrayList;
@@ -41,7 +42,7 @@ public record DrawIn(BlockPos table, int crafter, ItemStack result, List<Flight>
     public static final int TO_CRAFTER_TICKS = 6;
     private static final int THREE_STACKS_FROM = 1000;
 
-    public static final Type<DrawIn> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "draw_in"));
+    public static final Type<DrawIn> TYPE = new Type<>(Ids.of(MasterworkTable.MODID, "draw_in"));
 
     /**
      * One thing flying in: {@code item} (one item, or a stack, by its count) from a block at {@code from}, or from the

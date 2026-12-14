@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.network;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public record PlaceGhost(int containerId, int cell, ItemStack item) implements CustomPacketPayload {
     public static final Type<PlaceGhost> TYPE =
-        new Type<>(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "place_ghost"));
+        new Type<>(Ids.of(MasterworkTable.MODID, "place_ghost"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PlaceGhost> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VAR_INT, PlaceGhost::containerId,
         ByteBufCodecs.VAR_INT, PlaceGhost::cell,

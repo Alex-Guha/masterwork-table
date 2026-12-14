@@ -51,17 +51,29 @@ public abstract class ReloadableServerResourcesMixin {
     /*// right after the tags are bound (the method's first line), before the loader is told
     @Inject(method = "updateStaticRegistryTags()V",
         at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V", shift = At.Shift.AFTER))
-    *///?} else {
+    *///?} else if >=1.21 {
     @Inject(method = "updateRegistryTags()V",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;invalidateCache()V"))
     //?}
-    private void masterwork$exclusivity(CallbackInfo ci) {
+    //? if >=1.21.11 {
+    /*private void masterwork$exclusivity(CallbackInfo ci) {
         ReloadableServerResources resources = (ReloadableServerResources) (Object) this;
-        //? if >=1.21.11 {
-        /*Exclusivity.apply(resources.getRecipeManager(), resources.fullRegistries().lookup(),
-        *///?} else {
-        Exclusivity.apply(resources.getRecipeManager(), resources.fullRegistries().get(),
-        //?}
+        Exclusivity.apply(resources.getRecipeManager(), resources.fullRegistries().lookup(),
             MasterworkTable.platform().config().exclusiveMode());
     }
+    *///?} else if >=1.21 {
+    private void masterwork$exclusivity(CallbackInfo ci) {
+        ReloadableServerResources resources = (ReloadableServerResources) (Object) this;
+        Exclusivity.apply(resources.getRecipeManager(), resources.fullRegistries().get(),
+            MasterworkTable.platform().config().exclusiveMode());
+    }
+    //?} else {
+    /*// 1.20.1: right after the tags are bound, before Blocks.rebuildCache (where Lychee caches) and Forge's tags-updated
+    @Inject(method = "updateRegistryTags(Lnet/minecraft/core/RegistryAccess;)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Blocks;rebuildCache()V"))
+    private void masterwork$exclusivity(net.minecraft.core.RegistryAccess registries, CallbackInfo ci) {
+        Exclusivity.apply(((ReloadableServerResources) (Object) this).getRecipeManager(), registries,
+            MasterworkTable.platform().config().exclusiveMode());
+    }
+    *///?}
 }

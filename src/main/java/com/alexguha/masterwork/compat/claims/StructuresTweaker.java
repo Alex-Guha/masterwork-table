@@ -1,9 +1,8 @@
 /*
  * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
  */
-package com.alexguha.masterwork.neoforge.compat.claims;
+package com.alexguha.masterwork.compat.claims;
 
-import com.alexguha.masterwork.compat.claims.ClaimCheck;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;

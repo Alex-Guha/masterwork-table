@@ -40,6 +40,9 @@ public final class Claims {
         KNOWN.put("flan", "com.alexguha.masterwork.compat.claims.Flan");
         KNOWN.put("yawp", "com.alexguha.masterwork.compat.claims.Yawp");
         KNOWN.put("twilightforest", "com.alexguha.masterwork.compat.claims.TwilightForest");
+        // NeoForge and Forge only
+        KNOWN.put("mffs", "com.alexguha.masterwork.compat.claims.Mffs");
+        KNOWN.put("structures_tweaker", "com.alexguha.masterwork.compat.claims.StructuresTweaker");
     }
 
     /** Adds a protection mod's check, from a loader's own code (for mods on that loader only), before any table counts */

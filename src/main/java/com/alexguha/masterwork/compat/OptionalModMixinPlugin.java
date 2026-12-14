@@ -3,7 +3,7 @@
  */
 package com.alexguha.masterwork.compat;
 
-//? if neoforge {
+//? if !fabric {
 import net.neoforged.fml.loading.LoadingModList;
 //?} else {
 /*import net.fabricmc.loader.api.FabricLoader;
@@ -50,7 +50,7 @@ public class OptionalModMixinPlugin implements IMixinConfigPlugin {
     }
 
     private static boolean isLoaded(String modId) {
-        //? if neoforge {
+        //? if !fabric {
         return LoadingModList.get().getModFileById(modId) != null;
         //?} else {
         /*return FabricLoader.getInstance().isModLoaded(modId);

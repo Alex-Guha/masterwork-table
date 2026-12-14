@@ -1,0 +1,1 @@
+The GameTests' data in Minecraft 1.20.1's formats (a result's data as `nbt`, item predicates listing `items`), read before `src/gametest/resources` on that node (stonecutter.gradle.kts, versionResources).

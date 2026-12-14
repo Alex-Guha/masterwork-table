@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.recipe;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.storage.Allocation;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -69,8 +71,11 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
                                ItemStack result,
                                //?}
                                List<Requirement> requirements, Optional<Component> requirementsDescription,
-                               boolean exclusive, int xpCost, Optional<Integer> copyComponentsFrom)
-        implements Recipe<RecipeInput> {
+                               boolean exclusive, int xpCost, Optional<Integer> copyComponentsFrom
+                               //? if <1.21 {
+                               /*, ResourceLocation id
+                               *///?}
+                               ) implements Recipe<RecipeInput> {
     /** One ingredient per cell of the table's 3×3 grid */
     public static final int MAX_INGREDIENTS = 9;
 
@@ -132,7 +137,11 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("copy_components_from")
             .forGetter(MasterworkRecipe::copyComponentsFrom)
     ).apply(instance, (layout, result, requirements, description, exclusive, xpCost, copyFrom) -> new MasterworkRecipe(
-        layout.ingredients(), layout.cells(), result, requirements, description, exclusive, xpCost, copyFrom)));
+        layout.ingredients(), layout.cells(), result, requirements, description, exclusive, xpCost, copyFrom
+        //? if <1.21 {
+        /*, MasterworkRecipe.UNNAMED   // the serializer names it
+        *///?}
+    )));
 
     public static final MapCodec<MasterworkRecipe> CODEC = FIELDS.validate(MasterworkRecipe::checkCopy);
 
@@ -152,7 +161,11 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         ByteBufCodecs.VAR_INT, MasterworkRecipe::xpCost,
         ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), MasterworkRecipe::copyComponentsFrom,
         (ingredients, cells, result, xpCost, copyFrom) -> new MasterworkRecipe(ingredients, cells, result, List.of(),
-            Optional.empty(), true, xpCost, copyFrom));
+            Optional.empty(), true, xpCost, copyFrom
+            //? if <1.21 {
+            /*, MasterworkRecipe.UNNAMED   // the serializer names it
+            *///?}
+        ));
 
     /**
      * The load errors a pack maker sees in the log, naming what to change. When an entry fails to load, the list
@@ -208,10 +221,20 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         //? if >=26.1 {
         /*ItemStack made = source.transmuteCopy(result.item().value(), result.count());
         made.applyComponents(result.components());
-        *///?} else {
+        *///?} else if >=1.21 {
         ItemStack made = source.transmuteCopy(result.getItem(), result.getCount());
         made.applyComponents(result.getComponentsPatch());
-        //?}
+        //?} else {
+        /*// before 1.20.5 an item's data is its tag: the source's, the result's own merged on top (the smithing table's way)
+        ItemStack made = new ItemStack(result.getItem(), result.getCount());
+        if (source.getTag() != null) {
+            made.setTag(source.getTag().copy());
+        }
+        net.minecraft.nbt.CompoundTag own = com.alexguha.masterwork.legacy.Items.ownTag(result);
+        if (own != null) {
+            made.getOrCreateTag().merge(own);   // not a fresh stack's own Damage:0, which would undo the source's
+        }
+        *///?}
         return made;
     }
 
@@ -255,9 +278,11 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
     @Override
     //? if >=26.1 {
     /*public ItemStack assemble(RecipeInput input) {
-    *///?} else {
+    *///?} else if >=1.21 {
     public ItemStack assemble(RecipeInput input, HolderLookup.Provider registries) {
-    //?}
+    //?} else {
+    /*public ItemStack assemble(RecipeInput input, net.minecraft.core.RegistryAccess registries) {
+    *///?}
         return resultStack();
     }
 
@@ -289,6 +314,22 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
     @Override
     public String group() {
         return "";
+    }
+
+    *///?}
+    //? if <1.21 {
+    /*/^* A recipe's name before 1.20.2 is its own: given by the serializer, which reads it apart ^/
+    static final ResourceLocation UNNAMED = Ids.of(com.alexguha.masterwork.MasterworkTable.MODID, "unnamed");
+
+    @Override
+    public ResourceLocation getId() {
+        return id;
+    }
+
+    /^* The recipe under this name ^/
+    public MasterworkRecipe withId(ResourceLocation name) {
+        return new MasterworkRecipe(ingredients, cells, result, requirements, requirementsDescription, exclusive, xpCost,
+            copyComponentsFrom, name);
     }
 
     *///?}
@@ -324,7 +365,28 @@ public record MasterworkRecipe(List<CountedIngredient> ingredients, List<Integer
         return new Serializer();
         //?}
     }
-    //? if <26.1 {
+    //? if <1.21 {
+
+    /*private static final class Serializer implements RecipeSerializer<MasterworkRecipe> {
+        @Override
+        public MasterworkRecipe fromJson(ResourceLocation id, com.google.gson.JsonObject json) {
+            // a JsonParseException: the recipe manager leaves the recipe out and logs why (anything else stops the load)
+            com.mojang.serialization.DataResult<MasterworkRecipe> read = CODEC.codec().parse(com.mojang.serialization.JsonOps.INSTANCE, json);
+            return read.result().orElseThrow(() -> new com.google.gson.JsonParseException(
+                read.error().map(com.mojang.serialization.DataResult.PartialResult::message).orElse("unreadable"))).withId(id);
+        }
+
+        @Override
+        public MasterworkRecipe fromNetwork(ResourceLocation id, net.minecraft.network.FriendlyByteBuf buf) {
+            return STREAM_CODEC.decode(new RegistryFriendlyByteBuf(buf)).withId(id);
+        }
+
+        @Override
+        public void toNetwork(net.minecraft.network.FriendlyByteBuf buf, MasterworkRecipe recipe) {
+            STREAM_CODEC.encode(new RegistryFriendlyByteBuf(buf), recipe);
+        }
+    }
+    *///?} else if <26.1 {
 
     private static final class Serializer implements RecipeSerializer<MasterworkRecipe> {
         @Override

@@ -11,7 +11,6 @@ import com.alexguha.masterwork.storage.ItemSource;
 import com.alexguha.masterwork.storage.SourceScanner;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 //? if neoforge && >=1.21.11 {
 /*import com.alexguha.masterwork.gametest.neoforge.GameTest;
 *///?} else if fabric && >=1.21.11 {
@@ -29,9 +28,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.component.ChargedProjectiles;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -40,7 +36,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.AABB;
-//? if neoforge && <1.21.11 {
+//? if !fabric && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -51,7 +47,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
-//? if neoforge && <1.21.11 {
+//? if !fabric && <1.21.11 {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
 //?}
@@ -154,7 +150,7 @@ public final class StorageTests {
     /** Takes from a storage that repacks its slots are real takes: a failed craft gives every item back */
     @GameTest(template = ROOM)
     public void repackingStorageGetsEverythingBack(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         Repacking toolbox = new Repacking(new ItemStack(Items.DIAMOND), 200);
         Allocation allocation = Allocation.of(List.of(of(Items.DIAMOND, 70),
                 new CountedIngredient(Ingredient.of(Items.EMERALD, Items.LAPIS_LAZULI), 1)),
@@ -169,7 +165,7 @@ public final class StorageTests {
     /** A furnace's output taken back: into that slot as it was, or to the player; never into its input, to be smelted */
     @GameTest(template = ROOM)
     public void machineOutputNeverReturnsToItsInput(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         BlockPos pos = new BlockPos(2, 1, 2);
         Container furnace = place(helper, pos, Blocks.FURNACE);
         furnace.setItem(2, new ItemStack(Items.STONE, 10));
@@ -190,7 +186,7 @@ public final class StorageTests {
     /** A creative storage still holds what was taken: nothing goes back, and nothing to the player either */
     @GameTest(template = ROOM)
     public void endlessStorageGetsNothingBack(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         Allocation allocation = Allocation.of(List.of(of(Items.DIAMOND, 5),
                 new CountedIngredient(Ingredient.of(Items.EMERALD, Items.LAPIS_LAZULI), 1)),
             List.of(new Endless(new ItemStack(Items.DIAMOND, 64)), new Vanishing(new ItemStack(Items.EMERALD))));
@@ -220,7 +216,7 @@ public final class StorageTests {
 
     @GameTest(template = ROOM)
     public void doubleChestCountedOnce(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         // a double chest facing north: the left half, and the right half east of it
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.LEFT));
         helper.setBlock(new BlockPos(2, 1, 1), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.RIGHT));
@@ -232,7 +228,7 @@ public final class StorageTests {
 
     @GameTest(template = ROOM)
     public void outOfRangeAndMachinesSkipped(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         place(helper, new BlockPos(4, 1, 2), Blocks.BARREL, new ItemStack(Items.DIAMOND, 1));
         place(helper, new BlockPos(4, 1, 0), Blocks.BARREL, new ItemStack(Items.DIAMOND, 10));   // 4 blocks away
         place(helper, new BlockPos(5, 1, 4), Blocks.FURNACE, new ItemStack(Items.DIAMOND, 100)); // not_a_source
@@ -243,16 +239,16 @@ public final class StorageTests {
 
     @GameTest(template = ROOM)
     public void lockedChestSkipped(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         BlockPos pos = new BlockPos(2, 1, 2);
         place(helper, pos, Blocks.CHEST, new ItemStack(Items.DIAMOND, 10));
         BlockEntity chest = TestVersions.blockEntity(helper, pos);
-        CompoundTag tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
+        CompoundTag tag = TestVersions.save(chest, helper);
         TestVersions.lock(tag, "key");
         TestVersions.load(chest, tag, helper.getLevel().registryAccess());
         // even holding the key: what counts must not change with what the player holds
         ItemStack key = new ItemStack(Items.STICK);
-        key.set(DataComponents.CUSTOM_NAME, Component.literal("key"));
+        TestVersions.name(key, "key");
         player.setItemInHand(InteractionHand.MAIN_HAND, key);
         expectAvailable(helper, count(helper, player, RADIUS, of(Items.DIAMOND, 1)), 0, 0, "a locked chest");
         helper.succeed();
@@ -261,13 +257,13 @@ public final class StorageTests {
     /** A chest whose loot no one has rolled yet isn't read (reading would roll it); opened, it counts */
     @GameTest(template = ROOM)
     public void unopenedLootSkipped(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         BlockPos pos = new BlockPos(2, 1, 2);
         place(helper, pos, Blocks.CHEST, new ItemStack(Items.DIAMOND, 10));
         ChestBlockEntity chest = (ChestBlockEntity) TestVersions.blockEntity(helper, pos);
         chest.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
         expectAvailable(helper, count(helper, player, RADIUS, of(Items.DIAMOND, 1)), 0, 0, "a chest with loot to roll");
-        helper.assertTrue(chest.getLootTable() != null, "its loot not rolled by the count");
+        helper.assertTrue(TestVersions.lootToRoll(chest), "its loot not rolled by the count");
         chest.unpackLootTable(player);
         helper.assertTrue(count(helper, player, RADIUS, of(Items.DIAMOND, 1)).available(0) >= 10, "opened, it counts");
         helper.succeed();
@@ -275,11 +271,11 @@ public final class StorageTests {
 
     @GameTest(template = ROOM)
     public void onlyPlainItemsUsed(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         ItemStack damaged = new ItemStack(Items.IRON_SWORD);
         damaged.setDamageValue(10);
         ItemStack named = new ItemStack(Items.IRON_SWORD);
-        named.set(DataComponents.CUSTOM_NAME, Component.literal("Old Faithful"));
+        TestVersions.name(named, "Old Faithful");
         place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, damaged, named, new ItemStack(Items.IRON_SWORD));
         expectAvailable(helper, count(helper, player, RADIUS, of(Items.IRON_SWORD, 1)), 0, 1,
             "a damaged, a named and a plain sword");
@@ -289,15 +285,15 @@ public final class StorageTests {
     /** Items holding something that would be lost with them aren't used; a component that only names a kind is no loss */
     @GameTest(template = ROOM)
     public void itemsHoldingSomethingSkipped(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         ItemStack withData = new ItemStack(Items.DIAMOND, 4);
         CompoundTag data = new CompoundTag();
         data.putInt("stored", 1000);
-        withData.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+        TestVersions.customData(withData, data);
         ItemStack rare = new ItemStack(Items.DIAMOND, 2);
-        rare.set(DataComponents.RARITY, Rarity.EPIC);
+        TestVersions.giveKind(rare);
         ItemStack loaded = new ItemStack(Items.CROSSBOW);
-        loaded.set(DataComponents.CHARGED_PROJECTILES, TestVersions.chargedWith(Items.ARROW));
+        TestVersions.loadCrossbow(loaded, Items.ARROW);
         place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, withData, rare, new ItemStack(Items.DIAMOND, 3), loaded,
             new ItemStack(Items.CROSSBOW));
         Allocation allocation = count(helper, player, RADIUS, of(Items.DIAMOND, 1), of(Items.CROSSBOW, 1));
@@ -308,8 +304,8 @@ public final class StorageTests {
 
     @GameTest(template = ROOM)
     public void playerFirstOthersNever(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
+        ServerPlayer other = TestVersions.mockPlayer(helper);
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
         other.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 50));
         Container barrel = place(helper, new BlockPos(2, 1, 2), Blocks.BARREL, new ItemStack(Items.DIAMOND, 5));
@@ -324,7 +320,7 @@ public final class StorageTests {
 
     @GameTest(template = ROOM)
     public void overlappingIngredients(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         Container chest = place(helper, new BlockPos(2, 1, 2), Blocks.CHEST,
             new ItemStack(Items.OAK_PLANKS, 12), new ItemStack(Items.BIRCH_PLANKS, 3));
         CountedIngredient anyPlanks = new CountedIngredient(TestVersions.ingredient(ItemTags.PLANKS), 10);
@@ -346,7 +342,7 @@ public final class StorageTests {
 
     @GameTest(template = ROOM)
     public void shortfallPutsEverythingBack(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         player.getInventory().setItem(7, new ItemStack(Items.DIAMOND, 2));
         Container first = place(helper, new BlockPos(3, 1, 3), Blocks.CHEST, ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 5));
         Container second = place(helper, new BlockPos(1, 1, 1), Blocks.CHEST, new ItemStack(Items.DIAMOND, 3));
@@ -364,7 +360,7 @@ public final class StorageTests {
 
     @GameTest(template = ROOM)
     public void remaindersGoBack(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         Container chest = place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, new ItemStack(Items.MILK_BUCKET),
             new ItemStack(Items.MILK_BUCKET), new ItemStack(Items.STONE, 64), new ItemStack(Items.MILK_BUCKET));
         Allocation allocation = count(helper, player, RADIUS, of(Items.MILK_BUCKET, 3));
@@ -382,7 +378,7 @@ public final class StorageTests {
     /** 100,000 items across 58 barrels, on two floors of the room */
     @GameTest(timeoutTicks = 200, template = ROOM)
     public void hundredThousand(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         int barrels = 0;
         for (int y = 1; y <= 2 && barrels < 58; y++) {
             for (int x = 0; x < 9 && barrels < 58; x++) {

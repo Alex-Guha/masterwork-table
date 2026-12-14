@@ -16,7 +16,15 @@ public final class MasterworkTriggers {
     }
 
     public static void register(Platform platform) {
+        //? if <1.21 {
+        /*// no registry of triggers before 1.20.2: vanilla's list, now (still before any advancement loads)
+        OpenedTableTrigger opened = net.minecraft.advancements.CriteriaTriggers.register(new OpenedTableTrigger());
+        CraftedAtTableTrigger crafted = net.minecraft.advancements.CriteriaTriggers.register(new CraftedAtTableTrigger());
+        OPENED_TABLE = () -> opened;
+        CRAFTED_AT_TABLE = () -> crafted;
+        *///?} else {
         OPENED_TABLE = platform.register(Registries.TRIGGER_TYPE, "opened_table", OpenedTableTrigger::new);
         CRAFTED_AT_TABLE = platform.register(Registries.TRIGGER_TYPE, "crafted_at_table", CraftedAtTableTrigger::new);
+        //?}
     }
 }

@@ -140,7 +140,11 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
 
     /** What players around see of the table: its grid and recipe, never what a craft took or what waits for whom */
     @Override
+    //? if <1.21 {
+    /*public CompoundTag getUpdateTag() {
+    *///?} else {
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    //?}
         //? if >=1.21.11 {
         /*try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(problemPath(), LOGGER)) {
             TagValueOutput output = TagValueOutput.createWithContext(problems, registries);
@@ -150,14 +154,21 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
             }
             return output.buildResult();
         }
-        *///?} else {
+        *///?} else if >=1.21 {
         CompoundTag tag = new CompoundTag();
         ContainerHelper.saveAllItems(tag, grid.getItems(), registries);
         if (selected != null) {
             tag.putString("Recipe", selected.toString());
         }
         return tag;
-        //?}
+        //?} else {
+        /*CompoundTag tag = new CompoundTag();
+        ContainerHelper.saveAllItems(tag, grid.getItems());
+        if (selected != null) {
+            tag.putString("Recipe", selected.toString());
+        }
+        return tag;
+        *///?}
     }
 
     @Override
@@ -523,6 +534,45 @@ public class MasterworkTableBlockEntity extends BlockEntity implements Clearable
         input.read("Waiting", TableCraft.CODEC.listOf()).ifPresent(waiting::addAll);
         owed.clear();
         input.read("Owed", Owed.CODEC.listOf()).ifPresent(owed::addAll);
+    }
+    *///?} else if <1.21 {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        ContainerHelper.saveAllItems(tag, grid.getItems());
+        if (selected != null) {
+            tag.putString("Recipe", selected.toString());
+        }
+        if (crafting != null) {
+            TableCraft.CODEC.encodeStart(NbtOps.INSTANCE, crafting).result().ifPresent(craft -> tag.put("Crafting", craft));
+        }
+        if (!waiting.isEmpty()) {
+            TableCraft.CODEC.listOf().encodeStart(NbtOps.INSTANCE, waiting).result().ifPresent(crafts -> tag.put("Waiting", crafts));
+        }
+        if (!owed.isEmpty()) {
+            Owed.CODEC.listOf().encodeStart(NbtOps.INSTANCE, owed).result().ifPresent(items -> tag.put("Owed", items));
+        }
+    }
+
+    /^* 1.20.1: no registries are needed to read the table's data (items name themselves by id) ^/
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        Collections.fill(grid.getItems(), ItemStack.EMPTY);   // not clearContent: loading is no change to send anyone
+        ContainerHelper.loadAllItems(tag, grid.getItems());
+        readyCells = 0;   // on the client, a new grid: the server tells again which cells are ready
+        selected = tag.contains("Recipe") ? ResourceLocation.tryParse(tag.getString("Recipe")) : null;
+        crafting = tag.contains("Crafting")
+            ? TableCraft.CODEC.parse(NbtOps.INSTANCE, tag.get("Crafting")).resultOrPartial(LOGGER::error).orElse(null)
+            : null;
+        waiting.clear();
+        if (tag.contains("Waiting")) {
+            TableCraft.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("Waiting")).resultOrPartial(LOGGER::error).ifPresent(waiting::addAll);
+        }
+        owed.clear();
+        if (tag.contains("Owed")) {
+            Owed.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("Owed")).resultOrPartial(LOGGER::error).ifPresent(owed::addAll);
+        }
     }
     *///?} else {
     @Override

@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.compat.jei;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
@@ -56,7 +57,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 public class MasterworkJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "jei");
+        return Ids.of(MasterworkTable.MODID, "jei");
     }
 
     @Override
@@ -83,13 +84,19 @@ public class MasterworkJeiPlugin implements IModPlugin {
     private static @Nullable List<RecipeHolder<MasterworkRecipe>> clientRecipes() {
         //? if >=1.21.11 {
         /*List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(ClientRecipes.all().stream().map(RecipeView::recipe).toList());
-        *///?} else {
+        *///?} else if >=1.21 {
         if (Minecraft.getInstance().level == null) {
             return null;
         }
         List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(
             Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()));
-        //?}
+        //?} else {
+        /*if (Minecraft.getInstance().level == null) {
+            return null;
+        }
+        List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(Minecraft.getInstance().level.getRecipeManager()
+            .getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream().map(RecipeHolder::of).toList());
+        *///?}
         recipes.sort(Comparator.comparing(holder -> Vanilla.id(holder).toString()));
         return recipes;
     }

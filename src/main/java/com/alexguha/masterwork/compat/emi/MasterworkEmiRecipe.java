@@ -48,10 +48,17 @@ final class MasterworkEmiRecipe extends BasicEmiRecipe {
         outputs.add(EmiStack.of(holder.value().resultStack()));
     }
 
+    //? if >=1.21 {
     @Override
     public RecipeHolder<?> getBackingRecipe() {
         return holder;
     }
+    //?} else {
+    /*@Override
+    public net.minecraft.world.item.crafting.Recipe<?> getBackingRecipe() {
+        return holder.value();
+    }
+    *///?}
 
     @Override
     public void addWidgets(WidgetHolder widgets) {

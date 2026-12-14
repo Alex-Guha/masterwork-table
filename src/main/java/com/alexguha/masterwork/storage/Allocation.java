@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.storage;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.CountedIngredient;
 import com.alexguha.masterwork.platform.Vanilla;
@@ -23,6 +24,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+//? if <1.21 {
+/*import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+*///?} else {
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.component.DataComponents;
@@ -30,15 +38,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.entity.PotDecorations;
+//?}
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -252,6 +258,13 @@ public final class Allocation {
         if (asIs || MasterworkTable.platform().testsComponents(ingredient)) {
             return true;
         }
+        //? if <1.21 {
+        /*if (stack.isDamaged() || stack.isEnchanted() || stack.hasCustomHoverName()) {
+            return false;
+        }
+        CompoundTag tag = stack.getTag();
+        return tag == null || tag.getAllKeys().stream().noneMatch(key -> holdsSomething(key, tag));
+        *///?} else {
         if (stack.isDamaged() || stack.isEnchanted() || stack.has(DataComponents.CUSTOM_NAME)) {
             return false;
         }
@@ -261,11 +274,52 @@ public final class Allocation {
             }
         }
         return true;
+        //?}
     }
+    //? if <1.21 {
+
+    /*/^*
+     * Before 1.20.5 an item kept its data in NBT, as keys of its tag: these of vanilla's name a kind or a look (a potion,
+     * a colour, a fish in a bucket, a model) and are no loss
+     ^/
+    private static final Set<String> KINDS = Set.of("Damage", "RepairCost", "display", "CustomModelData", "HideFlags",
+        "Unbreakable", "Enchantments", "StoredEnchantments", "AttributeModifiers", "CanDestroy", "CanPlaceOn", "Potion",
+        "CustomPotionColor", "CustomPotionEffects", "Effects", "Fireworks", "Explosion", "BucketVariantTag", "SkullOwner",
+        "instrument", "DebugProperty", "Recipes");
+
+    /^*
+     * Whether a key of an item's tag holds something that would be lost with it: another mod's always does (mods keep
+     * contents there: storage cells, backpacks, energy, fluids), vanilla's when it holds contents (a bundle's items, a
+     * loaded crossbow, a book's pages, a block's data with something in it) or is something of its own (a map, a trim,
+     * a lodestone, a written book, an entity). The tag {@code masterwork:not_contents} names components, which 1.20.1
+     * doesn't have: it has no effect here
+     ^/
+    private static boolean holdsSomething(String key, CompoundTag tag) {
+        if (KINDS.contains(key)) {
+            return false;
+        }
+        return switch (key) {
+            case "Items", "ChargedProjectiles", "pages" -> !tag.getList(key, Tag.TAG_COMPOUND).isEmpty()
+                || !tag.getList(key, Tag.TAG_STRING).isEmpty();
+            case "Charged" -> false;
+            case "BlockEntityTag" -> {
+                // a shulker box's items, a hive's bees, a pot's sherds, any other block's data
+                CompoundTag data = tag.getCompound(key);
+                yield data.getAllKeys().stream().anyMatch(inner -> switch (inner) {
+                    case "Items", "Bees", "sherds" -> !data.getList(inner, Tag.TAG_COMPOUND).isEmpty()
+                        || !data.getList(inner, Tag.TAG_STRING).isEmpty();
+                    case "id" -> false;
+                    default -> true;
+                });
+            }
+            default -> true;
+        };
+    }
+    *///?} else {
 
     /** Components that hold nothing a craft would lose, though another mod's (pack makers add to it) */
     public static final TagKey<DataComponentType<?>> NOT_CONTENTS = TagKey.create(Registries.DATA_COMPONENT_TYPE,
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "not_contents"));
+        Ids.of(MasterworkTable.MODID, "not_contents"));
 
     /** Vanilla's components that are something of their own, set at all: a block's or entity's data, a map, a trim */
     private static final Set<DataComponentType<?>> HOLDING = Set.of(DataComponents.BLOCK_ENTITY_DATA,
@@ -310,6 +364,7 @@ public final class Allocation {
         }
         return false;
     }
+    //?}
 
     public List<CountedIngredient> ingredients() {
         return ingredients;

@@ -1,0 +1,18 @@
+{
+  "conditions": [{"type": "masterwork:config", "conversion": "beacon"}],
+  "neoforge:conditions": [{"type": "masterwork:config", "conversion": "beacon"}],
+  "fabric:load_conditions": [{"condition": "masterwork:config", "conversion": "beacon"}],
+  "type": "masterwork:crafting",
+  "ingredients": [
+    {"ingredient": {"item": "minecraft:glass"}},
+    {"ingredient": {"item": "minecraft:glass"}},
+    {"ingredient": {"item": "minecraft:glass"}},
+    {"ingredient": {"item": "minecraft:glass"}},
+    {"ingredient": {"item": "minecraft:nether_star"}},
+    {"ingredient": {"item": "minecraft:glass"}},
+    {"ingredient": {"item": "minecraft:obsidian"}},
+    {"ingredient": {"item": "minecraft:obsidian"}},
+    {"ingredient": {"item": "minecraft:obsidian"}}
+  ],
+  "result": {"id": "minecraft:beacon"}
+}

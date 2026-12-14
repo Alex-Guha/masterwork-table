@@ -1,0 +1,1 @@
+{"criteria": {"crafted": {"trigger": "masterwork:crafted_at_table", "conditions": {"recipe": "masterwork_test:sword", "item": {"items": ["minecraft:diamond_sword"]}}}}}

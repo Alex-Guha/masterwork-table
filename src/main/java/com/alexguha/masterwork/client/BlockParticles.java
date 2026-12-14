@@ -28,7 +28,7 @@ public final class BlockParticles {
                     double dz = (z + 0.5) / PER_SIDE;
                     engine.add(new TerrainParticle(level, pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz,
                         dx - 0.5, dy - 0.5, dz - 0.5, state, pos)
-                        //? if neoforge {
+                        //? if !fabric {
                         .updateSprite(state, pos)
                         //?}
                     );

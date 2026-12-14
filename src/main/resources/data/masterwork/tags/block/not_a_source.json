@@ -7,7 +7,10 @@
     "minecraft:hopper",
     "minecraft:dispenser",
     "minecraft:dropper",
-    "minecraft:crafter",
+    {
+      "id": "minecraft:crafter",
+      "required": false
+    },
     "minecraft:jukebox",
     "minecraft:composter",
     {

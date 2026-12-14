@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.fabric;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.config.FileConfig;
 import com.alexguha.masterwork.config.MasterworkConfig;
@@ -90,7 +91,7 @@ public final class FabricPlatform implements com.alexguha.masterwork.platform.Pl
         if (target == null) {
             throw new IllegalArgumentException("No registry " + Vanilla.location(registry));
         }
-        I registered = Registry.register(target, ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, name),
+        I registered = Registry.register(target, Ids.of(MasterworkTable.MODID, name),
             factory.get());
         return () -> registered;
     }

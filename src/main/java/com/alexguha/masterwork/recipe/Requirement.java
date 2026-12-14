@@ -9,8 +9,6 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
-import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.advancements.DisplayInfo;
 //? if >=26.1 {
 /*import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.core.Holder;
@@ -84,17 +82,12 @@ public sealed interface Requirement {
         @Override
         public boolean test(ServerPlayer player) {
             // advancements load after recipes, so a missing one is only found here: it is never met
-            AdvancementHolder holder = Vanilla.server(player).getAdvancements().get(advancement);
-            return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
+            return Vanilla.advancementDone(player, advancement);
         }
 
         @Override
         public Component describe(MinecraftServer server) {
-            AdvancementHolder holder = server.getAdvancements().get(advancement);
-            Component title = Optional.ofNullable(holder)
-                .flatMap(found -> found.value().display())
-                .map(DisplayInfo::getTitle)
-                .orElse(Component.literal(advancement.toString()));
+            Component title = Vanilla.advancementTitle(server, advancement).orElse(Component.literal(advancement.toString()));
             return Component.translatable("masterwork.requirement.advancement", title);
         }
     }
@@ -136,12 +129,16 @@ public sealed interface Requirement {
             if (value instanceof ResourceLocation custom) {
                 return Component.translatable("stat." + custom.toLanguageKey());
             }
-            Component of = switch (value) {
-                case Block block -> block.getName();
-                case Item item -> Component.translatable(item.getDescriptionId());
-                case EntityType<?> entity -> entity.getDescription();
-                default -> Component.literal(value.toString());
-            };
+            Component of;   // no pattern switch: Java 17 (Minecraft 1.20.1) has none
+            if (value instanceof Block block) {
+                of = block.getName();
+            } else if (value instanceof Item item) {
+                of = Component.translatable(item.getDescriptionId());
+            } else if (value instanceof EntityType<?> entity) {
+                of = entity.getDescription();
+            } else {
+                of = Component.literal(value.toString());
+            }
             if (stat.getType() == Stats.ENTITY_KILLED) {
                 return Component.translatable("masterwork.requirement.stat.killed", of);
             }

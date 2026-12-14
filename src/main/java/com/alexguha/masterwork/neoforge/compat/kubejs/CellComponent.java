@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.neoforge.compat.kubejs;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
@@ -31,7 +32,7 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 final class CellComponent implements RecipeComponent<SizedIngredient> {
     static final CellComponent INSTANCE = new CellComponent();
     static final RecipeComponentType<SizedIngredient> TYPE =
-        RecipeComponentType.unit(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "cell"), INSTANCE);
+        RecipeComponentType.unit(Ids.of(MasterworkTable.MODID, "cell"), INSTANCE);
 
     private static final SizedIngredient EMPTY_CELL = new SizedIngredient(Ingredient.EMPTY, 1);
 

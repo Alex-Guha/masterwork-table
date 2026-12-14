@@ -23,7 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-//? if neoforge && <1.21.11 {
+//? if !fabric && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 /** What a craft's draw-in shows: by the spec's tiers, one item, one stack or three stacks per ingredient */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
-//? if neoforge && <1.21.11 {
+//? if !fabric && <1.21.11 {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
 //?}
@@ -78,7 +78,7 @@ public final class DrawInTests {
 
     @GameTest(template = Templates.EMPTY)
     public void tiersByCount(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         ItemSource near = at(TABLE.east(2));
         ItemSource far = at(TABLE.east(6));
         ItemSource farther = at(TABLE.west(7));

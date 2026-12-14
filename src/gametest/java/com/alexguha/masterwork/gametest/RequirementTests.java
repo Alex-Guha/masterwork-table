@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.gametest;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.recipe.MasterworkRecipe;
 import com.alexguha.masterwork.recipe.Requirement;
@@ -11,7 +12,6 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.netty.buffer.Unpooled;
 import java.util.List;
-import net.minecraft.advancements.AdvancementHolder;
 //? if neoforge && >=1.21.11 {
 /*import com.alexguha.masterwork.gametest.neoforge.GameTest;
 *///?} else if fabric && >=1.21.11 {
@@ -28,7 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.block.Blocks;
-//? if neoforge && <1.21.11 {
+//? if !fabric && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -36,7 +36,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /** Recipe requirements: each kind read from JSON and tested against a mock player, before and after it is met. */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
-//? if neoforge && <1.21.11 {
+//? if !fabric && <1.21.11 {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
 //?}
@@ -48,7 +48,7 @@ public final class RequirementTests {
     }
 
     private static <T> DataResult<T> parse(GameTestHelper helper, com.mojang.serialization.Codec<T> codec, String json) {
-        return codec.parse(helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE),
+        return codec.parse(TestVersions.jsonOps(helper),
             JsonParser.parseString(json));
     }
 
@@ -64,20 +64,16 @@ public final class RequirementTests {
 
     @GameTest(template = EMPTY)
     public void advancement(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         Requirement requirement = requirement(helper, """
             {"type": "advancement", "advancement": "minecraft:story/root"}""");
         check(helper, requirement, player, false, "before the advancement");
-        AdvancementHolder root = helper.getLevel().getServer().getAdvancements()
-            .get(ResourceLocation.withDefaultNamespace("story/root"));
-        for (String criterion : root.value().criteria().keySet()) {
-            player.getAdvancements().award(root, criterion);
-        }
+        TestVersions.award(player, helper.getLevel().getServer(), Ids.vanilla("story/root"));
         check(helper, requirement, player, true, "after the advancement");
         // the description carries the advancement's own title
         Component line = requirement.describe(helper.getLevel().getServer());
         helper.assertTrue(line.getContents() instanceof TranslatableContents contents
-                && contents.getArgs()[0].equals(root.value().display().orElseThrow().getTitle()),
+                && contents.getArgs()[0].equals(com.alexguha.masterwork.platform.Vanilla.advancementTitle(helper.getLevel().getServer(), Ids.vanilla("story/root")).orElseThrow()),
             "the advancement line should name its title, not " + line);
 
         Requirement missing = requirement(helper, """
@@ -88,7 +84,7 @@ public final class RequirementTests {
 
     @GameTest(template = EMPTY)
     public void stat(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         Requirement jumps = requirement(helper, """
             {"type": "stat", "stat_type": "minecraft:custom", "stat": "minecraft:jump", "min": 3}""");
         Requirement mined = requirement(helper, """
@@ -103,13 +99,13 @@ public final class RequirementTests {
 
         helper.assertTrue(parse(helper, Requirement.CODEC, """
                 {"type": "stat", "stat_type": "minecraft:custom", "stat": "minecraft:no_such_stat", "min": 1}""")
-                .isError(), "an unknown stat should fail to load");
+                .error().isPresent(), "an unknown stat should fail to load");
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
     public void dimension(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         check(helper, requirement(helper, """
             {"type": "dimension", "dimension": "minecraft:overworld"}"""), player, true, "in the overworld");
         check(helper, requirement(helper, """
@@ -119,7 +115,7 @@ public final class RequirementTests {
 
     @GameTest(template = EMPTY)
     public void xpLevel(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         Requirement requirement = requirement(helper, """
             {"type": "xp_level", "min": 30}""");
         player.setExperienceLevels(29);
@@ -131,7 +127,7 @@ public final class RequirementTests {
 
     @GameTest(template = EMPTY)
     public void predicate(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         // the object form, and the list of loot conditions an advancement trigger also takes before 26.1; from 26.1 one
         // loot condition, keyed "type". Every form on every version. Sneaking, not a game mode: the mock player of 1.21.5
         // and later is always in creative
@@ -169,7 +165,7 @@ public final class RequirementTests {
     /** The whole recipe: every requirement must be met, the description replaces the lines, and players never get them */
     @GameTest(template = EMPTY)
     public void recipe(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         MasterworkRecipe recipe = parse(helper, MasterworkRecipe.CODEC.codec(), """
             {"type": "masterwork:crafting",
              "ingredients": [{"ingredient": {"item": "minecraft:diamond"}, "count": 100000}],

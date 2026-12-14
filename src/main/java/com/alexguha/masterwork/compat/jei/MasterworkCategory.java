@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.compat.jei;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.client.ClientRecipes;
@@ -40,8 +41,14 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  * A recipe that spends experience says how many levels at the right of that line.
  */
 public class MasterworkCategory implements IRecipeCategory<RecipeHolder<MasterworkRecipe>> {
+    //? if >=1.21 {
     public static final RecipeType<RecipeHolder<MasterworkRecipe>> TYPE =
-        RecipeType.createRecipeHolderType(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "crafting"));
+        RecipeType.createRecipeHolderType(Ids.of(MasterworkTable.MODID, "crafting"));
+    //?} else {
+    /*@SuppressWarnings({"unchecked", "rawtypes"})
+    public static final RecipeType<RecipeHolder<MasterworkRecipe>> TYPE =
+        new RecipeType<>(Ids.of(MasterworkTable.MODID, "crafting"), (Class) RecipeHolder.class);
+    *///?}
 
     private static final int GRID = 3 * 18;
     private static final int RESULT_X = 95;

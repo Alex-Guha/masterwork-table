@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.client;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.alexguha.masterwork.network.CraftRecipe;
@@ -53,26 +54,26 @@ import net.minecraft.client.input.MouseButtonEvent;
  * the selected recipe showing the count it takes (red when the player has fewer), Craft and Clear on its right. The book's art is vanilla's own, read from the game's resources.
  */
 public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
-    private static final ResourceLocation BOOK = ResourceLocation.withDefaultNamespace("textures/gui/recipe_book.png");
+    private static final ResourceLocation BOOK = Ids.vanilla("textures/gui/recipe_book.png");
     private static final int BOOK_WIDTH = 147;
     private static final int BOOK_HEIGHT = 166;
-    private static final ResourceLocation TILE_CRAFTABLE = ResourceLocation.withDefaultNamespace("recipe_book/slot_craftable");
-    private static final ResourceLocation TILE_UNCRAFTABLE = ResourceLocation.withDefaultNamespace("recipe_book/slot_uncraftable");
+    private static final ResourceLocation TILE_CRAFTABLE = Ids.vanilla("recipe_book/slot_craftable");
+    private static final ResourceLocation TILE_UNCRAFTABLE = Ids.vanilla("recipe_book/slot_uncraftable");
     /** The filter's button showing craftable recipes only, and all: vanilla's book's */
     private static final WidgetSprites FILTER_ON_SPRITES = new WidgetSprites(
-        ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled"),
-        ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled"),
-        ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled_highlighted"));
+        Ids.vanilla("recipe_book/filter_enabled"),
+        Ids.vanilla("recipe_book/filter_enabled"),
+        Ids.vanilla("recipe_book/filter_enabled_highlighted"));
     private static final WidgetSprites FILTER_OFF_SPRITES = new WidgetSprites(
-        ResourceLocation.withDefaultNamespace("recipe_book/filter_disabled"),
-        ResourceLocation.withDefaultNamespace("recipe_book/filter_disabled"),
-        ResourceLocation.withDefaultNamespace("recipe_book/filter_disabled_highlighted"));
+        Ids.vanilla("recipe_book/filter_disabled"),
+        Ids.vanilla("recipe_book/filter_disabled"),
+        Ids.vanilla("recipe_book/filter_disabled_highlighted"));
     private static final WidgetSprites PAGE_FORWARD_SPRITES = new WidgetSprites(
-        ResourceLocation.withDefaultNamespace("recipe_book/page_forward"),
-        ResourceLocation.withDefaultNamespace("recipe_book/page_forward_highlighted"));
+        Ids.vanilla("recipe_book/page_forward"),
+        Ids.vanilla("recipe_book/page_forward_highlighted"));
     private static final WidgetSprites PAGE_BACKWARD_SPRITES = new WidgetSprites(
-        ResourceLocation.withDefaultNamespace("recipe_book/page_backward"),
-        ResourceLocation.withDefaultNamespace("recipe_book/page_backward_highlighted"));
+        Ids.vanilla("recipe_book/page_backward"),
+        Ids.vanilla("recipe_book/page_backward_highlighted"));
     /** The tiles, as vanilla's book lays them out: 5 across, 4 down, 25 pixels apart */
     private static final int TILES_X = 11;
     private static final int TILES_Y = 31;
@@ -92,13 +93,13 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private static final int ACTIONS_X = MasterworkMenu.GRID_X + GRID_SIZE + 4;
     private static final int BOOK_BUTTON_X = MasterworkMenu.GRID_X - 4 - 20;
     private static final WidgetSprites CRAFT_SPRITES = new WidgetSprites(
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/craft"),
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/craft_disabled"),
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/craft_highlighted"));
+        Ids.of(MasterworkTable.MODID, "button/craft"),
+        Ids.of(MasterworkTable.MODID, "button/craft_disabled"),
+        Ids.of(MasterworkTable.MODID, "button/craft_highlighted"));
     private static final WidgetSprites CLEAR_SPRITES = new WidgetSprites(
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/clear"),
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/clear_disabled"),
-        ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "button/clear_highlighted"));
+        Ids.of(MasterworkTable.MODID, "button/clear"),
+        Ids.of(MasterworkTable.MODID, "button/clear_disabled"),
+        Ids.of(MasterworkTable.MODID, "button/clear_highlighted"));
 
     /** Whether the book shows craftable recipes only: kept while the game runs, as vanilla's book keeps it */
     private static boolean craftableOnly;
@@ -404,6 +405,9 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     *///?} else {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        //? if <1.21 {
+        /*renderBackground(graphics);   // 1.20.1's container screens draw it themselves
+        *///?}
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     //?}
@@ -584,14 +588,22 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     }
 
     @Override
+    //? if <1.21 {
+    /*public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+    *///?} else {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    //?}
         int x = (int) mouseX - leftPos;
         int y = (int) mouseY - topPos;
         if (bookShown && x >= 0 && x < BOOK_WIDTH && y >= 0 && y < BOOK_HEIGHT) {
             page -= (int) Math.signum(scrollY);   // containerTick keeps it within the pages
             return true;
         }
+        //? if <1.21 {
+        /*return super.mouseScrolled(mouseX, mouseY, scrollY);
+        *///?} else {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        //?}
     }
 
     /**
@@ -680,7 +692,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
             super.renderSlot(graphics, slot, mouseX, mouseY);
         }
     }
-    *///?} else if <1.21.11 {
+    *///?} else if >=1.21 && <1.21.11 {
     @Override
     protected void renderSlot(GuiGraphics graphics, Slot slot) {
         if (!drawGhost(graphics, slot, slot.x, slot.y)) {
@@ -693,7 +705,7 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
      * A ghost is drawn faded, like the recipe book's: an item the table will draw, not one in it; at {@code (x, y)},
      * where the slot's item goes. False for any other slot, which draws as usual
      */
-    boolean drawGhost(GuiGraphics graphics, Slot slot, int x, int y) {
+    public boolean drawGhost(GuiGraphics graphics, Slot slot, int x, int y) {
         if (!(slot instanceof MasterworkMenu.GhostSlot) || !slot.hasItem()) {
             return false;
         }

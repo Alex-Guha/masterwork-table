@@ -73,6 +73,7 @@ sourceSets.main {
     java {
         // other loaders' code, and integrations with mods this node doesn't have
         exclude("com/alexguha/masterwork/neoforge/**")
+        exclude("com/alexguha/masterwork/forge/**")
         compatExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
         versionExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
     }
@@ -93,6 +94,7 @@ val gametest: SourceSet = sourceSets.create("gametest") {
     runtimeClasspath += sourceSets.main.get().output
     java {
         exclude("com/alexguha/masterwork/gametest/neoforge/**")
+        exclude("com/alexguha/masterwork/gametest/forge/**")
         versionExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
     }
 }

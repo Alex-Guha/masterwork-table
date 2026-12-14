@@ -15,7 +15,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.core.HolderLookup;
+//? if >=1.21 {
 import net.minecraft.core.component.DataComponentPatch;
+//?}
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -117,9 +119,12 @@ public final class Exclusivity {
     private static Collection<RecipeHolder<?>> all(RecipeManager manager) {
         //? if >=1.21.11 {
         /*return List.copyOf(((RecipeManagerAccessor) manager).masterwork$recipes().values());
-        *///?} else {
+        *///?} else if >=1.21 {
         return List.copyOf(((RecipeManagerAccessor) manager).masterwork$byName().values());
-        //?}
+        //?} else {
+        /*return ((RecipeManagerAccessor) manager).masterwork$byName().values().stream()
+            .<RecipeHolder<?>>map(RecipeHolder::of).toList();
+        *///?}
     }
 
     /** The manager holds these recipes instead (on 1.21.2 and later before it builds what the recipe book shows) */
@@ -135,9 +140,11 @@ public final class Exclusivity {
             map.values().stream().filter(recipe -> !recipe.value().isSpecial()).toList());
         *///?} else if >=1.21.11 {
         /*((RecipeManagerAccessor) manager).masterwork$setRecipes(RecipeMap.create(recipes));
-        *///?} else {
+        *///?} else if >=1.21 {
         manager.replaceRecipes(recipes);
-        //?}
+        //?} else {
+        /*manager.replaceRecipes(recipes.stream().<net.minecraft.world.item.crafting.Recipe<?>>map(RecipeHolder::value).toList());
+        *///?}
     }
 
     /** Vanilla's recipe classes with a fixed result: exactly these, not other mods' subclasses */
@@ -178,6 +185,18 @@ public final class Exclusivity {
     }
 
     /** What a recipe makes, as exclusivity compares it: the item, and the components set on top of the item's own */
+    //? if <1.21 {
+    /*/^* On 1.20.1 an item's data is its tag ^/
+    private record Made(Item item, net.minecraft.nbt.CompoundTag components) {
+        static Made of(ItemStack stack) {
+            return new Made(stack.getItem(), com.alexguha.masterwork.legacy.Items.ownTag(stack));
+        }
+
+        boolean madeBy(Made result) {
+            return result.item == item && (components == null || components.equals(result.components));
+        }
+    }
+    *///?} else {
     private record Made(Item item, DataComponentPatch components) {
         static Made of(ItemStack stack) {
             return new Made(stack.getItem(), stack.getComponentsPatch());
@@ -188,6 +207,7 @@ public final class Exclusivity {
             return result.item == item && (components.isEmpty() || components.equals(result.components));
         }
     }
+    //?}
 
     /**
      * A recipe's results, none when it has none to tell or fails to (some mods' recipes throw). From 1.21.2 a recipe
@@ -209,10 +229,14 @@ public final class Exclusivity {
             /*List<Made> results = new ArrayList<>();
             holder.value().display().forEach(display -> resolve(display.result(), context, results));
             return results.stream().filter(result -> result.item() != Items.AIR).toList();
-            *///?} else {
+            *///?} else if >=1.21 {
             ItemStack result = holder.value().getResultItem(registries);
             return result == null || result.isEmpty() ? List.of() : List.of(Made.of(result));
-            //?}
+            //?} else {
+            /*ItemStack result = holder.value().getResultItem(registries instanceof net.minecraft.core.RegistryAccess access
+                ? access : net.minecraft.core.RegistryAccess.EMPTY);
+            return result == null || result.isEmpty() ? List.of() : List.of(Made.of(result));
+            *///?}
         } catch (RuntimeException e) {
             return List.of();
         }

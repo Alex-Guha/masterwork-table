@@ -2,6 +2,7 @@
  * Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
  */
 package com.alexguha.masterwork.gametest;
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.platform.Vanilla;
 
 import java.util.function.Supplier;
@@ -15,7 +16,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
  * Each loader's hooks (gametest.neoforge, gametest.fabric) call these.
  */
 public final class RecipeWatchers {
-    private static final ResourceLocation SWORD = ResourceLocation.withDefaultNamespace("diamond_sword");
+    private static final ResourceLocation SWORD = Ids.vanilla("diamond_sword");
     static volatile Boolean swordSeenByReloadListener;
     static volatile Boolean swordSeenWhenTagsUpdated;
     /** The recipe manager of the load under way */

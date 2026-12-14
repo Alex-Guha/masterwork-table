@@ -72,6 +72,7 @@ sourceSets.main {
     java {
         // other loaders' code, and integrations with mods this node doesn't have
         exclude("com/alexguha/masterwork/fabric/**")
+        exclude("com/alexguha/masterwork/forge/**")
         compatExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
         versionExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
     }
@@ -97,6 +98,7 @@ val gametest: SourceSet = sourceSets.create("gametest") {
     runtimeClasspath += sourceSets.main.get().output
     java {
         exclude("com/alexguha/masterwork/gametest/fabric/**")
+        exclude("com/alexguha/masterwork/gametest/forge/**")
         versionExcluded.forEach { exclude("com/alexguha/masterwork/$it") }
     }
     resources {
@@ -294,7 +296,7 @@ val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata"
     )
     inputs.properties(replaceProperties)
     expand(replaceProperties)
-    from(rootProject.file("src/main/templates")) { exclude("fabric.mod.json") }
+    from(rootProject.file("src/main/templates")) { exclude("fabric.mod.json", "META-INF/mods.toml") }
     into(layout.buildDirectory.dir("generated/sources/modMetadata"))
 }
 sourceSets.main { resources.srcDir(generateModMetadata) }

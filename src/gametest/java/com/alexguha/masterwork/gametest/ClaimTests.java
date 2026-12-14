@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.Blocks;
-//? if neoforge && <1.21.11 {
+//? if !fabric && <1.21.11 {
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -36,7 +36,7 @@ import xaero.pac.common.server.claims.api.IServerClaimsManagerAPI;
  */
 // makeMockServerPlayerInLevel is marked for removal only to say it is for tests
 @SuppressWarnings("removal")
-//? if neoforge && <1.21.11 {
+//? if !fabric && <1.21.11 {
 @GameTestHolder(MasterworkTable.MODID)
 @PrefixGameTestTemplate(false)
 //?}
@@ -58,7 +58,7 @@ public final class ClaimTests {
             helper.succeed();
             return;
         }
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         BlockPos chest = new BlockPos(2, 1, 2);
         helper.setBlock(chest, Blocks.CHEST);
         helper.assertTrue(counts(player, helper, chest), "an unclaimed chest counts");
@@ -89,7 +89,7 @@ public final class ClaimTests {
             helper.succeed();
             return;
         }
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = TestVersions.mockPlayer(helper);
         BlockPos chest = new BlockPos(2, 1, 2);
         helper.setBlock(chest, Blocks.CHEST);
         helper.assertTrue(counts(player, helper, chest), "an unprotected chest counts with " + mods + " present");

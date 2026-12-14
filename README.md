@@ -81,6 +81,10 @@ Two triggers:
 }
 ```
 
+### On Minecraft 1.20.1
+
+The same recipes, triggers and tags, in 1.20.1's formats: recipes in `data/<namespace>/recipes/` and tags in `tags/blocks/`; a result is `{"item": "minecraft:beacon", "count": 1, "nbt": "{...}"}` (an `id` works too, components don't); predicates (`predicate` requirements, the triggers' `player` and `item`) are 1.20.1's. Items keep their data in NBT there, not components: `copy_components_from` carries the item's NBT over, an item with NBT of another mod counts as holding something, and `masterwork:not_contents` has no effect. There is no mace, so no mace conversion, and no KubeJS integration (KubeJS 6).
+
 ### KubeJS and CraftTweaker
 
 KubeJS:
@@ -107,7 +111,7 @@ CraftTweaker, with the same JSON as a datapack recipe:
 
 ## Building from source
 
-You need JDK 21 (Minecraft 1.21.1 to 1.21.11 and the mod there) and JDK 25 (Minecraft 26.1 and later, and Gradle itself, for Stonecutter: `gradle/gradle-daemon-jvm.properties`; Gradle finds an installed one, or downloads it), and Python 3.
+You need JDK 17 (Minecraft 1.20.1), JDK 21 (Minecraft 1.21.1 to 1.21.11 and the mod there) and JDK 25 (Minecraft 26.1 and later, and Gradle itself, for Stonecutter: `gradle/gradle-daemon-jvm.properties`; Gradle finds an installed one, or downloads it), and Python 3.
 
 ```bash
 export JAVA_HOME=/path/to/jdk-21

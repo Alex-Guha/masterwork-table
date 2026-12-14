@@ -41,8 +41,11 @@ public interface RecipeManagerAccessor {
 
     @Accessor("recipes")
     void masterwork$setRecipes(RecipeMap recipes);
-    *///?} else {
+    *///?} else if >=1.21 {
     @Accessor("byName")
     Map<ResourceLocation, RecipeHolder<?>> masterwork$byName();
-    //?}
+    //?} else {
+    /*@Accessor("byName")
+    Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> masterwork$byName();
+    *///?}
 }

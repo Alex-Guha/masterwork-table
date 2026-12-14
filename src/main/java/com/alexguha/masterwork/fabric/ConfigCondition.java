@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.fabric;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.config.MasterworkConfig;
 import com.mojang.serialization.Codec;
@@ -27,7 +28,7 @@ record ConfigCondition(String conversion) implements ResourceCondition {
             : DataResult.error(() -> "No conversion \"" + name + "\" in the config; there are " + MasterworkConfig.CONVERSIONS))
         .fieldOf("conversion").xmap(ConfigCondition::new, ConfigCondition::conversion);
     static final ResourceConditionType<ConfigCondition> TYPE =
-        ResourceConditionType.create(ResourceLocation.fromNamespaceAndPath(MasterworkTable.MODID, "config"), CODEC);
+        ResourceConditionType.create(Ids.of(MasterworkTable.MODID, "config"), CODEC);
 
     @Override
     public ResourceConditionType<?> getType() {

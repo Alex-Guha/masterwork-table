@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.advancement.MasterworkTriggers;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.command.MasterworkCommand;
@@ -33,7 +34,7 @@ public final class MasterworkTable {
 
     /** {@code masterwork:<path>} */
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+        return Ids.of(MODID, path);
     }
 
     /** The loader's side of the platform layer, for common code that runs after startup */

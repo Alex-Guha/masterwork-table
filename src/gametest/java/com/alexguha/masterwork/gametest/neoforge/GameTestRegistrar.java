@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.gametest.neoforge;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.gametest.ClaimTests;
 import com.alexguha.masterwork.gametest.DrawInTests;
@@ -95,7 +96,7 @@ public final class GameTestRegistrar {
                         new TestEnvironmentDefinition.AllOf(List.of())));
                 ResourceLocation id = id(method);
                 event.registerTest(id, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id),
-                    new TestData<>(environment, ResourceLocation.parse(test.template()), test.timeoutTicks(), 0, true,
+                    new TestData<>(environment, Ids.parse(test.template()), test.timeoutTicks(), 0, true,
                         Rotation.NONE)));
             }
         }

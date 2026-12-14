@@ -3,6 +3,7 @@
  */
 package com.alexguha.masterwork.gametest.fabric;
 
+import com.alexguha.masterwork.platform.Ids;
 import com.alexguha.masterwork.recipe.RecipesLoaded;
 import com.alexguha.masterwork.gametest.RecipeWatchers;
 import net.fabricmc.api.ModInitializer;
@@ -26,7 +27,7 @@ public final class FabricTestHooks implements ModInitializer {
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override
             public ResourceLocation getFabricId() {
-                return ResourceLocation.fromNamespaceAndPath("masterwork_gametest", "recipe_watcher");
+                return Ids.of("masterwork_gametest", "recipe_watcher");
             }
 
             @Override
