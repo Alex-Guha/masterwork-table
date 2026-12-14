@@ -31,7 +31,7 @@ Masterwork recipes are datapack recipes of type `masterwork:crafting`, in `data/
 }
 ```
 
-- `ingredients`: the grid's cells in reading order, at most 9. Each is an ingredient (in either of vanilla's forms, whichever Minecraft version the recipe was written for: `{"item": "minecraft:glass"}` or `"minecraft:glass"`, `{"tag": "c:ingots/iron"}` or `"#c:ingots/iron"`, or a list of them; the table reads both on every version) with a `count` (1 if left out, up to 2,147,483,647), or `{}` for an empty cell. The cells only lay the recipe out in the table's book and in JEI: players may place the ingredients in any cell. List an item once per cell it should fill, as vanilla's recipes do.
+- `ingredients`: the grid's cells in reading order, at most 9. Each is an ingredient (in either of vanilla's forms, whichever Minecraft version the recipe was written for: `{"item": "minecraft:glass"}` or `"minecraft:glass"`, `{"tag": "c:ingots/iron"}` or `"#c:ingots/iron"`, or a list of them; the table reads both on every version) with a `count` (1 if left out, up to 2,147,483,647), or `{}` for an empty cell. The cells only lay the recipe out in the table's book and in recipe viewers (JEI, EMI): players may place the ingredients in any cell. List an item once per cell it should fill, as vanilla's recipes do.
 - `result`: an item stack, components included. A result over the item's stack size, or with components the item can't have, keeps the recipe from loading.
 - `requirements` (optional): all must be met to craft. Recipes that a player doesn't meet yet still show, locked, with the requirements listed.
   - `{"type": "advancement", "advancement": "minecraft:story/enter_the_end"}`
@@ -44,22 +44,22 @@ Masterwork recipes are datapack recipes of type `masterwork:crafting`, in `data/
 - `copy_components_from` (optional): a cell, counted as in `ingredients` (from 0, empty cells included), whose item's components carry over to the result: contents, energy, enchantments, damage, name, as vanilla's smithing upgrades do. The result's own components are applied on top. That cell must hold an ingredient of count 1, and it takes the item as it is (the table otherwise never draws enchanted, damaged, renamed or filled items). The item is drawn from the player's inventory first. For example, a diamond sword in cell 1 and a netherite ingot in cell 4, `"copy_components_from": 1`, make a netherite sword that keeps the sword's enchantments.
 - `xp_cost` (optional, default 0): experience levels spent when the craft starts, as at the anvil (nothing in creative), and given back if the craft is cancelled.
 
-Load conditions work as for any recipe (`neoforge:conditions` on NeoForge, `fabric:load_conditions` on Fabric; a recipe may carry both). `{"type": "masterwork:config", "conversion": "beacon"}` (on Fabric `{"condition": "masterwork:config", "conversion": "beacon"}`) follows one of the config's conversion switches.
+Load conditions work as for any recipe (`neoforge:conditions` on NeoForge, `fabric:load_conditions` on Fabric, `conditions` on Forge; a recipe may carry several). `{"type": "masterwork:config", "conversion": "beacon"}` (on Fabric `{"condition": "masterwork:config", "conversion": "beacon"}`) follows one of the config's conversion switches.
 
-A recipe that fails to load is named in the log with what to change. Before Minecraft 26.1 it is left out and everything else loads; from 26.1, as for vanilla's own recipes, one recipe that fails to load stops the world or server from loading.
+A recipe that fails to load is named in the log with what to change. Before Minecraft 26.1 it is left out and everything else loads; from 26.1, as for vanilla's own recipes, one recipe that fails to load stops the world or server from loading (but for a result over its stack size, which is left out).
 
 ### Config
 
-`config/masterwork-common.toml`, also under the Config button in the Mods list:
+`config/masterwork-common.toml` (on NeoForge also under the Config button in the Mods list):
 - `exclusive_mode`: `PER_RECIPE` (the default, as each recipe's `exclusive` says), `ALWAYS` or `NEVER`.
 - `max_radius`: how far around the table storage counts, 8 blocks by default, up to 16.
-- `[conversions]`: `beacon`, `conduit` and `mace`, on by default. Each moves that vanilla recipe, unchanged, from the crafting table to the Masterwork Table.
+- `[conversions]`: `beacon`, `conduit` and `mace`, on by default. Each moves that vanilla recipe, unchanged, from the crafting table to the Masterwork Table (Minecraft 1.20.1 has no mace: that switch does nothing there).
 
 The recipe settings take effect at the next world load or `/reload`.
 
 ### Storage
 
-The table draws from the crafting player's inventory first, then from any block around it that holds items and that the player could open themselves (claims from Open Parties and Claims and FTB Chunks included). The block tag `masterwork:not_a_source` lists blocks never drawn from, such as furnaces, storage mods' controllers and machines; add to it in a datapack. Unless an ingredient tests components itself, the table leaves out damaged, enchanted and renamed items, and items holding something that would be lost with them: a filled shulker box, bundle or crossbow, a written book, a block's or entity's data, and any component of another mod, where mods keep contents (storage cells, backpacks, stored energy or fluids). A mod's component that holds nothing of the kind goes in the data component type tag `masterwork:not_contents`, and items carrying it are drawn again.
+The table draws from the crafting player's inventory first, then from any block around it that holds items and that the player could open themselves (claims from Open Parties and Claims and FTB Chunks included). The block tag `masterwork:not_a_source` lists blocks never drawn from, such as furnaces, storage mods' controllers and machines; add to it in a datapack. A block that says per face what it lets out (a safe, a furnace-like machine) gives, on Fabric and Forge, only what a hopper below it could pull. Unless an ingredient tests components itself, the table leaves out damaged, enchanted and renamed items, and items holding something that would be lost with them: a filled shulker box, bundle or crossbow, a written book, a block's or entity's data, and any component of another mod, where mods keep contents (storage cells, backpacks, stored energy or fluids). A mod's component that holds nothing of the kind goes in the data component type tag `masterwork:not_contents`, and items carrying it are drawn again.
 
 ### Advancements
 
@@ -83,11 +83,11 @@ Two triggers:
 
 ### On Minecraft 1.20.1
 
-The same recipes, triggers and tags, in 1.20.1's formats: recipes in `data/<namespace>/recipes/` and tags in `tags/blocks/`; a result is `{"item": "minecraft:beacon", "count": 1, "nbt": "{...}"}` (an `id` works too, components don't); predicates (`predicate` requirements, the triggers' `player` and `item`) are 1.20.1's. Items keep their data in NBT there, not components: `copy_components_from` carries the item's NBT over, an item with NBT of another mod counts as holding something (but for a few keys known to hold nothing, those of the mods `masterwork:not_contents` names elsewhere), and that tag has no effect. There is no mace, so no mace conversion, and no KubeJS integration (KubeJS 6).
+The same recipes, triggers and tags, in 1.20.1's formats: recipes in `data/<namespace>/recipes/` and tags in `tags/blocks/`, Forge's common tags under `forge:` (`#forge:ingots/iron`, not `#c:ingots/iron`), an advancement's icon `{"item": ...}`; a result is `{"item": "minecraft:beacon", "count": 1, "nbt": "{...}"}` (an `id` works too, components don't); predicates (`predicate` requirements, the triggers' `player` and `item`) are 1.20.1's. Items keep their data in NBT there, not components: `copy_components_from` carries the item's NBT over, an item with NBT of another mod counts as holding something (but for a few keys known to hold nothing, those of the mods `masterwork:not_contents` names elsewhere), and that tag has no effect. There is no mace, so no mace conversion, and no KubeJS integration (KubeJS 6).
 
 ### KubeJS and CraftTweaker
 
-KubeJS:
+KubeJS (on NeoForge 1.21.1 only):
 
 ```js
 ServerEvents.recipes(event => {

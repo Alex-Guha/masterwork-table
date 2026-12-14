@@ -19,9 +19,10 @@ See "Building from source" in the [README](README.md).
 | Path | What |
 |---|---|
 | `src/main/java/com/alexguha/masterwork/` | The mod, independent of the loader: Minecraft's own classes only |
-| `src/main/java/com/alexguha/masterwork/neoforge/`, `.../fabric/` | What only that loader builds: its entry points, and its side of everything that differs by loader |
+| `src/main/java/com/alexguha/masterwork/neoforge/`, `.../fabric/`, `.../forge/` | What only that loader builds: its entry points, and its side of everything that differs by loader |
+| `src/main/java/com/alexguha/masterwork/legacy/` | Forge 1.20.1 only: stand-ins for vanilla classes of later versions |
 | `src/main/java/com/alexguha/masterwork/compat/` | Compatibility with other mods; `OptionalModMixinPlugin` skips mixins into mods that are not installed |
-| `src/main/templates/META-INF/neoforge.mods.toml`, `src/main/templates/fabric.mod.json` | The mod's metadata for each loader, filled in from `gradle.properties` by the build |
+| `src/main/templates/META-INF/neoforge.mods.toml`, `.../META-INF/mods.toml` (Forge), `src/main/templates/fabric.mod.json` | The mod's metadata for each loader, filled in from `gradle.properties` by the build |
 | `settings.gradle.kts`, `stonecutter.gradle.kts` | The nodes (below) and what they share: the version, the comment constants |
 | `build.<loader>.gradle.kts` | The build of every node of that loader |
 | `versions/<node>/gradle.properties` | One node's Minecraft, loader and mapping versions |
