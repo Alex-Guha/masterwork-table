@@ -17,7 +17,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -108,13 +107,13 @@ public record DrawIn(BlockPos table, int crafter, ItemStack result, List<Flight>
 
     /** When flight {@code index} leaves, in ticks from the craft */
     public int start(int index) {
-        int gap = flights.size() <= 1 ? 0 : Mth.clamp(24 / (flights.size() - 1), 1, 4);
+        int gap = flights.size() <= 1 ? 0 : Math.clamp(24 / (flights.size() - 1), 1, 4);
         return index * gap;
     }
 
     /** How long a flight takes to reach the table: about a second from close by, two from the edge of the reach */
     public int travel(Flight flight) {
-        return Mth.clamp(14 + flight.halfBlocks(), 18, 40);
+        return Math.clamp(14 + flight.halfBlocks(), 18, 40);
     }
 
     /** When the last flight lands, in ticks from the craft */

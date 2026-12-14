@@ -191,7 +191,7 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
         int ready = recipe.isPresent() ? table.readyCells() : 0;
         float[] lift = table.lift();
         float[] spin = table.spin();
-        float elapsed = Mth.clamp(time - table.liftTime(), 0, 5);
+        float elapsed = Math.clamp(time - table.liftTime(), 0, 5);
         float step = elapsed * LIFT_PER_TICK;
         table.setLiftTime(time);
         Direction facing = MasterworkTableBlock.facing(table.getBlockState());
@@ -203,7 +203,7 @@ public class MasterworkTableRenderer implements BlockEntityRenderer<MasterworkTa
             }
             float target = (ready & 1 << cell) != 0 ? 1 : 0;
             float before = ease(lift[cell]);
-            lift[cell] += Mth.clamp(target - lift[cell], -step, step);
+            lift[cell] += Math.clamp(target - lift[cell], -step, step);
             float eased = ease(lift[cell]);
             if (target > 0) {
                 // turning, faster the higher it is

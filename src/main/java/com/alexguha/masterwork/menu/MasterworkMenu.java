@@ -92,18 +92,31 @@ public class MasterworkMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
+                //? if >=26.4 {
+                /*addSlot(new Slot(inventory, 9 + row * 9 + column, INVENTORY_X + column * 18, INVENTORY_Y + row * 18,
+                    Slot.Section.INVENTORY));
+                *///?} else {
                 addSlot(new Slot(inventory, 9 + row * 9 + column, INVENTORY_X + column * 18, INVENTORY_Y + row * 18));
+                //?}
             }
         }
         for (int column = 0; column < 9; column++) {
+            //? if >=26.4 {
+            /*addSlot(new Slot(inventory, column, INVENTORY_X + column * 18, INVENTORY_Y + 58, Slot.Section.HOTBAR));
+            *///?} else {
             addSlot(new Slot(inventory, column, INVENTORY_X + column * 18, INVENTORY_Y + 58));
+            //?}
         }
     }
 
     /** A cell of the grid: shows a ghost, and nothing can be put in or taken out of it by vanilla's click handling */
     public static final class GhostSlot extends Slot {
         GhostSlot(Container grid, int cell, int x, int y) {
+            //? if >=26.4 {
+            /*super(grid, cell, x, y, Slot.Section.INPUT);   // what screen readers call the cells
+            *///?} else {
             super(grid, cell, x, y);
+            //?}
         }
 
         @Override

@@ -2941,6 +2941,702 @@
     {
       "id": "reliquary:apothecary_mortar",
       "required": false
+    },
+    {
+      "id": "betterend:purpur_pedestal",
+      "required": false
+    },
+    {
+      "id": "uncrafteverything:auto_uncrafting_table",
+      "required": false
+    },
+    {
+      "id": "#polydecorations:shelves",
+      "required": false
+    },
+    {
+      "id": "#polydecorations:tool_racks",
+      "required": false
+    },
+    {
+      "id": "polydecorations:display_case",
+      "required": false
+    },
+    {
+      "id": "polydecorations:globe",
+      "required": false
+    },
+    {
+      "id": "polydecorations:trashcan",
+      "required": false
+    },
+    {
+      "id": "brewery:barrel_spigot",
+      "required": false
+    },
+    {
+      "id": "quarryplus:placer_plus",
+      "required": false
+    },
+    {
+      "id": "quarryplus:remote_placer",
+      "required": false
+    },
+    {
+      "id": "evenmoreinstruments:looper",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:acacia_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:acacia_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:bamboo_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:bamboo_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:birch_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:birch_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:black_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:blue_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:brown_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cherry_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cherry_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:crimson_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:crimson_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cyan_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:dark_oak_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:dark_oak_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:gray_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:green_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:jungle_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:jungle_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:light_blue_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:light_gray_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:lime_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:magenta_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:mangrove_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:mangrove_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:oak_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:oak_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:orange_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pale_oak_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pale_oak_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pink_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:purple_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:red_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:spruce_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:spruce_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:warped_planks_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:warped_wood_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:white_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:yellow_oven",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:acacia_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:acacia_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:bamboo_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:bamboo_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:birch_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:birch_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:black_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:blue_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:brown_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cherry_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cherry_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:crimson_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:crimson_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cyan_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:dark_oak_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:dark_oak_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:gray_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:green_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:jungle_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:jungle_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:light_blue_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:light_gray_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:lime_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:magenta_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:mangrove_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:mangrove_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:oak_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:oak_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:orange_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pale_oak_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pale_oak_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pink_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:purple_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:red_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:spruce_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:spruce_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:warped_planks_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:warped_wood_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:white_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:yellow_kitchen_sink",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:acacia_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:acacia_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:bamboo_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:bamboo_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:birch_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:birch_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:black_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:blue_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:brown_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cherry_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cherry_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:crimson_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:crimson_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:cyan_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:dark_oak_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:dark_oak_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:gray_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:green_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:jungle_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:jungle_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:light_blue_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:light_gray_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:lime_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:magenta_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:mangrove_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:mangrove_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:oak_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:oak_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:orange_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pale_oak_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pale_oak_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:pink_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:purple_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:red_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:spruce_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:spruce_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:warped_plank_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:warped_wood_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:white_plate",
+      "required": false
+    },
+    {
+      "id": "skniro_furniture:yellow_plate",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:batch_crafter",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:batch_cutter",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:burning_heater",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:smart_block_placer",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:celestial_forging_anvil_logistics_interface",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:large_cauldron",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:chute",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:magnetic_chute",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:simple_chute",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:simple_magnetic_chute",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:overflow_chute",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:item_splitter",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:hyperdimension_uploader",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:trading_station",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:storage_port",
+      "required": false
+    },
+    {
+      "id": "anvilcraft:storage_port_consolidator",
+      "required": false
+    },
+    {
+      "id": "colossalchests2:chest_wall_interface",
+      "required": false
+    },
+    {
+      "id": "colossalchests2:chest_wall_void",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_infuser",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_engine",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_white",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_orange",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_magenta",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_light_blue",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_yellow",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_lime",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_pink",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_gray",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_light_gray",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_cyan",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_purple",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_blue",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_brown",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_green",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_red",
+      "required": false
+    },
+    {
+      "id": "forcecraft:force_furnace_black",
+      "required": false
+    },
+    {
+      "id": "auroral:cold_brewing_stand",
+      "required": false
+    },
+    {
+      "id": "auto_planter:planter",
+      "required": false
+    },
+    {
+      "id": "auto_planter:planter_upgraded",
+      "required": false
+    },
+    {
+      "id": "resourcestrees:tree_simulator",
+      "required": false
+    },
+    {
+      "id": "tofucraft:salt_furnace",
+      "required": false
+    },
+    {
+      "id": "wormhole:coal_generator",
+      "required": false
     }
   ]
 }

@@ -30,6 +30,19 @@ stonecutter parameters {
             replace("getCraftingRemainingItem()", "getCraftingRemainder()")
         }
     }
+    // 26.4 moved these; a block's sounds are a data-driven set, named by key
+    replacements {
+        string(current.parsed >= "26.4") {
+            replace("import net.minecraft.client.renderer.RenderPipelines;", "import net.minecraft.client.gui.GuiPipeline;")
+            replace("RenderPipelines.GUI_TEXTURED", "GuiPipeline.TEXTURED")
+            replace("import net.minecraft.world.level.block.SoundType;", "import net.minecraft.world.level.block.sounds.BlockSoundSets;")
+            replace("SoundType.STONE", "BlockSoundSets.STONE")
+            replace("import net.minecraft.commands.SharedSuggestionProvider;", "import net.minecraft.commands.suggestions.SuggestionContext;")
+            replace("SharedSuggestionProvider.suggestResource(", "SuggestionContext.suggestResource(")
+            replace("Commands.LEVEL_GAMEMASTERS", "net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS")
+            replace("getUpdateTag(HolderLookup.Provider registries)", "getUpdateTag(net.minecraft.core.HolderGetter.Provider registries)")
+        }
+    }
     // Fabric API's names from 26.1, Mojang's where it had its own
     replacements {
         string(current.parsed >= "26.1" && loader == "fabric") {
@@ -40,6 +53,14 @@ stonecutter parameters {
             replace("entries.addAfter(", "entries.insertAfter(")
             replace("PayloadTypeRegistry.playS2C()", "PayloadTypeRegistry.clientboundPlay()")
             replace("PayloadTypeRegistry.playC2S()", "PayloadTypeRegistry.serverboundPlay()")
+        }
+        // from 26.4 screens and block entity renderers are entries of client registries (Fabric API lets mods add to them
+        // while they initialise), under the id of what they are for
+        string(current.parsed >= "26.4" && loader == "fabric") {
+            replace("MenuScreens.register(type.get(), screen);",
+                "net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN, net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(type.get()), screen);")
+            replace("BlockEntityRenderers.register(type.get(), provider);",
+                "net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type.get()), provider);")
         }
     }
     // 26.1 renamed these, and drew the GUI as render states extracted each frame (`extract*` in place of `render*`)
@@ -152,6 +173,8 @@ extra["versionSources"] = mapOf(
         "gametest/neoforge/GameTestRegistrar.java"),
     // NeoForge's item handlers; the profile cache our claim GameTests gave vanilla's GameTest server
     "before:1.21.11" to listOf("neoforge/ItemHandlerSource.java", "gametest/neoforge/GameTestServerProfiles.java"),
+    // slots drawn by widgets of their own (26.4)
+    "since:26.4" to listOf("client/GhostSlotWidget.java"),
 )
 // Resource folders read before src/<set>/resources from a Minecraft version on (`since:<version>`): a file there stands
 // in for the one of the same path, for data in vanilla's formats that changed (1.21.2: ingredients, item components;

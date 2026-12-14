@@ -5,6 +5,7 @@ package com.alexguha.masterwork.client;
 
 import java.util.List;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -95,6 +96,23 @@ public final class Gui {
         /*graphics.pose().popMatrix();
         *///?} else {
         graphics.pose().popPose();
+        //?}
+    }
+
+    /** Shows or hides a widget (a public field before 26.4) */
+    public static void show(AbstractWidget widget, boolean shown) {
+        //? if >=26.4 {
+        /*widget.setVisible(shown);
+        *///?} else {
+        widget.visible = shown;
+        //?}
+    }
+
+    public static boolean shown(AbstractWidget widget) {
+        //? if >=26.4 {
+        /*return widget.isVisible();
+        *///?} else {
+        return widget.visible;
         //?}
     }
 }

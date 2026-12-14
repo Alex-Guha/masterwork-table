@@ -33,8 +33,16 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+//? if >=26.4 {
+/*import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+*///?} else {
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+//?}
 import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -48,10 +56,20 @@ public final class MasterworkNeoForgeClient {
             @Override
             public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerScreen(
                     Supplier<MenuType<M>> type, MenuScreens.ScreenConstructor<M, S> screen) {
+                //? if >=26.4 {
+                /*clientRegister(modEventBus, ClientRegistries.MENU_SCREEN, type, () -> screen);
+                *///?} else {
                 modEventBus.addListener(RegisterMenuScreensEvent.class, event -> event.register(type.get(), screen));
+                //?}
             }
 
-            //? if >=1.21.11 {
+            //? if >=26.4 {
+            /*@Override
+            public <T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
+                    Supplier<BlockEntityType<T>> type, BlockEntityRendererProvider<T, S> provider) {
+                clientRegister(modEventBus, ClientRegistries.BLOCK_ENTITY_RENDERER, type, () -> provider);
+            }
+            *///?} else if >=1.21.11 {
             /*@Override
             public <T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
                     Supplier<BlockEntityType<T>> type, BlockEntityRendererProvider<T, S> provider) {
@@ -89,4 +107,17 @@ public final class MasterworkNeoForgeClient {
             }
         });
     }
+    //? if >=26.4 {
+
+    /*/^*
+     * From 26.4 screens and block entity renderers are entries of client registries, under the id of what they are for:
+     * {@code common}, which our platform registered (a {@link DeferredHolder} on NeoForge)
+     ^/
+    private static <T> void clientRegister(IEventBus modEventBus, ResourceKey<? extends Registry<T>> registry,
+                                           Supplier<?> common, Supplier<? extends T> entry) {
+        DeferredRegister<T> register = DeferredRegister.create(registry, MasterworkTable.MODID);
+        register.register(((DeferredHolder<?, ?>) common).getId().getPath(), entry);
+        register.register(modEventBus);
+    }
+    *///?}
 }

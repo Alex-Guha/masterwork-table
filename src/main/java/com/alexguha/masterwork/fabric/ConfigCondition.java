@@ -35,7 +35,9 @@ record ConfigCondition(String conversion) implements ResourceCondition {
     }
 
     @Override
-    //? if >=1.21.11 {
+    //? if >=26.4 {
+    /*public boolean test(@Nullable net.minecraft.core.HolderGetter.Provider registryLookup) {
+    *///?} else if >=1.21.11 {
     /*public boolean test(@Nullable RegistryOps.RegistryInfoLookup registryLookup) {
     *///?} else {
     public boolean test(@Nullable HolderLookup.Provider registryLookup) {

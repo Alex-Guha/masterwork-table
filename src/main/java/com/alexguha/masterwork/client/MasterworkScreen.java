@@ -38,6 +38,9 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.components.inventory.SlotWidget;
+*///?}
 //? if >=1.21.11 {
 /*import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -157,9 +160,12 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         });
         // not the value it returns: mods that remove the recipe book's button make it return null, not the button
         addRenderableWidget(bookButton);
-        bookShown = bookOpen && bookButton.visible && children().contains(bookButton);
+        bookShown = bookOpen && Gui.shown(bookButton) && children().contains(bookButton);
         titleLabelX = MasterworkMenu.GRID_X + GRID_SIZE / 2 - font.width(title) / 2;   // centred over the grid
         leftPos = bookShown ? (width - imageWidth) / 2 : (width - PANEL_WIDTH) / 2 - PANEL_X;
+        //? if >=26.4 {
+        /*updateScreenPositions();   // the slot widgets super.init() placed for the centred position
+        *///?}
         bookButton.setPosition(leftPos + BOOK_BUTTON_X, topPos + MasterworkMenu.GRID_Y + 17);
         craftButton = addRenderableWidget(new ImageButton(leftPos + ACTIONS_X, topPos + MasterworkMenu.GRID_Y + 6, 20, 18,
             CRAFT_SPRITES, button -> MasterworkTable.platform().sendToServer(new CraftRecipe(menu.containerId)),
@@ -218,14 +224,14 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         }
         int pages = pages(listed);
         page = Math.max(0, Math.min(page, pages - 1));
-        forwardButton.visible = pages > 1 && page < pages - 1;
-        backButton.visible = pages > 1 && page > 0;
+        Gui.show(forwardButton, pages > 1 && page < pages - 1);
+        Gui.show(backButton, pages > 1 && page > 0);
     }
 
     /** Shows the filter's button for its state: craftable recipes only, or all */
     private void updateFilter() {
-        filterOnButton.visible = craftableOnly;
-        filterOffButton.visible = !craftableOnly;
+        Gui.show(filterOnButton, craftableOnly);
+        Gui.show(filterOffButton, !craftableOnly);
     }
 
     private void select(Optional<ResourceLocation> recipe) {
@@ -265,8 +271,13 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
 
     /** The title and the inventory's label, and the selected recipe's cost at the right of the inventory's */
     @Override
+    //? if >=26.4 {
+    /*protected void renderLabels(GuiGraphics graphics) {
+        super.renderLabels(graphics);
+    *///?} else {
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
+    //?}
         Component cost = selected().map(this::costLine).orElse(null);
         if (cost != null) {
             graphics.drawString(font, cost, PANEL_X + PANEL_WIDTH - 8 - font.width(cost), inventoryLabelY, 0xFFFFFFFF, true);
@@ -380,7 +391,13 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         return ingredient < available.size() ? available.get(ingredient) : 0;
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphics graphics) {
+        super.extractRenderState(graphics);   // the slots' tooltips included
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+    *///?} else if >=26.1 {
     /*@Override
     public void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);   // the hovered slot's tooltip included
@@ -396,7 +413,13 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         }
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractBackground(GuiGraphics graphics) {
+        super.extractBackground(graphics);   // the dimmed world behind
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+    *///?} else if >=26.1 {
     /*@Override
     public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);   // the dimmed world behind
@@ -476,27 +499,47 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     }
 
     /** A ghost's tooltip: its item, and for the selected recipe how many the player has of how many it takes */
+    List<Component> ghostTooltip(Slot slot) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(shownGhost(slot).getHoverName());
+        Optional<CountedIngredient> ingredient = ingredientOf(slot.index);
+        if (ingredient.isPresent()) {
+            long need = ingredient.get().count();
+            long have = available(ingredientIndexOf(slot.index));
+            lines.add(Component.translatable("masterwork.menu.have_need",
+                String.format(Locale.ROOT, "%,d", have), String.format(Locale.ROOT, "%,d", need))
+                .withStyle(have >= need ? ChatFormatting.GREEN : ChatFormatting.RED));
+            if (selected().map(recipe -> recipe.copyIngredient() == ingredientIndexOf(slot.index)).orElse(false)) {
+                lines.add(Component.translatable("masterwork.menu.carries_over").withStyle(ChatFormatting.GRAY));
+            }
+        }
+        return lines;
+    }
+    //? if <26.4 {
+
     @Override
     protected void renderTooltip(GuiGraphics graphics, int x, int y) {
         if (menu.getCarried().isEmpty() && hoveredSlot instanceof MasterworkMenu.GhostSlot && hoveredSlot.hasItem()) {
-            List<Component> lines = new ArrayList<>();
-            lines.add(shownGhost(hoveredSlot).getHoverName());
-            Optional<CountedIngredient> ingredient = ingredientOf(hoveredSlot.index);
-            if (ingredient.isPresent()) {
-                long need = ingredient.get().count();
-                long have = available(ingredientIndexOf(hoveredSlot.index));
-                lines.add(Component.translatable("masterwork.menu.have_need",
-                    String.format(Locale.ROOT, "%,d", have), String.format(Locale.ROOT, "%,d", need))
-                    .withStyle(have >= need ? ChatFormatting.GREEN : ChatFormatting.RED));
-                if (selected().map(recipe -> recipe.copyIngredient() == ingredientIndexOf(hoveredSlot.index)).orElse(false)) {
-                    lines.add(Component.translatable("masterwork.menu.carries_over").withStyle(ChatFormatting.GRAY));
-                }
-            }
-            Gui.tooltip(graphics, font, lines, x, y);
+            Gui.tooltip(graphics, font, ghostTooltip(hoveredSlot), x, y);
             return;
         }
         super.renderTooltip(graphics, x, y);
     }
+    //?}
+    //? if >=26.4 {
+
+    /*/^* The grid's cells draw their ghosts and give their tooltips ({@link GhostSlotWidget}) ^/
+    @Override
+    protected void updateSlotWidgets() {
+        List<SlotWidget> widgets = new ArrayList<>();
+        for (Slot slot : menu.slots) {
+            widgets.add(slot instanceof MasterworkMenu.GhostSlot
+                ? new GhostSlotWidget(this, slot, minecraft, imageWidth, leftPos, topPos)
+                : new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, SlotWidget.defaultTooltip(minecraft)));
+        }
+        setSlotWidgets(widgets);
+    }
+    *///?}
 
     private void requirementLines(RecipeView recipe, List<Component> lines) {
         if (recipe.requirements().isEmpty()) {
@@ -573,10 +616,25 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
     private void dragged(int button) {
         // the button's number, never a literal: from 26.1 mouse buttons are numbered from 1, left being 1 and right 3
         boolean placing = button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT;
-        if (placing && !menu.getCarried().isEmpty() && hoveredSlot instanceof MasterworkMenu.GhostSlot
-                && draggedCells.add(hoveredSlot.index)) {
-            slotClicked(hoveredSlot, hoveredSlot.index, 0, ClickType.PICKUP);
+        Slot hovered = hoveredSlot();
+        if (placing && !menu.getCarried().isEmpty() && hovered instanceof MasterworkMenu.GhostSlot
+                && draggedCells.add(hovered.index)) {
+            //? if >=26.4 {
+            /*slotClicked(getHoveredSlot(), hovered.index, 0, ClickType.PICKUP);
+            *///?} else {
+            slotClicked(hovered, hovered.index, 0, ClickType.PICKUP);
+            //?}
         }
+    }
+
+    /** The slot under the mouse, if any */
+    private @Nullable Slot hoveredSlot() {
+        //? if >=26.4 {
+        /*SlotWidget widget = getHoveredSlot();
+        return widget == null ? null : widget.slot();
+        *///?} else {
+        return hoveredSlot;
+        //?}
     }
 
     /** While the search box has the focus, every key but Escape is the box's: E types an e rather than closing */
@@ -602,7 +660,11 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
 
     /** With the book closed, its place left of the panel is outside: a click there drops what the cursor holds */
     @Override
-    //? if >=1.21.11 {
+    //? if >=26.4 {
+    /*protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        int left = leftPos;
+        int top = topPos;
+    *///?} else if >=1.21.11 {
     /*protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
     *///?} else {
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
@@ -611,38 +673,48 @@ public class MasterworkScreen extends AbstractContainerScreen<MasterworkMenu> {
         return mouseX < start || mouseY < top || mouseX >= left + imageWidth || mouseY >= top + imageHeight;
     }
 
-    /** A ghost is drawn faded, like the recipe book's: an item the table will draw, not one in it */
-    @Override
-    //? if >=1.21.11 {
-    /*protected void renderSlot(GuiGraphics graphics, Slot slot, int mouseX, int mouseY) {
-    *///?} else {
-    protected void renderSlot(GuiGraphics graphics, Slot slot) {
-    //?}
-        if (slot instanceof MasterworkMenu.GhostSlot && slot.hasItem()) {
-            int ingredient = ingredientIndexOf(slot.index);
-            long need = ingredientOf(slot.index).map(counted -> (long) counted.count()).orElse(0L);
-            if (need == 1 && available(ingredient) < 1) {
-                // a single item has no count to turn red: its cell is, under the item, as the recipe book's
-                graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x30FF0000);
-            }
-            graphics.renderFakeItem(shownGhost(slot), slot.x, slot.y);
-            Gui.ghostOverlay(graphics, slot.x, slot.y, slot.x + 16, slot.y + 16, 0x60FFFFFF);
-            if (need > 1) {
-                // what the recipe takes, where a stack shows its count: white when the player has enough, red when not
-                // (a single item shows none, as a stack of one doesn't)
-                String text = compact(need);
-                Gui.pushInFront(graphics);
-                graphics.drawString(font, text, slot.x + 17 - font.width(text), slot.y + 9,
-                    available(ingredient) >= need ? 0xFFFFFFFF : 0xFFFF5555, true);
-                Gui.pop(graphics);
-            }
-            return;
+    //? if >=1.21.11 && <26.4 {
+    /*@Override
+    protected void renderSlot(GuiGraphics graphics, Slot slot, int mouseX, int mouseY) {
+        if (!drawGhost(graphics, slot, slot.x, slot.y)) {
+            super.renderSlot(graphics, slot, mouseX, mouseY);
         }
-        //? if >=1.21.11 {
-        /*super.renderSlot(graphics, slot, mouseX, mouseY);
-        *///?} else {
-        super.renderSlot(graphics, slot);
-        //?}
+    }
+    *///?} else if <1.21.11 {
+    @Override
+    protected void renderSlot(GuiGraphics graphics, Slot slot) {
+        if (!drawGhost(graphics, slot, slot.x, slot.y)) {
+            super.renderSlot(graphics, slot);
+        }
+    }
+    //?}
+
+    /**
+     * A ghost is drawn faded, like the recipe book's: an item the table will draw, not one in it; at {@code (x, y)},
+     * where the slot's item goes. False for any other slot, which draws as usual
+     */
+    boolean drawGhost(GuiGraphics graphics, Slot slot, int x, int y) {
+        if (!(slot instanceof MasterworkMenu.GhostSlot) || !slot.hasItem()) {
+            return false;
+        }
+        int ingredient = ingredientIndexOf(slot.index);
+        long need = ingredientOf(slot.index).map(counted -> (long) counted.count()).orElse(0L);
+        if (need == 1 && available(ingredient) < 1) {
+            // a single item has no count to turn red: its cell is, under the item, as the recipe book's
+            graphics.fill(x, y, x + 16, y + 16, 0x30FF0000);
+        }
+        graphics.renderFakeItem(shownGhost(slot), x, y);
+        Gui.ghostOverlay(graphics, x, y, x + 16, y + 16, 0x60FFFFFF);
+        if (need > 1) {
+            // what the recipe takes, where a stack shows its count: white when the player has enough, red when not
+            // (a single item shows none, as a stack of one doesn't)
+            String text = compact(need);
+            Gui.pushInFront(graphics);
+            graphics.drawString(font, text, x + 17 - font.width(text), y + 9,
+                available(ingredient) >= need ? 0xFFFFFFFF : 0xFFFF5555, true);
+            Gui.pop(graphics);
+        }
+        return true;
     }
 
     /**

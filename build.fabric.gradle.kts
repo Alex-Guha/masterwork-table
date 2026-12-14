@@ -154,6 +154,10 @@ dependencies {
         if ("plain:" in it) compileOnly(coordinates) { isTransitive = !alone } else modCompileOnly(coordinates) { isTransitive = !alone }
     }
 
+    // Claim mods ClaimTests compiles against where the node has no integration of its own with them (a newer Minecraft
+    // than their builds): never in the mod, nor in a run. Only on unobfuscated nodes (plain jars, nothing to remap)
+    nodeList("gametest.claim_mods").forEach { "gametestCompileOnly"(it.replace("alone:", "")) { isTransitive = "alone:" !in it } }
+
     // ./gradlew runGameTestServer -PprotectionMods: the protection mods in the run, to check their calls link. Not YAWP
     // (its Forge Config API Port nests libraries a dev run doesn't load) nor Twilight Forest (a dozen libraries)
     if (providers.gradleProperty("protectionMods").isPresent) {
