@@ -50,7 +50,7 @@ A recipe that fails to load is named in the log with what to change. Before Mine
 
 ### Config
 
-`config/masterwork-common.toml` (on NeoForge also under the Config button in the Mods list):
+`config/masterwork-common.toml`, also under the Config button in the Mods list (on Fabric, Mod Menu's):
 - `exclusive_mode`: `PER_RECIPE` (the default, as each recipe's `exclusive` says), `ALWAYS` or `NEVER`.
 - `max_radius`: how far around the table storage counts, 8 blocks by default, up to 16.
 - `[conversions]`: `beacon`, `conduit` and `mace`, on by default. Each moves that vanilla recipe, unchanged, from the crafting table to the Masterwork Table (Minecraft 1.20.1 has no mace: that switch does nothing there).

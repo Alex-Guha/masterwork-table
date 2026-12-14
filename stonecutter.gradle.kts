@@ -232,6 +232,7 @@ extra["compatSources"] = mapOf(
     "cpa" to listOf("fabric/compat/claims/CommonProtectionCheck.java"),
     "htm" to listOf("fabric/compat/claims/HtmLocks.java"),
     "sable" to listOf("client/compat/SableShips.java"),
+    "modmenu" to listOf("fabric/compat/ModMenuEntry.java"),
 )
 
 // Sources that exist only from (`since:<version>`) or only before (`before:<version>`) a Minecraft version, under

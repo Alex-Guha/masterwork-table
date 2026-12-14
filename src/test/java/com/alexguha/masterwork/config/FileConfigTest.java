@@ -79,4 +79,22 @@ class FileConfigTest {
         assertTrue(written.contains("max_radius = 8"), written);
         assertTrue(written.contains("conduit = true"), written);
     }
+
+    @Test
+    void setWritesTheFileAndKeepsWhatItDoesNotName() throws IOException {
+        Path file = dir.resolve("masterwork-common.toml");
+        FileConfig config = new FileConfig(file);
+        config.set(MasterworkConfig.ExclusiveMode.ALWAYS, 40, java.util.Map.of("conduit", false, "nothing", false));
+        assertEquals(MasterworkConfig.ExclusiveMode.ALWAYS, config.exclusiveMode());
+        assertEquals(16, config.maxRadius(), "a radius past the range is held to it");
+        assertFalse(config.conversion("conduit"));
+        assertTrue(config.conversion("beacon"), "a conversion not named keeps its value");
+        assertFalse(config.conversion("nothing"), "an unknown name is not added");
+        // the file holds it: another reader (the server, a later game) sees the same
+        FileConfig again = new FileConfig(file);
+        assertEquals(MasterworkConfig.ExclusiveMode.ALWAYS, again.exclusiveMode());
+        assertEquals(16, again.maxRadius());
+        assertFalse(again.conversion("conduit"));
+        assertTrue(again.conversion("beacon"));
+    }
 }

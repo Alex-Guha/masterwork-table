@@ -61,6 +61,24 @@ public final class FileConfig implements MasterworkConfig {
         return maxRadius;
     }
 
+    @Override
+    public synchronized void set(ExclusiveMode exclusiveMode, int maxRadius, Map<String, Boolean> conversions) {
+        refresh();
+        this.exclusiveMode = exclusiveMode;
+        this.maxRadius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, maxRadius));
+        conversions.forEach((name, on) -> {
+            if (this.conversions.containsKey(name)) {
+                this.conversions.put(name, on);
+            }
+        });
+        try {
+            write();
+            readAt = Files.getLastModifiedTime(file);
+        } catch (IOException e) {
+            LOGGER.error("Could not write {}; the table uses the new values until the game closes", file, e);
+        }
+    }
+
     /** Reads the file if it changed since it was last read, at most once a second; writes it if it is missing */
     private void refresh() {
         long now = System.nanoTime();

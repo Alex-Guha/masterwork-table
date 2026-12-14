@@ -3,6 +3,9 @@
  */
 package com.alexguha.masterwork.forge.client;
 
+import com.alexguha.masterwork.client.ConfigScreen;
+import net.minecraftforge.client.ConfigScreenHandler;
+import net.minecraftforge.fml.ModLoadingContext;
 import com.alexguha.masterwork.client.MasterworkClient;
 import com.alexguha.masterwork.platform.ClientPlatform;
 import java.util.function.Supplier;
@@ -25,6 +28,9 @@ public final class MasterworkForgeClient {
     }
 
     public static void init(IEventBus modEventBus) {
+        // Forge's Config button opens our screen (Forge has no screen for a config spec of its own)
+        ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
+            () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> new ConfigScreen(parent)));
         MasterworkClient.init(new ClientPlatform() {
             @Override
             public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerScreen(

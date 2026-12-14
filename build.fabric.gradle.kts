@@ -247,10 +247,12 @@ val metadataProperties = mapOf(
     "mod_id" to modId,
     "mod_version" to builtVersion,
     "source_tree" to builtFromTree,
-    // the recipe viewers' entrypoints, for the plugins this node builds (compat.jei, compat.emi)
+    // the entrypoints of the integrations this node builds: recipe viewers (compat.jei, compat.emi), Mod Menu's
+    // config screen (compat.modmenu)
     "viewer_entrypoints" to listOfNotNull(
         if ("jei" in compatKeys) "\"jei_mod_plugin\": [\"com.alexguha.masterwork.compat.jei.MasterworkJeiPlugin\"]" else null,
         if ("emi" in compatKeys) "\"emi\": [\"com.alexguha.masterwork.compat.emi.MasterworkEmiPlugin\"]" else null,
+        if ("modmenu" in compatKeys) "\"modmenu\": [\"com.alexguha.masterwork.fabric.compat.ModMenuEntry\"]" else null,
     ).joinToString("") { ",\n    $it" },
 )
 val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata") {

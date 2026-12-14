@@ -58,4 +58,17 @@ public final class ForgeConfig implements MasterworkConfig {
     public int maxRadius() {
         return maxRadius.get();
     }
+
+    @Override
+    public void set(ExclusiveMode exclusiveMode, int maxRadius, Map<String, Boolean> conversions) {
+        this.exclusiveMode.set(exclusiveMode);
+        this.maxRadius.set(Math.max(1, Math.min(16, maxRadius)));
+        conversions.forEach((name, on) -> {
+            ForgeConfigSpec.BooleanValue value = this.conversions.get(name);
+            if (value != null) {
+                value.set(on);
+            }
+        });
+        SPEC.save();
+    }
 }
