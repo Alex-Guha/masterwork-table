@@ -262,6 +262,9 @@ public final class Allocation {
         /*if (stack.isDamaged() || stack.isEnchanted() || stack.hasCustomHoverName()) {
             return false;
         }
+        if (stack.getItem() instanceof net.minecraft.world.item.MobBucketItem) {
+            return true;   // the mob's data names a kind of fish or axolotl, as 1.21's bucket data does
+        }
         CompoundTag tag = stack.getTag();
         return tag == null || tag.getAllKeys().stream().noneMatch(key -> holdsSomething(key, tag));
         *///?} else {
@@ -282,14 +285,14 @@ public final class Allocation {
      * Before 1.20.5 an item kept its data in NBT, as keys of its tag: these of vanilla's name a kind or a look (a potion,
      * a colour, a fish in a bucket, a model) and are no loss; so are these of other mods, the keys of what later
      * versions' {@code masterwork:not_contents} names (an animation's id, a spoiling timer, a storage's wood and colours,
-     * an upgrade's face and slot, a spirit's mining time)
+     * an upgrade's face and slot, a spirit's mining time and rolls)
      ^/
     private static final Set<String> KINDS = Set.of("Damage", "RepairCost", "display", "CustomModelData", "HideFlags",
         "Unbreakable", "Enchantments", "StoredEnchantments", "AttributeModifiers", "CanDestroy", "CanPlaceOn", "Potion",
         "CustomPotionColor", "CustomPotionEffects", "Effects", "Fireworks", "Explosion", "BucketVariantTag", "SkullOwner",
         "instrument", "DebugProperty", "Recipes",
         "GeckoLibID", "spoiled:SpoilTimer", "spoiled:SpoilMaxTime", "woodType", "mainColor", "accentColor", "Direction",
-        "Slot", "maxMiningTime");
+        "Slot", "maxMiningTime", "rollsPerOperation");
 
     /^*
      * Whether a key of an item's tag holds something that would be lost with it: another mod's always does (mods keep
@@ -312,7 +315,7 @@ public final class Allocation {
                 yield data.getAllKeys().stream().anyMatch(inner -> switch (inner) {
                     case "Items", "Bees", "sherds" -> !data.getList(inner, Tag.TAG_COMPOUND).isEmpty()
                         || !data.getList(inner, Tag.TAG_STRING).isEmpty();
-                    case "id" -> false;
+                    case "id", "Patterns", "Base" -> false;   // a banner's or shield's look
                     default -> true;
                 });
             }

@@ -183,17 +183,51 @@ public final class StorageTests {
         helper.succeed();
     }
 
-    //? if !neoforge {
-    // A container that says per face what it gives: only what some face lets out counts. A brewing stand gives its
-    // potions but never its ingredient (Forge's and Fabric's wrappers asked with no side give every slot otherwise).
-    // Not on NeoForge, whose own wrapper of a vanilla machine gives every slot with no side: there they are tagged
+    // 1.20.1 keeps item data in NBT: a caught fish's bucket, a banner's patterns and the keys of mods that later
+    // versions' not_contents names hold nothing a craft would lose, as their components don't on 1.21; a mod's other
+    // keys do
+    //? if <1.21 {
     /*@GameTest(template = ROOM)
-    public void onlyWhatSomeFaceGivesCounts(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(2, 1, 2);
-        Container stand = place(helper, pos, Blocks.BREWING_STAND);
+    public void harmlessNbtCounts(GameTestHelper helper) {
+        ServerPlayer player = TestVersions.mockPlayer(helper);
+        ItemStack fish = new ItemStack(Items.AXOLOTL_BUCKET);
+        fish.getOrCreateTag().putFloat("Health", 14.0F);
+        fish.getOrCreateTag().putInt("Variant", 2);
+        fish.getOrCreateTag().putInt("Age", 0);
+        ItemStack banner = new ItemStack(Items.WHITE_BANNER);
+        CompoundTag pattern = new CompoundTag();
+        pattern.putString("Pattern", "cre");
+        pattern.putInt("Color", 15);
+        net.minecraft.nbt.ListTag patterns = new net.minecraft.nbt.ListTag();
+        patterns.add(pattern);
+        banner.getOrCreateTagElement("BlockEntityTag").put("Patterns", patterns);
+        ItemStack spirit = new ItemStack(Items.EMERALD, 2);
+        spirit.getOrCreateTag().putInt("maxMiningTime", 400);
+        spirit.getOrCreateTag().putInt("rollsPerOperation", 1);
+        ItemStack charged = new ItemStack(Items.EMERALD, 3);
+        charged.getOrCreateTag().putInt("Energy", 1000);
+        place(helper, new BlockPos(2, 1, 2), Blocks.CHEST, fish, banner, spirit, charged);
+        Allocation allocation = count(helper, player, RADIUS, of(Items.AXOLOTL_BUCKET, 1), of(Items.WHITE_BANNER, 1),
+            of(Items.EMERALD, 1));
+        expectAvailable(helper, allocation, 0, 1, "a caught axolotl's bucket counts");
+        expectAvailable(helper, allocation, 1, 1, "a patterned banner counts");
+        expectAvailable(helper, allocation, 2, 2, "the spirit-like emeralds count, the charged ones don't");
+        helper.succeed();
+    }
+    *///?}
+
+    // A container that says per face what it gives: only what a hopper below could pull counts. A brewing stand gives
+    // its potions, not its ingredient; a furnace its output, not its input or fuel (Forge's and Fabric's wrappers asked
+    // with no side give every slot otherwise). Not on NeoForge, whose own wrapper of a vanilla machine gives every slot
+    // with no side: there they are tagged
+    //? if !neoforge {
+    /*@GameTest(template = ROOM)
+    public void machinesGiveOnlyWhatAHopperBelowCould(GameTestHelper helper) {
+        BlockPos standPos = new BlockPos(2, 1, 2);
+        Container stand = place(helper, standPos, Blocks.BREWING_STAND);
         stand.setItem(0, new ItemStack(Items.GLASS_BOTTLE));
         stand.setItem(3, new ItemStack(Items.NETHER_WART, 5));
-        ItemSource source = MasterworkTable.platform().itemSource(helper.getLevel(), helper.absolutePos(pos));
+        ItemSource source = MasterworkTable.platform().itemSource(helper.getLevel(), helper.absolutePos(standPos));
         boolean bottleGiven = false;
         for (int slot = 0; slot < source.slots(); slot++) {
             ItemStack there = source.peek(slot);
@@ -201,6 +235,21 @@ public final class StorageTests {
             bottleGiven |= there.is(Items.GLASS_BOTTLE) && source.gives(slot);
         }
         helper.assertTrue(bottleGiven, "the bottle is");
+        BlockPos furnacePos = new BlockPos(4, 1, 2);
+        Container furnace = place(helper, furnacePos, Blocks.FURNACE, new ItemStack(Items.IRON_ORE, 4),
+            new ItemStack(Items.COAL, 3), new ItemStack(Items.IRON_INGOT, 2));
+        source = MasterworkTable.platform().itemSource(helper.getLevel(), helper.absolutePos(furnacePos));
+        boolean outputGiven = false;
+        for (int slot = 0; slot < source.slots(); slot++) {
+            ItemStack there = source.peek(slot);
+            helper.assertTrue(!((there.is(Items.IRON_ORE) || there.is(Items.COAL)) && source.gives(slot)),
+                "the furnace's input and fuel are not given");
+            helper.assertTrue(!(there.is(Items.IRON_ORE) || there.is(Items.COAL)) || source.take(slot, 1).isEmpty(),
+                "nor taken");
+            outputGiven |= there.is(Items.IRON_INGOT) && source.gives(slot);
+        }
+        helper.assertTrue(outputGiven, "its output is");
+        helper.assertTrue(furnace.getItem(0).getCount() == 4 && furnace.getItem(1).getCount() == 3, "nothing left them");
         helper.succeed();
     }
     *///?}

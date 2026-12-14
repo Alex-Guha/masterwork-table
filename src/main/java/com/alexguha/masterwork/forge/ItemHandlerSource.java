@@ -23,7 +23,7 @@ import org.slf4j.Logger;
  * player), and is named in the log once, so one broken block can't break the table's menu or lose a craft's items.
  * {@code faces} is the container when the handler is Forge's own wrapper of one that says per face which slots it gives
  * ({@link WorldlyContainer}): Forge gives every block entity on a vanilla container base that wrapper for any side,
- * so with no side it gives every slot, a machine's inputs and fuel included, whatever its faces allow.
+ * so with no side it gives every slot, a machine's inputs and fuel included; only what a hopper below could pull counts.
  */
 record ItemHandlerSource(IItemHandler handler, BlockPos pos, @Nullable WorldlyContainer faces) implements ItemSource {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -48,20 +48,21 @@ record ItemHandlerSource(IItemHandler handler, BlockPos pos, @Nullable WorldlyCo
         }, false);
     }
 
-    /** Whether some face lists the slot and lets this stack out of it */
+    /**
+     * Whether a hopper below could pull this stack out of the slot: the bottom face lists it and lets it out. Only the
+     * bottom: a furnace lists its input on top and its fuel on the sides, and lets them out there
+     */
     private boolean facesGive(int slot, ItemStack stack) {
         if (faces == null) {
             return true;
         }
-        for (Direction face : Direction.values()) {
-            int[] listed = faces.getSlotsForFace(face);
-            if (listed == null) {
-                continue;   // some mods' containers answer null for a face that lists nothing
-            }
-            for (int slotOfFace : listed) {
-                if (slotOfFace == slot && faces.canTakeItemThroughFace(slot, stack, face)) {
-                    return true;
-                }
+        int[] listed = faces.getSlotsForFace(Direction.DOWN);
+        if (listed == null) {
+            return false;   // some mods' containers answer null for a face that lists nothing
+        }
+        for (int slotOfFace : listed) {
+            if (slotOfFace == slot) {
+                return faces.canTakeItemThroughFace(slot, stack, Direction.DOWN);
             }
         }
         return false;
@@ -69,7 +70,8 @@ record ItemHandlerSource(IItemHandler handler, BlockPos pos, @Nullable WorldlyCo
 
     @Override
     public ItemStack take(int slot, int amount) {
-        return guard(() -> handler.extractItem(slot, amount, false), ItemStack.EMPTY);
+        return guard(() -> facesGive(slot, handler.getStackInSlot(slot)) ? handler.extractItem(slot, amount, false)
+            : ItemStack.EMPTY, ItemStack.EMPTY);
     }
 
     @Override

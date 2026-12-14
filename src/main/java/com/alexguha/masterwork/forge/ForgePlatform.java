@@ -194,9 +194,10 @@ final class ForgePlatform implements Platform {
         if (handler == null) {
             return null;
         }
-        // Forge's plain wrapper of a container that says per face what it gives: the faces decide (ItemHandlerSource)
-        WorldlyContainer faces = handler.getClass() == InvWrapper.class && entity instanceof WorldlyContainer worldly
-            && ((InvWrapper) handler).getInv() == worldly ? worldly : null;
+        // Forge's plain wrapper of a container that says per face what it gives, the block's own or another's it
+        // forwards (a multiblock's input): the faces decide (ItemHandlerSource)
+        WorldlyContainer faces = handler.getClass() == InvWrapper.class
+            && ((InvWrapper) handler).getInv() instanceof WorldlyContainer worldly ? worldly : null;
         return new ItemHandlerSource(handler, pos.immutable(), faces);
     }
 

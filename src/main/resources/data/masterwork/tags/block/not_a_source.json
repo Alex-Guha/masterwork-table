@@ -4106,10 +4106,6 @@
       "required": false
     },
     {
-      "id": "forcecraft:yellow_force_furnace",
-      "required": false
-    },
-    {
       "id": "forcecraft:lime_force_furnace",
       "required": false
     },
@@ -4155,6 +4151,98 @@
     },
     {
       "id": "anvilcraft:auto_crafter",
+      "required": false
+    },
+    {
+      "id": "alexscaves:nuclear_furnace",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_fire_core",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_fire_core_disabled",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_fire_brick",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_fire_input",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_ice_core",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_ice_core_disabled",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_ice_brick",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_ice_input",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_lightning_core",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_lightning_core_disabled",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_lightning_brick",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragonforge_lightning_input",
+      "required": false
+    },
+    {
+      "id": "sliceanddice:slicer",
+      "required": false
+    },
+    {
+      "id": "create_new_age:reactor_fuel_acceptor",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:alchemist_cauldron",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:scroll_forge",
+      "required": false
+    },
+    {
+      "id": "brewinandchewin:keg",
+      "required": false
+    },
+    {
+      "id": "miners_delight:copper_pot",
+      "required": false
+    },
+    {
+      "id": "deep_aether:combiner",
+      "required": false
+    },
+    {
+      "id": "kaleidoscopecookery:kitchen_shelf",
+      "required": false
+    },
+    {
+      "id": "tconstruct:seared_duct",
+      "required": false
+    },
+    {
+      "id": "tconstruct:scorched_duct",
       "required": false
     }
   ]
