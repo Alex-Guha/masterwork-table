@@ -2,8 +2,8 @@
 # Masterwork Table, 2026 (PolyForm Shield License 1.0.0). See NOTICE and LICENSE.
 # Many mods ship libraries (or their own classes) as jar-in-jar. Gradle sees only the outer jar, so for every node
 # whose versions/<node>/gradle.properties sets nested_deps=true, this extracts the nested jars, recursively, of the
-# Modrinth mods that file pins (maven.modrinth:<slug>:<version id>, at exactly that version) into deps/nested/<node>/
-# (gitignored), where that node's build puts them on the compile classpath. On a fresh machine, run
+# Modrinth mods that file compiles against (compat.<key>=maven.modrinth:<slug>:<version id>, at exactly that version)
+# into deps/nested/<node>/ (gitignored), where that node's build puts them on the compile classpath. On a fresh machine, run
 # `./gradlew downloadModJars` first so the outer jars are in Gradle's cache.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -33,7 +33,9 @@ for node in $nodes; do
     out="deps/nested/$node"
     mkdir -p "$out"
     echo "$node:"
-    mods=$(grep -vE '^\s*#' "versions/$node/gradle.properties" | grep -oE 'maven\.modrinth:[A-Za-z0-9_.-]+:[A-Za-z0-9]+' | sort -u || true)
+    # the compile-time integrations only (compat.<key>): the gametest.* mods are runtime-only, and
+    # `./gradlew downloadModJars` does not fetch them
+    mods=$(grep -E '^compat\.' "versions/$node/gradle.properties" | grep -oE 'maven\.modrinth:[A-Za-z0-9_.-]+:[A-Za-z0-9]+' | sort -u || true)
     for mod in $mods; do
         slug=$(cut -d: -f2 <<< "$mod"); version=$(cut -d: -f3 <<< "$mod")
         [ -d "$CACHE/$slug/$version" ] || { echo "$slug $version is not in Gradle's cache: run ./gradlew downloadModJars" >&2; exit 1; }
