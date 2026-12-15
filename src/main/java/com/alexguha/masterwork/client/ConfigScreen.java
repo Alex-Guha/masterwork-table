@@ -85,22 +85,7 @@ public final class ConfigScreen extends Screen {
         addRenderableWidget(mode);
         y += ROW;
 
-        AbstractSliderButton radius = new AbstractSliderButton(x, y, WIDTH, 20, Component.empty(),
-            (maxRadius - MIN_RADIUS) / (double) (MAX_RADIUS - MIN_RADIUS)) {
-            {
-                updateMessage();
-            }
-
-            @Override
-            protected void updateMessage() {
-                setMessage(Component.translatable("options.generic_value", option("max_radius"), maxRadius));
-            }
-
-            @Override
-            protected void applyValue() {
-                maxRadius = MIN_RADIUS + (int) Math.round(value * (MAX_RADIUS - MIN_RADIUS));
-            }
-        };
+        RadiusSlider radius = new RadiusSlider(x, y, (maxRadius - MIN_RADIUS) / (double) (MAX_RADIUS - MIN_RADIUS));
         radius.setTooltip(tooltip("max_radius"));
         addRenderableWidget(radius);
         y += ROW + 6;
@@ -172,5 +157,27 @@ public final class ConfigScreen extends Screen {
         /*minecraft.getToasts().addToast(SystemToast.multiline(minecraft,
             SystemToast.SystemToastIds.PERIODIC_NOTIFICATION, title, message));
         *///?}
+    }
+
+    /**
+     * The radius slider. A named class rather than an anonymous one: javac names an anonymous class's constructor
+     * parameters after its superclass constructor's, and a Minecraft jar without parameter names (ModDevGradle's binary
+     * pipeline, which it uses in CI) gives them all the same name, which fails to compile.
+     */
+    private final class RadiusSlider extends AbstractSliderButton {
+        RadiusSlider(int x, int y, double value) {
+            super(x, y, WIDTH, 20, Component.empty(), value);
+            updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            setMessage(Component.translatable("options.generic_value", option("max_radius"), maxRadius));
+        }
+
+        @Override
+        protected void applyValue() {
+            maxRadius = MIN_RADIUS + (int) Math.round(value * (MAX_RADIUS - MIN_RADIUS));
+        }
     }
 }
