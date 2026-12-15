@@ -251,8 +251,10 @@ extra["versionSources"] = mapOf(
     // registered as functions and instances (1.21.5)
     "since:1.21.11" to listOf("neoforge/ResourceHandlerSource.java", "neoforge/mixin/**", "client/DrawInParticleGroup.java",
         "gametest/neoforge/GameTestRegistrar.java"),
-    // NeoForge's item handlers; the profile cache our claim GameTests gave vanilla's GameTest server
-    "before:1.21.11" to listOf("neoforge/ItemHandlerSource.java", "gametest/neoforge/GameTestServerProfiles.java"),
+    // NeoForge's item handlers; the profile cache our claim GameTests gave vanilla's GameTest server; the protection mods'
+    // refusal GameTests, written against those mods' 1.21.1 APIs
+    "before:1.21.11" to listOf("neoforge/ItemHandlerSource.java", "gametest/neoforge/GameTestServerProfiles.java",
+        "gametest/neoforge/ProtectionTests.java"),
     // slots drawn by widgets of their own (26.4)
     "since:26.4" to listOf("client/GhostSlotWidget.java"),
 )

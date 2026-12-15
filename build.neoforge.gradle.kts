@@ -221,6 +221,8 @@ dependencies {
     }
     // -PprotectionMods: the protection mods in the run (compat.claims), to check their calls link. Not Twilight Forest:
     // it sends mock players a payload NeoForge refuses, failing every test that makes one
+    // their APIs for the refusal GameTests (gametest/neoforge/ProtectionTests.java, NeoForge 1.21.1 only)
+    nodeList("gametest.protection_mods").forEach { "gametestCompileOnly"(it) }
     if (providers.gradleProperty("protectionMods").isPresent) {
         nodeList("gametest.protection_mods").forEach { "gametestRuntimeOnly"(it) }
     }
