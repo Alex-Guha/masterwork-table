@@ -2,6 +2,9 @@
 
 # Masterwork Table
 
+![License](https://img.shields.io/badge/License-PolyForm%20Shield%201.0.0-blue?style=flat-square)
+[![Discord](https://img.shields.io/discord/1558244213487829002?style=flat-square&logo=discord)](https://discord.gg/R6jjbqnThA)
+
 </div>
 
 A high-quality, modpack-first crafting table for recipes that are meant to be earned: it draws ingredients from nearby storage, allows recipes calling for thousands of items, and lets pack makers gate recipes behind in-game progress.
