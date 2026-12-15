@@ -85,6 +85,10 @@ sourceSets.main {
         // KubeJS is not on Fabric; NeoForge's own mixins
         exclude("kubejs.plugins.txt")
         exclude("masterwork.neoforge.mixins.json")
+        // mixins into an integrated mod, on the nodes that build it
+        if ("rrv" !in compatKeys) {
+            exclude("masterwork.rrv.mixins.json")
+        }
     }
 }
 
@@ -256,12 +260,15 @@ val metadataProperties = mapOf(
     "mod_id" to modId,
     "mod_version" to builtVersion,
     "source_tree" to builtFromTree,
+    // mixins into integrated mods, for the integrations this node builds (compat.rrv)
+    "compat_mixins" to if ("rrv" in compatKeys) ",\n    \"${modId}.rrv.mixins.json\"" else "",
     // the entrypoints of the integrations this node builds: recipe viewers (compat.jei, compat.emi), Mod Menu's
     // config screen (compat.modmenu)
     "viewer_entrypoints" to listOfNotNull(
         if ("jei" in compatKeys) "\"jei_mod_plugin\": [\"com.alexguha.masterwork.compat.jei.MasterworkJeiPlugin\"]" else null,
         if ("emi" in compatKeys) "\"emi\": [\"com.alexguha.masterwork.compat.emi.MasterworkEmiPlugin\"]" else null,
         if ("rei" in compatKeys) "\"rei_client\": [\"com.alexguha.masterwork.compat.rei.MasterworkReiPlugin\"]" else null,
+        if ("rrv" in compatKeys) "\"rrv_client\": [\"com.alexguha.masterwork.compat.rrv.MasterworkRrvPlugin\"]" else null,
         if ("modmenu" in compatKeys) "\"modmenu\": [\"com.alexguha.masterwork.fabric.compat.ModMenuEntry\"]" else null,
     ).joinToString("") { ",\n    $it" },
 )

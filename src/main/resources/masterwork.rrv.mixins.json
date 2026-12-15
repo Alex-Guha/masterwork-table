@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.alexguha.masterwork.compat.rrv.mixin",
+  "plugin": "com.alexguha.masterwork.compat.OptionalModMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "RecipeViewScreenMixin"
+  ]
+}

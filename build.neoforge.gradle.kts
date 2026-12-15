@@ -85,6 +85,10 @@ sourceSets.main {
         // other loaders' mixins, and other Minecraft versions'
         exclude("masterwork.fabric.mixins.json")
         mixinConfigsExcluded.forEach { exclude(it) }
+        // mixins into an integrated mod, on the nodes that build it
+        if ("rrv" !in compatKeys) {
+            exclude("masterwork.rrv.mixins.json")
+        }
         if ("kubejs" !in compatKeys) {
             exclude("kubejs.plugins.txt")
         }
@@ -294,10 +298,13 @@ val metadataProperties = listOf(
 ).associateWith { property(it).toString() }
 val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata") {
     // the [[mixins]] entries of the version-only configs this node has
-    val extraMixins = versionMixinConfigs.values.flatten().filter { it !in mixinConfigsExcluded }
+    val extraMixins = (versionMixinConfigs.values.flatten().filter { it !in mixinConfigsExcluded }
+        + listOfNotNull(if ("rrv" in compatKeys) "$modId.rrv.mixins.json" else null))
         .joinToString("") { "\n[[mixins]]\nconfig=\"$it\"" }
     val replaceProperties = metadataProperties + mapOf(
         "extra_mixins" to extraMixins,
+        // RRV finds its client plugin by a key in our [[mods]] table (compat.rrv)
+        "viewer_properties" to if ("rrv" in compatKeys) "\nrrv_client=\"com.alexguha.masterwork.compat.rrv.MasterworkRrvPlugin\"" else "",
         "minecraft_version" to minecraftVersion,
         "mod_id" to modId,
         "mod_version" to builtVersion,

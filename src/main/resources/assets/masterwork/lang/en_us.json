@@ -17,6 +17,7 @@
   "masterwork.jei.needs": "Needs %s",
   "masterwork.jei.locked": "Locked",
   "masterwork.jei.unlocked": "Unlocked",
+  "masterwork.viewer.select": "Select in the table",
   "masterwork.requirement.advancement": "Advancement: %s",
   "masterwork.requirement.stat": "%s: %s or more",
   "masterwork.requirement.stat.of": "%s (%s)",

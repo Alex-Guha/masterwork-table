@@ -32,6 +32,7 @@ public class OptionalModMixinPlugin implements IMixinConfigPlugin {
 
     // our mixin package prefix -> mod id, e.g. Map.entry("com.alexguha.masterwork.mixin.create.", "create")
     private static final Map<String, String> MOD_BY_MIXIN_PACKAGE = Map.ofEntries(
+        Map.entry("com.alexguha.masterwork.compat.rrv.mixin.", "rrv")
     );
 
     @Override

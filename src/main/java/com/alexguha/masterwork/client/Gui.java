@@ -34,6 +34,16 @@ public final class Gui {
         //?}
     }
 
+    /** Part of a texture of any size ({@code textureWidth} × {@code textureHeight}), at {@code (u, v)}, drawn at {@code (x, y)} */
+    public static void blit(GuiGraphics graphics, ResourceLocation texture, int x, int y, int u, int v, int width,
+                            int height, int textureWidth, int textureHeight) {
+        //? if >=1.21.11 {
+        /*graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, textureWidth, textureHeight);
+        *///?} else {
+        graphics.blit(texture, x, y, u, v, width, height, textureWidth, textureHeight);
+        //?}
+    }
+
     /** A sprite of the GUI atlas */
     public static void sprite(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
         //? if <1.21 {

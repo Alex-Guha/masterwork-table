@@ -224,6 +224,7 @@ extra["compatSources"] = mapOf(
     "jei" to listOf("compat/jei/**"),
     "emi" to listOf("compat/emi/**"),
     "rei" to listOf("compat/rei/**"),
+    "rrv" to listOf("compat/rrv/**"),
     "kubejs" to listOf("neoforge/compat/kubejs/**"),
     "opac" to listOf("compat/claims/OpenPartiesAndClaims.java"),
     "ftbchunks" to listOf("compat/claims/FtbChunks.java"),

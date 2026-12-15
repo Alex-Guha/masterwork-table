@@ -86,6 +86,7 @@ sourceSets.main {
         // other loaders' mixins, and other Minecraft versions'
         exclude("masterwork.fabric.mixins.json")
         exclude("masterwork.neoforge.mixins.json")
+        exclude("masterwork.rrv.mixins.json")   // RRV is not on 1.20.1
         mixinConfigsExcluded.forEach { exclude(it) }
         if ("kubejs" !in compatKeys) {
             exclude("kubejs.plugins.txt")
