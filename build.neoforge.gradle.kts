@@ -133,6 +133,11 @@ repositories {
         forRepository { maven("https://maven.ryanhcode.dev/releases") { name = "ryanhcode" } }
         filter { includeGroup("dev.ryanhcode.sable-companion") }
     }
+    // Mods only on CurseForge (Twilight Forest)
+    exclusiveContent {
+        forRepository { maven("https://www.cursemaven.com") { name = "CurseMaven" } }
+        filter { includeGroup("curse.maven") }
+    }
     // JEI's API
     exclusiveContent {
         forRepository { maven("https://maven.blamejared.com") { name = "BlameJared" } }
