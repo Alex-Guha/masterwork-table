@@ -140,6 +140,15 @@ repositories {
         forRepository { maven("https://maven.blamejared.com") { name = "BlameJared" } }
         filter { includeGroup("mezz.jei") }
     }
+    // REI's API, and the libraries it names (Cloth Config, its math), and Architectury's
+    exclusiveContent {
+        forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
+        filter { includeGroup("me.shedaniel"); includeGroup("me.shedaniel.cloth") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.architectury.dev/") { name = "Architectury" } }
+        filter { includeGroup("dev.architectury") }
+    }
 }
 
 legacyForge {

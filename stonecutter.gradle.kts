@@ -92,6 +92,8 @@ stonecutter parameters {
     replacements {
         string(current.parsed >= "1.21.11") {
             replace("ResourceLocation", "Identifier")
+            // REI's CategoryIdentifier is no renamed ResourceLocation: the longer match keeps it as it is both ways
+            replace("CategoryIdentifier", "CategoryIdentifier")
             replace("net.minecraft.advancements.critereon.", "net.minecraft.advancements.criterion.")
             replace("net.minecraft.client.ParticleStatus", "net.minecraft.server.level.ParticleStatus")
             replace("import net.minecraft.Util;", "import net.minecraft.util.Util;")
@@ -221,6 +223,7 @@ extra["builtFromTree"] = sourceTree()
 extra["compatSources"] = mapOf(
     "jei" to listOf("compat/jei/**"),
     "emi" to listOf("compat/emi/**"),
+    "rei" to listOf("compat/rei/**"),
     "kubejs" to listOf("neoforge/compat/kubejs/**"),
     "opac" to listOf("compat/claims/OpenPartiesAndClaims.java"),
     "ftbchunks" to listOf("compat/claims/FtbChunks.java"),

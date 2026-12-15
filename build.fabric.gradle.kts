@@ -137,6 +137,15 @@ repositories {
         forRepository { maven("https://maven.blamejared.com") { name = "BlameJared" } }
         filter { includeGroup("mezz.jei") }
     }
+    // REI's API, and the libraries it names (Cloth Config, its math), and Architectury's
+    exclusiveContent {
+        forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
+        filter { includeGroup("me.shedaniel"); includeGroup("me.shedaniel.cloth") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.architectury.dev/") { name = "Architectury" } }
+        filter { includeGroup("dev.architectury") }
+    }
 }
 
 dependencies {
@@ -252,6 +261,7 @@ val metadataProperties = mapOf(
     "viewer_entrypoints" to listOfNotNull(
         if ("jei" in compatKeys) "\"jei_mod_plugin\": [\"com.alexguha.masterwork.compat.jei.MasterworkJeiPlugin\"]" else null,
         if ("emi" in compatKeys) "\"emi\": [\"com.alexguha.masterwork.compat.emi.MasterworkEmiPlugin\"]" else null,
+        if ("rei" in compatKeys) "\"rei_client\": [\"com.alexguha.masterwork.compat.rei.MasterworkReiPlugin\"]" else null,
         if ("modmenu" in compatKeys) "\"modmenu\": [\"com.alexguha.masterwork.fabric.compat.ModMenuEntry\"]" else null,
     ).joinToString("") { ",\n    $it" },
 )

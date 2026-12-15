@@ -8,6 +8,7 @@ import com.alexguha.masterwork.MasterworkTable;
 import com.alexguha.masterwork.block.MasterworkBlocks;
 import com.alexguha.masterwork.block.MasterworkTableBlockEntity;
 import com.alexguha.masterwork.client.MasterworkScreen;
+import com.alexguha.masterwork.client.ViewerRecipes;
 import com.alexguha.masterwork.menu.MasterworkMenu;
 import com.alexguha.masterwork.menu.MasterworkMenus;
 import com.alexguha.masterwork.network.PlaceGhost;
@@ -54,6 +55,10 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  * ghost there. Found by JEI's annotation scan and loaded only when JEI runs.
  */
 @JeiPlugin
+// on 1.20.1, REI Plugin Compatibilities would load this plugin into REI too, beside our own REI plugin
+//? if <1.21 {
+/*@me.shedaniel.rei.plugincompatibilities.api.REIPluginCompatIgnore
+*///?}
 public class MasterworkJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
@@ -77,28 +82,9 @@ public class MasterworkJeiPlugin implements IModPlugin {
         registration.addRecipes(MasterworkCategory.TYPE, recipes);
     }
 
-    /**
-     * The recipes the client knows, in id order: before 1.21.2 the client's recipe manager's (vanilla sends them all);
-     * from then on ours alone send them, with the table's recipe list ({@link ClientRecipes})
-     */
+    /** The recipes the client knows, in id order: {@link ViewerRecipes#all} */
     private static @Nullable List<RecipeHolder<MasterworkRecipe>> clientRecipes() {
-        //? if >=1.21.11 {
-        /*List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(ClientRecipes.all().stream().map(RecipeView::recipe).toList());
-        *///?} else if >=1.21 {
-        if (Minecraft.getInstance().level == null) {
-            return null;
-        }
-        List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(
-            Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(MasterworkRecipes.TYPE.get()));
-        //?} else {
-        /*if (Minecraft.getInstance().level == null) {
-            return null;
-        }
-        List<RecipeHolder<MasterworkRecipe>> recipes = new ArrayList<>(Minecraft.getInstance().level.getRecipeManager()
-            .getAllRecipesFor(MasterworkRecipes.TYPE.get()).stream().map(RecipeHolder::of).toList());
-        *///?}
-        recipes.sort(Comparator.comparing(holder -> Vanilla.id(holder).toString()));
-        return recipes;
+        return ViewerRecipes.all();
     }
 
     //? if >=1.21.11 {
