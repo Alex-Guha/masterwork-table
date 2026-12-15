@@ -9,6 +9,7 @@
     "issues": "${issue_tracker_url}"
   },
   "license": "${mod_license}",
+  "icon": "assets/${mod_id}/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": ["com.alexguha.masterwork.fabric.MasterworkFabric"],

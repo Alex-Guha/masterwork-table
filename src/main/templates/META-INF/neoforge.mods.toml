@@ -10,7 +10,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 description='''${mod_description}'''${viewer_properties}
-#logoFile="${mod_id}.png"
+logoFile="assets/${mod_id}/icon.png"
 
 [[mixins]]
 config="${mod_id}.mixins.json"${extra_mixins}
