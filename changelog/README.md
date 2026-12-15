@@ -10,6 +10,7 @@ A new minor version starts a new file, `<x.y>.md`, with its line in the index be
 
 | File | Versions | Dates |
 |---|---|---|
+| [1.0.md](1.0.md) | 1.0.0 | 2026-12-15 |
 | [0.7.md](0.7.md) | 0.7.0 | 2026-12-14 |
 | [0.6.md](0.6.md) | 0.6.0 | 2026-12-14 |
 | [0.5.md](0.5.md) | 0.5.0 | 2026-12-13 |
