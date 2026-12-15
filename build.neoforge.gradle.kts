@@ -229,10 +229,10 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    // Jar-in-jar libraries of the mods above, extracted by scripts/extract-nested-deps.sh (deps/ is gitignored), on the
-    // nodes that ask for them
+    // Jar-in-jar libraries of the mods above, extracted by scripts/extract-nested-deps.sh into deps/nested/<node>/
+    // (gitignored), on the nodes that ask for them
     if (findProperty("nested_deps") == "true") {
-        compileOnly(fileTree(rootProject.file("deps")) { include("*.jar") })
+        compileOnly(fileTree(rootProject.file("deps/nested/$node")) { include("*.jar") })
     }
 }
 

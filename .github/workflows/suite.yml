@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: deps
-          key: deps-${{ hashFiles('build.*.gradle.kts', 'scripts/extract-nested-deps.sh') }}
+          key: deps-${{ hashFiles('build.*.gradle.kts', 'versions/*/gradle.properties', 'scripts/extract-nested-deps.sh') }}
 
       - name: Extract the nested jars
         if: steps.deps.outputs.cache-hit != 'true'
@@ -200,7 +200,7 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: deps
-          key: deps-${{ hashFiles('build.*.gradle.kts', 'scripts/extract-nested-deps.sh') }}
+          key: deps-${{ hashFiles('build.*.gradle.kts', 'versions/*/gradle.properties', 'scripts/extract-nested-deps.sh') }}
 
       - uses: actions/download-artifact@v8
         with:

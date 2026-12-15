@@ -120,7 +120,7 @@ You need JDK 17 (Minecraft 1.20.1), JDK 21 (Minecraft 1.21.1 to 1.21.11 and the 
 ```bash
 export JAVA_HOME=/path/to/jdk-21
 ./gradlew downloadModJars --no-daemon --console=plain   # downloads the mods we compile against
-scripts/extract-nested-deps.sh      # unpacks the libraries nested inside their jars into deps/
+scripts/extract-nested-deps.sh      # unpacks the libraries nested inside their jars into deps/nested/
 ./gradlew build --no-daemon --console=plain
 scripts/check.sh                    # the static checks
 ```
