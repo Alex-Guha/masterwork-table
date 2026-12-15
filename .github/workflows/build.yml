@@ -1,0 +1,79 @@
+# Builds from a clean clone and runs the static checks (scripts/check.sh) on every push and pull request, and on every
+# release tag v<x.y.z>, where check.sh also requires mod_version to equal the tag and changelog/ to have its dated entry.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # check-commits.sh reads the pushed range
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # 21: Minecraft and the mod; 25: Gradle itself (gradle/gradle-daemon-jvm.properties, for Stonecutter)
+          java-version: |
+            21
+            25
+
+      # v5: v6 makes the repository accept Gradle's Terms of Use for its caching part, which is the maintainer's call
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Cache the nested jars of the mods we compile against
+        id: deps
+        uses: actions/cache@v6
+        with:
+          path: deps
+          key: deps-${{ hashFiles('build.*.gradle.kts', 'scripts/extract-nested-deps.sh') }}
+
+      - name: Extract the nested jars
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          ./gradlew downloadModJars --console=plain
+          scripts/extract-nested-deps.sh
+
+      - name: Cache the addon jars and decompiled mixins the hooks check reads
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/*-check
+          key: hooks-check-${{ hashFiles('scripts/hooks-into-us.txt', 'scripts/check.sh') }}
+
+      - name: Build and run the unit tests
+        run: ./gradlew build --console=plain
+
+      - name: Checks
+        run: scripts/check.sh
+
+      - name: Machine details in the pushed commits
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then range=$BEFORE..HEAD
+          elif git rev-parse -q --verify origin/main > /dev/null; then range=origin/main..HEAD
+          else range=HEAD; fi
+          scripts/check-commits.sh --identities "$range"
+
+      - name: Machine details in the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: scripts/check-commits.sh "$BASE..$HEAD"

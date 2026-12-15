@@ -3,6 +3,7 @@
 ![Masterwork Table](https://raw.githubusercontent.com/Alex-Guha/masterwork-table/main/page/banner.webp)
 
 ![License](https://img.shields.io/badge/License-PolyForm%20Shield%201.0.0-blue?style=flat-square)
+[![Build](https://img.shields.io/github/actions/workflow/status/Alex-Guha/masterwork-table/build.yml?branch=main&style=flat-square&logo=github&label=Build)](https://github.com/Alex-Guha/masterwork-table/actions/workflows/build.yml)
 [![Discord](https://img.shields.io/discord/1558244213487829002?style=flat-square&logo=discord)](https://discord.gg/R6jjbqnThA)
 
 </div>
