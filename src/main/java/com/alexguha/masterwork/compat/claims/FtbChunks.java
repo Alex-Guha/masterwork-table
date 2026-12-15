@@ -35,7 +35,13 @@ public final class FtbChunks implements ClaimCheck {
         if (chunk == null) {
             return true;
         }
+        // the protection FTB Chunks itself applies to a right-click on a block: on Fabric one setting covers editing and
+        // interacting (the team's block_edit_and_interact_mode), elsewhere interacting has its own
+        //? if fabric {
+        /*ProtectionPolicy policy = Protection.EDIT_AND_INTERACT_BLOCK.getProtectionPolicy(player, pos, InteractionHand.MAIN_HAND, chunk, null);
+        *///?} else {
         ProtectionPolicy policy = Protection.INTERACT_BLOCK.getProtectionPolicy(player, pos, InteractionHand.MAIN_HAND, chunk, null);
+        //?}
         return policy.isOverride() && !policy.shouldPreventInteraction();
     }
 }
